@@ -6,3 +6,7 @@ backend/app/frontend/
 /playwright-report/
 /blob-report/
 /playwright/.cache/
+
+# Local environment files (never commit real credentials)
+.env
+frontend/.env
