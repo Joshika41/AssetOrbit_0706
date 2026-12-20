@@ -1,0 +1,103 @@
+import { expect, test } from "@playwright/test"
+
+const DEMO_EMAIL = process.env.SMOKE_EMAIL ?? "marcus.chen@assetorbit.demo"
+const DEMO_PASSWORD = process.env.SMOKE_PASSWORD ?? "DemoUser123!"
+const SHOT_DIR =
+  process.env.SMOKE_SCREENSHOT_DIR ??
+  "C:/Users/Dhana/.gemini/antigravity/brain/b9be7005-eb45-4faf-b746-69f2e147f31e/scratch"
+
+test.describe("AssetOrbit Non-Destructive Smoke Suite", () => {
+  test("protected route redirects to /login and authenticates cleanly", async ({
+    page,
+  }) => {
+    const consoleErrors: string[] = []
+    page.on("console", (msg) => {
+      if (msg.type() === "error") consoleErrors.push(msg.text())
+    })
+
+    // 1. Protected route redirect
+    await page.goto("/")
+    await expect(page).toHaveURL(/\/login/)
+    await page.screenshot({ path: `${SHOT_DIR}/smoke-login-dark.png` })
+
+    // 2. Theme toggle on login
+    await page.getByTestId("light-mode").click()
+    await expect(page.locator("html")).toHaveClass(/light/)
+    await page.getByTestId("dark-mode").click()
+    await expect(page.locator("html")).toHaveClass(/dark/)
+
+    // 3. Sign in with demo account
+    await page.getByTestId("email-input").fill(DEMO_EMAIL)
+    await page.getByTestId("password-input").fill(DEMO_PASSWORD)
+    await page.getByRole("button", { name: "Sign in" }).click()
+    await expect(page).toHaveURL("http://localhost:8080/")
+
+    // 4. Overview & Sidebar toggle persistence
+    await expect(page.getByRole("heading", { name: "Overview" })).toBeVisible()
+    await page.screenshot({ path: `${SHOT_DIR}/smoke-overview-dark.png` })
+
+    await page
+      .getByRole("button", { name: "Toggle navigation sidebar" })
+      .click()
+    await page.waitForTimeout(200)
+    await page.reload()
+    await expect(page.getByRole("heading", { name: "Overview" })).toBeVisible()
+
+    // 5. Asset Registry & Digital Asset Passport
+    await page.goto("/assets")
+    await expect(
+      page.getByRole("heading", { name: "Asset Registry" }),
+    ).toBeVisible()
+    await page.screenshot({ path: `${SHOT_DIR}/smoke-assets-dark.png` })
+
+    // Click first asset row -> Digital Asset Passport
+    await page.locator("tbody tr").first().click()
+    await expect(page).toHaveURL(/\/assets\/[0-9a-f-]+/)
+    await expect(
+      page.getByRole("heading", { name: "Digital Asset Passport" }),
+    ).toBeVisible()
+    await page.screenshot({ path: `${SHOT_DIR}/smoke-passport-dark.png` })
+
+    // 6. Maintenance, Transfers, Compliance pages
+    await page.goto("/maintenance")
+    await expect(
+      page.getByRole("heading", { name: "Maintenance & Inspections" }),
+    ).toBeVisible()
+
+    await page.goto("/transfers")
+    await expect(
+      page.getByRole("heading", { name: "Asset Transfers" }),
+    ).toBeVisible()
+
+    await page.goto("/compliance")
+    await expect(
+      page.getByRole("heading", { name: "Compliance & Document Vault" }),
+    ).toBeVisible()
+    await page.screenshot({ path: `${SHOT_DIR}/smoke-compliance-dark.png` })
+
+    await page.goto("/readiness")
+    await expect(
+      page.getByRole("heading", {
+        name: "Readiness Intelligence & Action Centre",
+      }),
+    ).toBeVisible()
+    await page.screenshot({ path: `${SHOT_DIR}/smoke-readiness-dark.png` })
+
+    await page.goto("/costs")
+    await expect(
+      page.getByRole("heading", { name: "Lifecycle Cost Intelligence" }),
+    ).toBeVisible()
+    await page.getByRole("button", { name: "Run Comparison" }).click()
+    await expect(page.getByText(/Outcome:/)).toBeVisible()
+    await page.screenshot({ path: `${SHOT_DIR}/smoke-costs-dark.png` })
+
+    // 7. Mobile viewport check
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.goto("/assets")
+    await expect(
+      page.getByRole("heading", { name: "Asset Registry" }),
+    ).toBeVisible()
+
+    expect(consoleErrors).toEqual([])
+  })
+})

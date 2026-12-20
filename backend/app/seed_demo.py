@@ -29,6 +29,7 @@ from app.seed_demo_assets import (
     NORTHSTAR_ASSETS,
     seed_org_assets,
 )
+from app.seed_demo_compliance import seed_org_compliance
 from app.seed_demo_lifecycle import seed_org_lifecycle
 
 logging.basicConfig(level=logging.INFO)
@@ -288,10 +289,12 @@ def seed_demo_data(session: Session) -> None:
             created_n = seed_org_assets(session, org, owner, NORTHSTAR_ASSETS)
             logger.info("Seeded %s demo assets in %s", created_n, org.slug)
             seed_org_lifecycle(session, org, owner)
+            seed_org_compliance(session, org, owner)
         elif org.slug == "meridian-campus":
             created_m = seed_org_assets(session, org, owner, MERIDIAN_ASSETS)
             logger.info("Seeded %s demo assets in %s", created_m, org.slug)
             seed_org_lifecycle(session, org, owner)
+            seed_org_compliance(session, org, owner)
 
     session.commit()
     logger.info("Demo seed complete (idempotent).")

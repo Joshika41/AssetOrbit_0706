@@ -5,6 +5,32 @@ export type ClientOptions = {
 };
 
 /**
+ * ActionCentrePublic
+ */
+export type ActionCentrePublic = {
+    /**
+     * Evaluated At
+     */
+    evaluated_at: string;
+    /**
+     * Policy Version
+     */
+    policy_version: string;
+    /**
+     * Blocker Count
+     */
+    blocker_count: number;
+    /**
+     * Warning Count
+     */
+    warning_count: number;
+    /**
+     * Items
+     */
+    items: Array<ReadinessFinding>;
+};
+
+/**
  * AssetCategoriesPublic
  */
 export type AssetCategoriesPublic = {
@@ -68,6 +94,56 @@ export type AssetCategoryPublic = {
      * Updated At
      */
     updated_at: string;
+};
+
+/**
+ * AssetCostBreakdownPublic
+ */
+export type AssetCostBreakdownPublic = {
+    /**
+     * Asset Id
+     */
+    asset_id: string;
+    /**
+     * Asset Code
+     */
+    asset_code: string;
+    /**
+     * Asset Name
+     */
+    asset_name: string;
+    /**
+     * Currency
+     */
+    currency: string;
+    /**
+     * Acquisition Cost
+     */
+    acquisition_cost: string | null;
+    /**
+     * Preventive Maintenance Cost
+     */
+    preventive_maintenance_cost: string;
+    /**
+     * Corrective Repair Cost
+     */
+    corrective_repair_cost: string;
+    /**
+     * Other Expense Cost
+     */
+    other_expense_cost: string;
+    /**
+     * Total Recorded Ownership Cost
+     */
+    total_recorded_ownership_cost: string | null;
+    /**
+     * Repair Frequency
+     */
+    repair_frequency: number;
+    /**
+     * Has Missing Cost Data
+     */
+    has_missing_cost_data: boolean;
 };
 
 /**
@@ -148,6 +224,93 @@ export type AssetCreate = {
 export type AssetCriticality = 'low' | 'medium' | 'high' | 'critical';
 
 /**
+ * AssetDocumentPublic
+ */
+export type AssetDocumentPublic = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Organization Id
+     */
+    organization_id: string;
+    /**
+     * Asset Id
+     */
+    asset_id: string;
+    /**
+     * Requirement Id
+     */
+    requirement_id?: string | null;
+    /**
+     * Title
+     */
+    title: string;
+    document_type: RequirementType;
+    /**
+     * Description
+     */
+    description?: string | null;
+    /**
+     * Issuing Authority
+     */
+    issuing_authority?: string | null;
+    /**
+     * Reference Number
+     */
+    reference_number?: string | null;
+    /**
+     * Issue Date
+     */
+    issue_date?: string | null;
+    /**
+     * Expiry Date
+     */
+    expiry_date?: string | null;
+    verification_status: DocumentVerificationStatus;
+    /**
+     * Verification Notes
+     */
+    verification_notes?: string | null;
+    /**
+     * Verified By User Id
+     */
+    verified_by_user_id?: string | null;
+    /**
+     * Verified At
+     */
+    verified_at?: string | null;
+    /**
+     * Current Version
+     */
+    current_version: number;
+    computed_state: ComplianceState;
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * Updated At
+     */
+    updated_at: string;
+};
+
+/**
+ * AssetDocumentsPublic
+ */
+export type AssetDocumentsPublic = {
+    /**
+     * Data
+     */
+    data: Array<AssetDocumentPublic>;
+    /**
+     * Count
+     */
+    count: number;
+};
+
+/**
  * AssetEventPublic
  */
 export type AssetEventPublic = {
@@ -181,7 +344,7 @@ export type AssetEventPublic = {
 /**
  * AssetEventType
  */
-export type AssetEventType = 'registered' | 'updated' | 'archived' | 'maintenance_completed' | 'work_order_created' | 'work_order_updated' | 'inspection_completed' | 'transfer_requested' | 'transfer_approved' | 'transfer_rejected' | 'transfer_completed';
+export type AssetEventType = 'registered' | 'updated' | 'archived' | 'maintenance_completed' | 'work_order_created' | 'work_order_updated' | 'inspection_completed' | 'transfer_requested' | 'transfer_approved' | 'transfer_rejected' | 'transfer_completed' | 'document_uploaded' | 'document_renewed' | 'document_verified' | 'document_rejected' | 'photo_updated';
 
 /**
  * AssetEventsPublic
@@ -195,6 +358,82 @@ export type AssetEventsPublic = {
      * Count
      */
     count: number;
+};
+
+/**
+ * AssetExpenseCreate
+ */
+export type AssetExpenseCreate = {
+    /**
+     * Asset Id
+     */
+    asset_id: string;
+    /**
+     * Expense Type
+     */
+    expense_type?: string;
+    /**
+     * Description
+     */
+    description: string;
+    /**
+     * Amount
+     */
+    amount: number | string;
+    /**
+     * Currency
+     */
+    currency?: string;
+    /**
+     * Incurred At
+     */
+    incurred_at?: string | null;
+};
+
+/**
+ * AssetExpensePublic
+ */
+export type AssetExpensePublic = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Organization Id
+     */
+    organization_id: string;
+    /**
+     * Asset Id
+     */
+    asset_id: string;
+    /**
+     * Expense Type
+     */
+    expense_type: string;
+    /**
+     * Description
+     */
+    description: string;
+    /**
+     * Amount
+     */
+    amount: string;
+    /**
+     * Currency
+     */
+    currency: string;
+    /**
+     * Incurred At
+     */
+    incurred_at: string;
+    /**
+     * Created By User Id
+     */
+    created_by_user_id: string;
+    /**
+     * Created At
+     */
+    created_at: string;
 };
 
 /**
@@ -287,6 +526,51 @@ export type AssetPublic = {
      * Updated At
      */
     updated_at: string;
+};
+
+/**
+ * AssetReadinessPublic
+ */
+export type AssetReadinessPublic = {
+    /**
+     * Asset Id
+     */
+    asset_id: string;
+    /**
+     * Asset Code
+     */
+    asset_code: string;
+    /**
+     * Asset Name
+     */
+    asset_name: string;
+    lifecycle_status: AssetStatus;
+    criticality: AssetCriticality;
+    state: ReadinessState;
+    /**
+     * Evaluated At
+     */
+    evaluated_at: string;
+    /**
+     * Policy Version
+     */
+    policy_version: string;
+    /**
+     * Blockers
+     */
+    blockers: Array<ReadinessFinding>;
+    /**
+     * Warnings
+     */
+    warnings: Array<ReadinessFinding>;
+    /**
+     * Supporting Evidence
+     */
+    supporting_evidence: Array<string>;
+    /**
+     * Explanation
+     */
+    explanation: string;
 };
 
 /**
@@ -519,6 +803,73 @@ export type AssetsPublic = {
 };
 
 /**
+ * Body_compliance-renew_asset_document
+ */
+export type Body_compliance_renew_asset_document = {
+    /**
+     * File
+     */
+    file: Blob | File;
+    /**
+     * Expiry Date
+     */
+    expiry_date?: string | null;
+    /**
+     * Reference Number
+     */
+    reference_number?: string | null;
+};
+
+/**
+ * Body_compliance-upload_asset_document
+ */
+export type Body_compliance_upload_asset_document = {
+    /**
+     * File
+     */
+    file: Blob | File;
+    /**
+     * Title
+     */
+    title: string;
+    document_type?: RequirementType;
+    /**
+     * Requirement Id
+     */
+    requirement_id?: string | null;
+    /**
+     * Issuing Authority
+     */
+    issuing_authority?: string | null;
+    /**
+     * Reference Number
+     */
+    reference_number?: string | null;
+    /**
+     * Issue Date
+     */
+    issue_date?: string | null;
+    /**
+     * Expiry Date
+     */
+    expiry_date?: string | null;
+    /**
+     * Description
+     */
+    description?: string | null;
+};
+
+/**
+ * Body_compliance-upload_asset_photo
+ */
+export type Body_compliance_upload_asset_photo = {
+    /**
+     * File
+     */
+    file: Blob | File;
+};
+
+/**
  * Body_login-login_access_token
  */
 export type Body_login_login_access_token = {
@@ -546,6 +897,448 @@ export type Body_login_login_access_token = {
      * Client Secret
      */
     client_secret?: string | null;
+};
+
+/**
+ * ComplianceEvaluationItem
+ */
+export type ComplianceEvaluationItem = {
+    /**
+     * Requirement Id
+     */
+    requirement_id: string;
+    /**
+     * Asset Id
+     */
+    asset_id: string;
+    /**
+     * Asset Code
+     */
+    asset_code: string;
+    /**
+     * Asset Name
+     */
+    asset_name: string;
+    /**
+     * Requirement Title
+     */
+    requirement_title: string;
+    requirement_type: RequirementType;
+    /**
+     * Is Mandatory
+     */
+    is_mandatory: boolean;
+    state: ComplianceState;
+    /**
+     * Document Id
+     */
+    document_id?: string | null;
+    /**
+     * Expiry Date
+     */
+    expiry_date?: string | null;
+};
+
+/**
+ * ComplianceOverviewPublic
+ */
+export type ComplianceOverviewPublic = {
+    summary: ComplianceSummaryPublic;
+    /**
+     * Items
+     */
+    items: Array<ComplianceEvaluationItem>;
+};
+
+/**
+ * ComplianceRequirementCreate
+ */
+export type ComplianceRequirementCreate = {
+    /**
+     * Asset Id
+     */
+    asset_id?: string | null;
+    /**
+     * Category Id
+     */
+    category_id?: string | null;
+    requirement_type?: RequirementType;
+    /**
+     * Title
+     */
+    title: string;
+    /**
+     * Description
+     */
+    description?: string | null;
+    /**
+     * Is Mandatory
+     */
+    is_mandatory?: boolean;
+    /**
+     * Is Applicable
+     */
+    is_applicable?: boolean;
+    /**
+     * Warning Days
+     */
+    warning_days?: number;
+};
+
+/**
+ * ComplianceRequirementPublic
+ */
+export type ComplianceRequirementPublic = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Organization Id
+     */
+    organization_id: string;
+    /**
+     * Asset Id
+     */
+    asset_id?: string | null;
+    /**
+     * Category Id
+     */
+    category_id?: string | null;
+    requirement_type: RequirementType;
+    /**
+     * Title
+     */
+    title: string;
+    /**
+     * Description
+     */
+    description?: string | null;
+    /**
+     * Is Mandatory
+     */
+    is_mandatory: boolean;
+    /**
+     * Is Applicable
+     */
+    is_applicable: boolean;
+    /**
+     * Warning Days
+     */
+    warning_days: number;
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * Updated At
+     */
+    updated_at: string;
+};
+
+/**
+ * ComplianceRequirementsPublic
+ */
+export type ComplianceRequirementsPublic = {
+    /**
+     * Data
+     */
+    data: Array<ComplianceRequirementPublic>;
+    /**
+     * Count
+     */
+    count: number;
+};
+
+/**
+ * ComplianceState
+ */
+export type ComplianceState = 'valid' | 'expiring_soon' | 'expired' | 'missing' | 'pending_verification' | 'rejected' | 'not_applicable';
+
+/**
+ * ComplianceSummaryPublic
+ */
+export type ComplianceSummaryPublic = {
+    /**
+     * Valid
+     */
+    valid: number;
+    /**
+     * Expiring Soon
+     */
+    expiring_soon: number;
+    /**
+     * Expired
+     */
+    expired: number;
+    /**
+     * Missing
+     */
+    missing: number;
+    /**
+     * Pending Verification
+     */
+    pending_verification: number;
+    /**
+     * Rejected
+     */
+    rejected: number;
+    /**
+     * Not Applicable
+     */
+    not_applicable: number;
+};
+
+/**
+ * CostScenarioCompareRequest
+ */
+export type CostScenarioCompareRequest = {
+    /**
+     * Asset Id
+     */
+    asset_id: string;
+    /**
+     * Name
+     */
+    name?: string;
+    /**
+     * Currency
+     */
+    currency?: string | null;
+    /**
+     * Analysis Period Years
+     */
+    analysis_period_years: number;
+    /**
+     * Immediate Repair Estimate
+     */
+    immediate_repair_estimate: number | string;
+    /**
+     * Existing Annual Maintenance
+     */
+    existing_annual_maintenance: number | string;
+    /**
+     * Replacement Quotation
+     */
+    replacement_quotation: number | string;
+    /**
+     * Replacement Annual Maintenance
+     */
+    replacement_annual_maintenance: number | string;
+    /**
+     * Installation Cost
+     */
+    installation_cost?: number | string;
+    /**
+     * Disposal Proceeds
+     */
+    disposal_proceeds?: number | string;
+    /**
+     * Existing Downtime Cost
+     */
+    existing_downtime_cost?: number | string;
+    /**
+     * Replacement Downtime Cost
+     */
+    replacement_downtime_cost?: number | string;
+    /**
+     * Notes
+     */
+    notes?: string | null;
+};
+
+/**
+ * CostScenarioComparisonPublic
+ */
+export type CostScenarioComparisonPublic = {
+    /**
+     * Asset Id
+     */
+    asset_id: string;
+    /**
+     * Asset Code
+     */
+    asset_code: string;
+    /**
+     * Asset Name
+     */
+    asset_name: string;
+    /**
+     * Currency
+     */
+    currency: string;
+    /**
+     * Analysis Period Years
+     */
+    analysis_period_years: number;
+    /**
+     * Retain Total Projected
+     */
+    retain_total_projected: string;
+    /**
+     * Replace Total Projected
+     */
+    replace_total_projected: string;
+    /**
+     * Projected Difference
+     */
+    projected_difference: string;
+    /**
+     * Favorable Option
+     */
+    favorable_option: string;
+    /**
+     * Policy Version
+     */
+    policy_version: string;
+    /**
+     * Assumptions
+     */
+    assumptions: Array<string>;
+    /**
+     * Limitations
+     */
+    limitations: Array<string>;
+    /**
+     * Explanation
+     */
+    explanation: string;
+    /**
+     * Asset Age Years
+     */
+    asset_age_years: number | null;
+    /**
+     * Historical Repair Count
+     */
+    historical_repair_count: number;
+    /**
+     * Historical Total Recorded
+     */
+    historical_total_recorded: string | null;
+};
+
+/**
+ * CostScenarioPublic
+ */
+export type CostScenarioPublic = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Organization Id
+     */
+    organization_id: string;
+    /**
+     * Asset Id
+     */
+    asset_id: string;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Currency
+     */
+    currency: string;
+    /**
+     * Analysis Period Years
+     */
+    analysis_period_years: number;
+    /**
+     * Immediate Repair Estimate
+     */
+    immediate_repair_estimate: string;
+    /**
+     * Existing Annual Maintenance
+     */
+    existing_annual_maintenance: string;
+    /**
+     * Replacement Quotation
+     */
+    replacement_quotation: string;
+    /**
+     * Replacement Annual Maintenance
+     */
+    replacement_annual_maintenance: string;
+    /**
+     * Installation Cost
+     */
+    installation_cost: string;
+    /**
+     * Disposal Proceeds
+     */
+    disposal_proceeds: string;
+    /**
+     * Existing Downtime Cost
+     */
+    existing_downtime_cost: string;
+    /**
+     * Replacement Downtime Cost
+     */
+    replacement_downtime_cost: string;
+    /**
+     * Retain Total Projected
+     */
+    retain_total_projected: string;
+    /**
+     * Replace Total Projected
+     */
+    replace_total_projected: string;
+    /**
+     * Projected Difference
+     */
+    projected_difference: string;
+    /**
+     * Favorable Option
+     */
+    favorable_option: string;
+    /**
+     * Policy Version
+     */
+    policy_version: string;
+    /**
+     * Notes
+     */
+    notes: string | null;
+    /**
+     * Created By User Id
+     */
+    created_by_user_id: string;
+    /**
+     * Created At
+     */
+    created_at: string;
+};
+
+/**
+ * CurrencyTotalsPublic
+ */
+export type CurrencyTotalsPublic = {
+    /**
+     * Currency
+     */
+    currency: string;
+    /**
+     * Acquisition Total
+     */
+    acquisition_total: string;
+    /**
+     * Preventive Total
+     */
+    preventive_total: string;
+    /**
+     * Corrective Total
+     */
+    corrective_total: string;
+    /**
+     * Other Total
+     */
+    other_total: string;
+    /**
+     * Total Recorded Ownership
+     */
+    total_recorded_ownership: string;
 };
 
 /**
@@ -638,6 +1431,60 @@ export type DepartmentsPublic = {
      * Count
      */
     count: number;
+};
+
+/**
+ * DocumentVerificationStatus
+ */
+export type DocumentVerificationStatus = 'pending' | 'verified' | 'rejected';
+
+/**
+ * DocumentVerifyRequest
+ */
+export type DocumentVerifyRequest = {
+    status: DocumentVerificationStatus;
+    /**
+     * Notes
+     */
+    notes?: string | null;
+};
+
+/**
+ * DocumentVersionPublic
+ */
+export type DocumentVersionPublic = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Document Id
+     */
+    document_id: string;
+    /**
+     * Version Number
+     */
+    version_number: number;
+    /**
+     * Original Filename
+     */
+    original_filename: string;
+    /**
+     * Mime Type
+     */
+    mime_type: string;
+    /**
+     * Size Bytes
+     */
+    size_bytes: number;
+    /**
+     * Uploaded By User Id
+     */
+    uploaded_by_user_id: string;
+    /**
+     * Created At
+     */
+    created_at: string;
 };
 
 /**
@@ -932,6 +1779,36 @@ export type Message = {
 };
 
 /**
+ * MonthlyExpenditurePublic
+ */
+export type MonthlyExpenditurePublic = {
+    /**
+     * Month
+     */
+    month: string;
+    /**
+     * Currency
+     */
+    currency: string;
+    /**
+     * Preventive Cost
+     */
+    preventive_cost: string;
+    /**
+     * Corrective Cost
+     */
+    corrective_cost: string;
+    /**
+     * Other Cost
+     */
+    other_cost: string;
+    /**
+     * Total Cost
+     */
+    total_cost: string;
+};
+
+/**
  * NewPassword
  */
 export type NewPassword = {
@@ -943,6 +1820,28 @@ export type NewPassword = {
      * New Password
      */
     new_password: string;
+};
+
+/**
+ * OrganizationCostSummaryPublic
+ */
+export type OrganizationCostSummaryPublic = {
+    /**
+     * Currency Totals
+     */
+    currency_totals: Array<CurrencyTotalsPublic>;
+    /**
+     * Monthly Expenditure
+     */
+    monthly_expenditure: Array<MonthlyExpenditurePublic>;
+    /**
+     * Highest Cost Assets
+     */
+    highest_cost_assets: Array<AssetCostBreakdownPublic>;
+    /**
+     * Assets With Missing Costs
+     */
+    assets_with_missing_costs: number;
 };
 
 /**
@@ -1086,6 +1985,25 @@ export type OrganizationPublic = {
      * Updated At
      */
     updated_at: string;
+};
+
+/**
+ * OrganizationReadinessPublic
+ */
+export type OrganizationReadinessPublic = {
+    /**
+     * Evaluated At
+     */
+    evaluated_at: string;
+    /**
+     * Policy Version
+     */
+    policy_version: string;
+    summary: ReadinessSummaryPublic;
+    /**
+     * Assets
+     */
+    assets: Array<AssetReadinessPublic>;
 };
 
 /**
@@ -1324,6 +2242,93 @@ export type PrivateUserCreate = {
      */
     is_verified?: boolean;
 };
+
+/**
+ * ReadinessFinding
+ */
+export type ReadinessFinding = {
+    /**
+     * Record Type
+     */
+    record_type: string;
+    /**
+     * Record Id
+     */
+    record_id: string;
+    /**
+     * Asset Id
+     */
+    asset_id: string;
+    /**
+     * Asset Code
+     */
+    asset_code: string;
+    /**
+     * Asset Name
+     */
+    asset_name: string;
+    asset_criticality: AssetCriticality;
+    /**
+     * Severity
+     */
+    severity: string;
+    /**
+     * Title
+     */
+    title: string;
+    /**
+     * Detail
+     */
+    detail: string;
+    /**
+     * Due Date
+     */
+    due_date?: string | null;
+    /**
+     * Recommended Action
+     */
+    recommended_action: string;
+    /**
+     * Destination Route
+     */
+    destination_route: string;
+};
+
+/**
+ * ReadinessState
+ */
+export type ReadinessState = 'ready' | 'attention_required' | 'not_ready' | 'insufficient_evidence' | 'not_applicable';
+
+/**
+ * ReadinessSummaryPublic
+ */
+export type ReadinessSummaryPublic = {
+    /**
+     * Ready
+     */
+    ready: number;
+    /**
+     * Attention Required
+     */
+    attention_required: number;
+    /**
+     * Not Ready
+     */
+    not_ready: number;
+    /**
+     * Insufficient Evidence
+     */
+    insufficient_evidence: number;
+    /**
+     * Not Applicable
+     */
+    not_applicable: number;
+};
+
+/**
+ * RequirementType
+ */
+export type RequirementType = 'safety_inspection' | 'calibration' | 'operating_permit' | 'warranty' | 'insurance' | 'service_agreement' | 'commissioning' | 'other';
 
 /**
  * SiteCreate
@@ -3754,6 +4759,700 @@ export type lifecycleReceiveTransferResponses = {
 };
 
 export type lifecycleReceiveTransferResponse = lifecycleReceiveTransferResponses[keyof lifecycleReceiveTransferResponses];
+
+export type complianceListComplianceRequirementsData = {
+    body?: never;
+    path: {
+        /**
+         * Org Id
+         *
+         * Organization UUID
+         */
+        org_id: string;
+    };
+    query?: never;
+    url: '/api/v1/organizations/{org_id}/compliance/requirements';
+};
+
+export type complianceListComplianceRequirementsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type complianceListComplianceRequirementsError = complianceListComplianceRequirementsErrors[keyof complianceListComplianceRequirementsErrors];
+
+export type complianceListComplianceRequirementsResponses = {
+    /**
+     * Successful Response
+     */
+    200: ComplianceRequirementsPublic;
+};
+
+export type complianceListComplianceRequirementsResponse = complianceListComplianceRequirementsResponses[keyof complianceListComplianceRequirementsResponses];
+
+export type complianceCreateComplianceRequirementData = {
+    body: ComplianceRequirementCreate;
+    path: {
+        /**
+         * Org Id
+         *
+         * Organization UUID
+         */
+        org_id: string;
+    };
+    query?: never;
+    url: '/api/v1/organizations/{org_id}/compliance/requirements';
+};
+
+export type complianceCreateComplianceRequirementErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type complianceCreateComplianceRequirementError = complianceCreateComplianceRequirementErrors[keyof complianceCreateComplianceRequirementErrors];
+
+export type complianceCreateComplianceRequirementResponses = {
+    /**
+     * Successful Response
+     */
+    201: ComplianceRequirementPublic;
+};
+
+export type complianceCreateComplianceRequirementResponse = complianceCreateComplianceRequirementResponses[keyof complianceCreateComplianceRequirementResponses];
+
+export type complianceGetComplianceOverviewData = {
+    body?: never;
+    path: {
+        /**
+         * Org Id
+         *
+         * Organization UUID
+         */
+        org_id: string;
+    };
+    query?: never;
+    url: '/api/v1/organizations/{org_id}/compliance/overview';
+};
+
+export type complianceGetComplianceOverviewErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type complianceGetComplianceOverviewError = complianceGetComplianceOverviewErrors[keyof complianceGetComplianceOverviewErrors];
+
+export type complianceGetComplianceOverviewResponses = {
+    /**
+     * Successful Response
+     */
+    200: ComplianceOverviewPublic;
+};
+
+export type complianceGetComplianceOverviewResponse = complianceGetComplianceOverviewResponses[keyof complianceGetComplianceOverviewResponses];
+
+export type complianceListAssetDocumentsData = {
+    body?: never;
+    path: {
+        /**
+         * Asset Id
+         */
+        asset_id: string;
+        /**
+         * Org Id
+         *
+         * Organization UUID
+         */
+        org_id: string;
+    };
+    query?: never;
+    url: '/api/v1/organizations/{org_id}/assets/{asset_id}/documents';
+};
+
+export type complianceListAssetDocumentsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type complianceListAssetDocumentsError = complianceListAssetDocumentsErrors[keyof complianceListAssetDocumentsErrors];
+
+export type complianceListAssetDocumentsResponses = {
+    /**
+     * Successful Response
+     */
+    200: AssetDocumentsPublic;
+};
+
+export type complianceListAssetDocumentsResponse = complianceListAssetDocumentsResponses[keyof complianceListAssetDocumentsResponses];
+
+export type complianceUploadAssetDocumentData = {
+    body: Body_compliance_upload_asset_document;
+    path: {
+        /**
+         * Asset Id
+         */
+        asset_id: string;
+        /**
+         * Org Id
+         *
+         * Organization UUID
+         */
+        org_id: string;
+    };
+    query?: never;
+    url: '/api/v1/organizations/{org_id}/assets/{asset_id}/documents';
+};
+
+export type complianceUploadAssetDocumentErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type complianceUploadAssetDocumentError = complianceUploadAssetDocumentErrors[keyof complianceUploadAssetDocumentErrors];
+
+export type complianceUploadAssetDocumentResponses = {
+    /**
+     * Successful Response
+     */
+    201: AssetDocumentPublic;
+};
+
+export type complianceUploadAssetDocumentResponse = complianceUploadAssetDocumentResponses[keyof complianceUploadAssetDocumentResponses];
+
+export type complianceRenewAssetDocumentData = {
+    body: Body_compliance_renew_asset_document;
+    path: {
+        /**
+         * Doc Id
+         */
+        doc_id: string;
+        /**
+         * Org Id
+         *
+         * Organization UUID
+         */
+        org_id: string;
+    };
+    query?: never;
+    url: '/api/v1/organizations/{org_id}/documents/{doc_id}/renew';
+};
+
+export type complianceRenewAssetDocumentErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type complianceRenewAssetDocumentError = complianceRenewAssetDocumentErrors[keyof complianceRenewAssetDocumentErrors];
+
+export type complianceRenewAssetDocumentResponses = {
+    /**
+     * Successful Response
+     */
+    200: AssetDocumentPublic;
+};
+
+export type complianceRenewAssetDocumentResponse = complianceRenewAssetDocumentResponses[keyof complianceRenewAssetDocumentResponses];
+
+export type complianceVerifyAssetDocumentData = {
+    body: DocumentVerifyRequest;
+    path: {
+        /**
+         * Doc Id
+         */
+        doc_id: string;
+        /**
+         * Org Id
+         *
+         * Organization UUID
+         */
+        org_id: string;
+    };
+    query?: never;
+    url: '/api/v1/organizations/{org_id}/documents/{doc_id}/verify';
+};
+
+export type complianceVerifyAssetDocumentErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type complianceVerifyAssetDocumentError = complianceVerifyAssetDocumentErrors[keyof complianceVerifyAssetDocumentErrors];
+
+export type complianceVerifyAssetDocumentResponses = {
+    /**
+     * Successful Response
+     */
+    200: AssetDocumentPublic;
+};
+
+export type complianceVerifyAssetDocumentResponse = complianceVerifyAssetDocumentResponses[keyof complianceVerifyAssetDocumentResponses];
+
+export type complianceListDocumentVersionsData = {
+    body?: never;
+    path: {
+        /**
+         * Doc Id
+         */
+        doc_id: string;
+        /**
+         * Org Id
+         *
+         * Organization UUID
+         */
+        org_id: string;
+    };
+    query?: never;
+    url: '/api/v1/organizations/{org_id}/documents/{doc_id}/versions';
+};
+
+export type complianceListDocumentVersionsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type complianceListDocumentVersionsError = complianceListDocumentVersionsErrors[keyof complianceListDocumentVersionsErrors];
+
+export type complianceListDocumentVersionsResponses = {
+    /**
+     * Response Compliance-List Document Versions
+     *
+     * Successful Response
+     */
+    200: Array<DocumentVersionPublic>;
+};
+
+export type complianceListDocumentVersionsResponse = complianceListDocumentVersionsResponses[keyof complianceListDocumentVersionsResponses];
+
+export type complianceDownloadDocumentData = {
+    body?: never;
+    path: {
+        /**
+         * Doc Id
+         */
+        doc_id: string;
+        /**
+         * Org Id
+         *
+         * Organization UUID
+         */
+        org_id: string;
+    };
+    query?: {
+        /**
+         * Version
+         */
+        version?: number | null;
+    };
+    url: '/api/v1/organizations/{org_id}/documents/{doc_id}/download';
+};
+
+export type complianceDownloadDocumentErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type complianceDownloadDocumentError = complianceDownloadDocumentErrors[keyof complianceDownloadDocumentErrors];
+
+export type complianceDownloadDocumentResponses = {
+    /**
+     * Successful Response
+     */
+    200: unknown;
+};
+
+export type complianceGetAssetPhotoData = {
+    body?: never;
+    path: {
+        /**
+         * Asset Id
+         */
+        asset_id: string;
+        /**
+         * Org Id
+         *
+         * Organization UUID
+         */
+        org_id: string;
+    };
+    query?: never;
+    url: '/api/v1/organizations/{org_id}/assets/{asset_id}/photo';
+};
+
+export type complianceGetAssetPhotoErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type complianceGetAssetPhotoError = complianceGetAssetPhotoErrors[keyof complianceGetAssetPhotoErrors];
+
+export type complianceGetAssetPhotoResponses = {
+    /**
+     * Successful Response
+     */
+    200: unknown;
+};
+
+export type complianceUploadAssetPhotoData = {
+    body: Body_compliance_upload_asset_photo;
+    path: {
+        /**
+         * Asset Id
+         */
+        asset_id: string;
+        /**
+         * Org Id
+         *
+         * Organization UUID
+         */
+        org_id: string;
+    };
+    query?: never;
+    url: '/api/v1/organizations/{org_id}/assets/{asset_id}/photo';
+};
+
+export type complianceUploadAssetPhotoErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type complianceUploadAssetPhotoError = complianceUploadAssetPhotoErrors[keyof complianceUploadAssetPhotoErrors];
+
+export type complianceUploadAssetPhotoResponses = {
+    /**
+     * Response Compliance-Upload Asset Photo
+     *
+     * Successful Response
+     */
+    200: {
+        [key: string]: string;
+    };
+};
+
+export type complianceUploadAssetPhotoResponse = complianceUploadAssetPhotoResponses[keyof complianceUploadAssetPhotoResponses];
+
+export type readinessGetOrganizationReadinessData = {
+    body?: never;
+    path: {
+        /**
+         * Org Id
+         *
+         * Organization UUID
+         */
+        org_id: string;
+    };
+    query?: never;
+    url: '/api/v1/organizations/{org_id}/readiness';
+};
+
+export type readinessGetOrganizationReadinessErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type readinessGetOrganizationReadinessError = readinessGetOrganizationReadinessErrors[keyof readinessGetOrganizationReadinessErrors];
+
+export type readinessGetOrganizationReadinessResponses = {
+    /**
+     * Successful Response
+     */
+    200: OrganizationReadinessPublic;
+};
+
+export type readinessGetOrganizationReadinessResponse = readinessGetOrganizationReadinessResponses[keyof readinessGetOrganizationReadinessResponses];
+
+export type readinessGetAssetReadinessData = {
+    body?: never;
+    path: {
+        /**
+         * Asset Id
+         */
+        asset_id: string;
+        /**
+         * Org Id
+         *
+         * Organization UUID
+         */
+        org_id: string;
+    };
+    query?: never;
+    url: '/api/v1/organizations/{org_id}/assets/{asset_id}/readiness';
+};
+
+export type readinessGetAssetReadinessErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type readinessGetAssetReadinessError = readinessGetAssetReadinessErrors[keyof readinessGetAssetReadinessErrors];
+
+export type readinessGetAssetReadinessResponses = {
+    /**
+     * Successful Response
+     */
+    200: AssetReadinessPublic;
+};
+
+export type readinessGetAssetReadinessResponse = readinessGetAssetReadinessResponses[keyof readinessGetAssetReadinessResponses];
+
+export type readinessGetActionCentreData = {
+    body?: never;
+    path: {
+        /**
+         * Org Id
+         *
+         * Organization UUID
+         */
+        org_id: string;
+    };
+    query?: never;
+    url: '/api/v1/organizations/{org_id}/actions';
+};
+
+export type readinessGetActionCentreErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type readinessGetActionCentreError = readinessGetActionCentreErrors[keyof readinessGetActionCentreErrors];
+
+export type readinessGetActionCentreResponses = {
+    /**
+     * Successful Response
+     */
+    200: ActionCentrePublic;
+};
+
+export type readinessGetActionCentreResponse = readinessGetActionCentreResponses[keyof readinessGetActionCentreResponses];
+
+export type costsGetOrganizationCostSummaryData = {
+    body?: never;
+    path: {
+        /**
+         * Org Id
+         *
+         * Organization UUID
+         */
+        org_id: string;
+    };
+    query?: never;
+    url: '/api/v1/organizations/{org_id}/costs/summary';
+};
+
+export type costsGetOrganizationCostSummaryErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type costsGetOrganizationCostSummaryError = costsGetOrganizationCostSummaryErrors[keyof costsGetOrganizationCostSummaryErrors];
+
+export type costsGetOrganizationCostSummaryResponses = {
+    /**
+     * Successful Response
+     */
+    200: OrganizationCostSummaryPublic;
+};
+
+export type costsGetOrganizationCostSummaryResponse = costsGetOrganizationCostSummaryResponses[keyof costsGetOrganizationCostSummaryResponses];
+
+export type costsGetAssetCostBreakdownData = {
+    body?: never;
+    path: {
+        /**
+         * Asset Id
+         */
+        asset_id: string;
+        /**
+         * Org Id
+         *
+         * Organization UUID
+         */
+        org_id: string;
+    };
+    query?: never;
+    url: '/api/v1/organizations/{org_id}/assets/{asset_id}/costs';
+};
+
+export type costsGetAssetCostBreakdownErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type costsGetAssetCostBreakdownError = costsGetAssetCostBreakdownErrors[keyof costsGetAssetCostBreakdownErrors];
+
+export type costsGetAssetCostBreakdownResponses = {
+    /**
+     * Successful Response
+     */
+    200: AssetCostBreakdownPublic;
+};
+
+export type costsGetAssetCostBreakdownResponse = costsGetAssetCostBreakdownResponses[keyof costsGetAssetCostBreakdownResponses];
+
+export type costsCreateAssetExpenseData = {
+    body: AssetExpenseCreate;
+    path: {
+        /**
+         * Org Id
+         *
+         * Organization UUID
+         */
+        org_id: string;
+    };
+    query?: never;
+    url: '/api/v1/organizations/{org_id}/costs/expenses';
+};
+
+export type costsCreateAssetExpenseErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type costsCreateAssetExpenseError = costsCreateAssetExpenseErrors[keyof costsCreateAssetExpenseErrors];
+
+export type costsCreateAssetExpenseResponses = {
+    /**
+     * Successful Response
+     */
+    201: AssetExpensePublic;
+};
+
+export type costsCreateAssetExpenseResponse = costsCreateAssetExpenseResponses[keyof costsCreateAssetExpenseResponses];
+
+export type costsCompareCostScenarioData = {
+    body: CostScenarioCompareRequest;
+    path: {
+        /**
+         * Org Id
+         *
+         * Organization UUID
+         */
+        org_id: string;
+    };
+    query?: never;
+    url: '/api/v1/organizations/{org_id}/costs/scenarios/compare';
+};
+
+export type costsCompareCostScenarioErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type costsCompareCostScenarioError = costsCompareCostScenarioErrors[keyof costsCompareCostScenarioErrors];
+
+export type costsCompareCostScenarioResponses = {
+    /**
+     * Successful Response
+     */
+    200: CostScenarioComparisonPublic;
+};
+
+export type costsCompareCostScenarioResponse = costsCompareCostScenarioResponses[keyof costsCompareCostScenarioResponses];
+
+export type costsListCostScenariosData = {
+    body?: never;
+    path: {
+        /**
+         * Org Id
+         *
+         * Organization UUID
+         */
+        org_id: string;
+    };
+    query?: {
+        /**
+         * Asset Id
+         */
+        asset_id?: string | null;
+    };
+    url: '/api/v1/organizations/{org_id}/costs/scenarios';
+};
+
+export type costsListCostScenariosErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type costsListCostScenariosError = costsListCostScenariosErrors[keyof costsListCostScenariosErrors];
+
+export type costsListCostScenariosResponses = {
+    /**
+     * Response Costs-List Cost Scenarios
+     *
+     * Successful Response
+     */
+    200: Array<CostScenarioPublic>;
+};
+
+export type costsListCostScenariosResponse = costsListCostScenariosResponses[keyof costsListCostScenariosResponses];
+
+export type costsSaveCostScenarioData = {
+    body: CostScenarioCompareRequest;
+    path: {
+        /**
+         * Org Id
+         *
+         * Organization UUID
+         */
+        org_id: string;
+    };
+    query?: never;
+    url: '/api/v1/organizations/{org_id}/costs/scenarios';
+};
+
+export type costsSaveCostScenarioErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type costsSaveCostScenarioError = costsSaveCostScenarioErrors[keyof costsSaveCostScenarioErrors];
+
+export type costsSaveCostScenarioResponses = {
+    /**
+     * Successful Response
+     */
+    201: CostScenarioPublic;
+};
+
+export type costsSaveCostScenarioResponse = costsSaveCostScenarioResponses[keyof costsSaveCostScenarioResponses];
 
 export type privateCreateUserData = {
     body: PrivateUserCreate;

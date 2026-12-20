@@ -1,10 +1,11 @@
 import re
 import uuid
 from datetime import UTC, datetime
+from decimal import Decimal
 from enum import StrEnum
 
 from pydantic import EmailStr, field_validator
-from sqlalchemy import Column, DateTime, UniqueConstraint
+from sqlalchemy import Column, DateTime, Numeric, UniqueConstraint
 from sqlmodel import Field, Relationship, SQLModel
 
 SLUG_PATTERN = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
@@ -432,6 +433,11 @@ class AssetEventType(StrEnum):
     transfer_approved = "transfer_approved"
     transfer_rejected = "transfer_rejected"
     transfer_completed = "transfer_completed"
+    document_uploaded = "document_uploaded"
+    document_renewed = "document_renewed"
+    document_verified = "document_verified"
+    document_rejected = "document_rejected"
+    photo_updated = "photo_updated"
 
 
 class AssetCategoryBase(SQLModel):
@@ -1209,3 +1215,529 @@ class AssetTransferPublic(SQLModel):
 class AssetTransfersPublic(SQLModel):
     data: list[AssetTransferPublic]
     count: int
+
+
+# ---------------------------------------------------------------------------
+# Phase 4 — Compliance Management & Secure Document Vault
+# ---------------------------------------------------------------------------
+
+
+class RequirementType(StrEnum):
+    safety_inspection = "safety_inspection"
+    calibration = "calibration"
+    operating_permit = "operating_permit"
+    warranty = "warranty"
+    insurance = "insurance"
+    service_agreement = "service_agreement"
+    commissioning = "commissioning"
+    other = "other"
+
+
+class ComplianceState(StrEnum):
+    valid = "valid"
+    expiring_soon = "expiring_soon"
+    expired = "expired"
+    missing = "missing"
+    pending_verification = "pending_verification"
+    rejected = "rejected"
+    not_applicable = "not_applicable"
+
+
+class DocumentVerificationStatus(StrEnum):
+    pending = "pending"
+    verified = "verified"
+    rejected = "rejected"
+
+
+class ComplianceRequirement(SQLModel, table=True):
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+    organization_id: uuid.UUID = Field(
+        foreign_key="organization.id",
+        nullable=False,
+        index=True,
+        ondelete="CASCADE",
+    )
+    asset_id: uuid.UUID | None = Field(
+        default=None,
+        foreign_key="asset.id",
+        nullable=True,
+        index=True,
+        ondelete="CASCADE",
+    )
+    category_id: uuid.UUID | None = Field(
+        default=None,
+        foreign_key="assetcategory.id",
+        nullable=True,
+        index=True,
+        ondelete="CASCADE",
+    )
+    requirement_type: str = Field(
+        default=RequirementType.other.value, max_length=40
+    )
+    title: str = Field(min_length=2, max_length=160)
+    description: str | None = Field(default=None, max_length=500)
+    is_mandatory: bool = Field(default=True, nullable=False)
+    is_applicable: bool = Field(default=True, nullable=False)
+    warning_days: int = Field(default=30, ge=1, le=365)
+    created_by_user_id: uuid.UUID = Field(
+        foreign_key="user.id", nullable=False, ondelete="RESTRICT"
+    )
+    created_at: datetime = Field(
+        default_factory=get_datetime_utc,
+        sa_column=Column(DateTime(timezone=True), nullable=False),
+    )
+    updated_at: datetime = Field(
+        default_factory=get_datetime_utc,
+        sa_column=Column(DateTime(timezone=True), nullable=False),
+    )
+
+
+class ComplianceRequirementCreate(SQLModel):
+    asset_id: uuid.UUID | None = None
+    category_id: uuid.UUID | None = None
+    requirement_type: RequirementType = RequirementType.other
+    title: str = Field(min_length=2, max_length=160)
+    description: str | None = Field(default=None, max_length=500)
+    is_mandatory: bool = True
+    is_applicable: bool = True
+    warning_days: int = Field(default=30, ge=1, le=365)
+
+
+class ComplianceRequirementPublic(SQLModel):
+    id: uuid.UUID
+    organization_id: uuid.UUID
+    asset_id: uuid.UUID | None = None
+    category_id: uuid.UUID | None = None
+    requirement_type: RequirementType
+    title: str
+    description: str | None = None
+    is_mandatory: bool
+    is_applicable: bool
+    warning_days: int
+    created_at: datetime
+    updated_at: datetime
+
+
+class ComplianceRequirementsPublic(SQLModel):
+    data: list[ComplianceRequirementPublic]
+    count: int
+
+
+class AssetDocument(SQLModel, table=True):
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+    organization_id: uuid.UUID = Field(
+        foreign_key="organization.id",
+        nullable=False,
+        index=True,
+        ondelete="CASCADE",
+    )
+    asset_id: uuid.UUID = Field(
+        foreign_key="asset.id",
+        nullable=False,
+        index=True,
+        ondelete="CASCADE",
+    )
+    requirement_id: uuid.UUID | None = Field(
+        default=None,
+        foreign_key="compliancerequirement.id",
+        nullable=True,
+        index=True,
+        ondelete="SET NULL",
+    )
+    title: str = Field(min_length=2, max_length=160)
+    document_type: str = Field(
+        default=RequirementType.other.value, max_length=40
+    )
+    description: str | None = Field(default=None, max_length=500)
+    issuing_authority: str | None = Field(default=None, max_length=160)
+    reference_number: str | None = Field(default=None, max_length=120)
+    issue_date: datetime | None = Field(
+        default=None,
+        sa_column=Column(DateTime(timezone=True), nullable=True),
+    )
+    expiry_date: datetime | None = Field(
+        default=None,
+        sa_column=Column(DateTime(timezone=True), nullable=True),
+    )
+    verification_status: str = Field(
+        default=DocumentVerificationStatus.pending.value, max_length=24
+    )
+    verification_notes: str | None = Field(default=None, max_length=500)
+    verified_by_user_id: uuid.UUID | None = Field(
+        default=None, foreign_key="user.id", nullable=True, ondelete="SET NULL"
+    )
+    verified_at: datetime | None = Field(
+        default=None,
+        sa_column=Column(DateTime(timezone=True), nullable=True),
+    )
+    current_version: int = Field(default=1, ge=1)
+    is_archived: bool = Field(default=False, nullable=False)
+    created_by_user_id: uuid.UUID = Field(
+        foreign_key="user.id", nullable=False, ondelete="RESTRICT"
+    )
+    created_at: datetime = Field(
+        default_factory=get_datetime_utc,
+        sa_column=Column(DateTime(timezone=True), nullable=False),
+    )
+    updated_at: datetime = Field(
+        default_factory=get_datetime_utc,
+        sa_column=Column(DateTime(timezone=True), nullable=False),
+    )
+
+
+class DocumentVersion(SQLModel, table=True):
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+    organization_id: uuid.UUID = Field(
+        foreign_key="organization.id",
+        nullable=False,
+        index=True,
+        ondelete="CASCADE",
+    )
+    document_id: uuid.UUID = Field(
+        foreign_key="assetdocument.id",
+        nullable=False,
+        index=True,
+        ondelete="CASCADE",
+    )
+    version_number: int = Field(ge=1)
+    storage_key: str = Field(max_length=500, nullable=False)
+    original_filename: str = Field(max_length=255, nullable=False)
+    mime_type: str = Field(max_length=120, nullable=False)
+    size_bytes: int = Field(ge=0)
+    uploaded_by_user_id: uuid.UUID = Field(
+        foreign_key="user.id", nullable=False, ondelete="RESTRICT"
+    )
+    created_at: datetime = Field(
+        default_factory=get_datetime_utc,
+        sa_column=Column(DateTime(timezone=True), nullable=False),
+    )
+
+
+class DocumentVersionPublic(SQLModel):
+    id: uuid.UUID
+    document_id: uuid.UUID
+    version_number: int
+    original_filename: str
+    mime_type: str
+    size_bytes: int
+    uploaded_by_user_id: uuid.UUID
+    created_at: datetime
+
+
+class AssetDocumentPublic(SQLModel):
+    id: uuid.UUID
+    organization_id: uuid.UUID
+    asset_id: uuid.UUID
+    requirement_id: uuid.UUID | None = None
+    title: str
+    document_type: RequirementType
+    description: str | None = None
+    issuing_authority: str | None = None
+    reference_number: str | None = None
+    issue_date: datetime | None = None
+    expiry_date: datetime | None = None
+    verification_status: DocumentVerificationStatus
+    verification_notes: str | None = None
+    verified_by_user_id: uuid.UUID | None = None
+    verified_at: datetime | None = None
+    current_version: int
+    computed_state: ComplianceState
+    created_at: datetime
+    updated_at: datetime
+
+
+class AssetDocumentsPublic(SQLModel):
+    data: list[AssetDocumentPublic]
+    count: int
+
+
+class DocumentVerifyRequest(SQLModel):
+    status: DocumentVerificationStatus
+    notes: str | None = Field(default=None, max_length=500)
+
+
+class ComplianceEvaluationItem(SQLModel):
+    requirement_id: uuid.UUID
+    asset_id: uuid.UUID
+    asset_code: str
+    asset_name: str
+    requirement_title: str
+    requirement_type: RequirementType
+    is_mandatory: bool
+    state: ComplianceState
+    document_id: uuid.UUID | None = None
+    expiry_date: datetime | None = None
+
+
+class ComplianceSummaryPublic(SQLModel):
+    valid: int
+    expiring_soon: int
+    expired: int
+    missing: int
+    pending_verification: int
+    rejected: int
+    not_applicable: int
+
+
+class ComplianceOverviewPublic(SQLModel):
+    summary: ComplianceSummaryPublic
+    items: list[ComplianceEvaluationItem]
+
+
+# ---------------------------------------------------------------------------
+# Phase 5 — Explainable Readiness Intelligence & Action Centre
+# ---------------------------------------------------------------------------
+
+
+class ReadinessState(StrEnum):
+    ready = "ready"
+    attention_required = "attention_required"
+    not_ready = "not_ready"
+    insufficient_evidence = "insufficient_evidence"
+    not_applicable = "not_applicable"
+
+
+class ReadinessFinding(SQLModel):
+    record_type: str
+    record_id: uuid.UUID
+    asset_id: uuid.UUID
+    asset_code: str
+    asset_name: str
+    asset_criticality: AssetCriticality
+    severity: str  # "blocker" | "warning"
+    title: str
+    detail: str
+    due_date: datetime | None = None
+    recommended_action: str
+    destination_route: str
+
+
+class AssetReadinessPublic(SQLModel):
+    asset_id: uuid.UUID
+    asset_code: str
+    asset_name: str
+    lifecycle_status: AssetStatus
+    criticality: AssetCriticality
+    state: ReadinessState
+    evaluated_at: datetime
+    policy_version: str
+    blockers: list[ReadinessFinding]
+    warnings: list[ReadinessFinding]
+    supporting_evidence: list[str]
+    explanation: str
+
+
+class ReadinessSummaryPublic(SQLModel):
+    ready: int
+    attention_required: int
+    not_ready: int
+    insufficient_evidence: int
+    not_applicable: int
+
+
+class OrganizationReadinessPublic(SQLModel):
+    evaluated_at: datetime
+    policy_version: str
+    summary: ReadinessSummaryPublic
+    assets: list[AssetReadinessPublic]
+
+
+class ActionCentrePublic(SQLModel):
+    evaluated_at: datetime
+    policy_version: str
+    blocker_count: int
+    warning_count: int
+    items: list[ReadinessFinding]
+
+
+# =============================================================================
+# Phase 6 — Lifecycle Cost Intelligence & Repair-vs-Replace Scenarios
+# =============================================================================
+
+
+class AssetExpense(SQLModel, table=True):
+    """Explicitly recorded other asset expense not tied to a MaintenanceRecord or WorkOrder."""
+
+    __tablename__ = "asset_expense"
+
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+    organization_id: uuid.UUID = Field(
+        foreign_key="organization.id", nullable=False, index=True, ondelete="CASCADE"
+    )
+    asset_id: uuid.UUID = Field(
+        foreign_key="asset.id", nullable=False, index=True, ondelete="CASCADE"
+    )
+    expense_type: str = Field(default="other", max_length=60)
+    description: str = Field(max_length=300)
+    amount: Decimal = Field(sa_column=Column(Numeric(14, 2), nullable=False))
+    currency: str = Field(default="USD", max_length=3)
+    incurred_at: datetime = Field(
+        default_factory=get_datetime_utc,
+        sa_column=Column(DateTime(timezone=True), nullable=False),
+    )
+    created_by_user_id: uuid.UUID = Field(
+        foreign_key="user.id", nullable=False, ondelete="RESTRICT"
+    )
+    created_at: datetime = Field(
+        default_factory=get_datetime_utc,
+        sa_column=Column(DateTime(timezone=True), nullable=False),
+    )
+
+
+class AssetExpenseCreate(SQLModel):
+    asset_id: uuid.UUID
+    expense_type: str = Field(default="other", min_length=2, max_length=60)
+    description: str = Field(min_length=2, max_length=300)
+    amount: Decimal = Field(ge=0)
+    currency: str = Field(default="USD", min_length=3, max_length=3)
+    incurred_at: datetime | None = None
+
+
+class AssetExpensePublic(SQLModel):
+    id: uuid.UUID
+    organization_id: uuid.UUID
+    asset_id: uuid.UUID
+    expense_type: str
+    description: str
+    amount: Decimal
+    currency: str
+    incurred_at: datetime
+    created_by_user_id: uuid.UUID
+    created_at: datetime
+
+
+class CostScenario(SQLModel, table=True):
+    """Saved deterministic Repair-vs-Replace comparison scenario."""
+
+    __tablename__ = "cost_scenario"
+
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+    organization_id: uuid.UUID = Field(
+        foreign_key="organization.id", nullable=False, index=True, ondelete="CASCADE"
+    )
+    asset_id: uuid.UUID = Field(
+        foreign_key="asset.id", nullable=False, index=True, ondelete="CASCADE"
+    )
+    name: str = Field(max_length=160)
+    currency: str = Field(default="USD", max_length=3)
+    analysis_period_years: int = Field(ge=1, le=30)
+    immediate_repair_estimate: Decimal = Field(sa_column=Column(Numeric(14, 2), nullable=False))
+    existing_annual_maintenance: Decimal = Field(sa_column=Column(Numeric(14, 2), nullable=False))
+    replacement_quotation: Decimal = Field(sa_column=Column(Numeric(14, 2), nullable=False))
+    replacement_annual_maintenance: Decimal = Field(sa_column=Column(Numeric(14, 2), nullable=False))
+    installation_cost: Decimal = Field(default=Decimal("0.00"), sa_column=Column(Numeric(14, 2), nullable=False))
+    disposal_proceeds: Decimal = Field(default=Decimal("0.00"), sa_column=Column(Numeric(14, 2), nullable=False))
+    existing_downtime_cost: Decimal = Field(default=Decimal("0.00"), sa_column=Column(Numeric(14, 2), nullable=False))
+    replacement_downtime_cost: Decimal = Field(default=Decimal("0.00"), sa_column=Column(Numeric(14, 2), nullable=False))
+    retain_total_projected: Decimal = Field(sa_column=Column(Numeric(14, 2), nullable=False))
+    replace_total_projected: Decimal = Field(sa_column=Column(Numeric(14, 2), nullable=False))
+    projected_difference: Decimal = Field(sa_column=Column(Numeric(14, 2), nullable=False))
+    favorable_option: str = Field(max_length=30)
+    policy_version: str = Field(default="cost-scenario-v1", max_length=40)
+    notes: str | None = Field(default=None, max_length=1000)
+    created_by_user_id: uuid.UUID = Field(
+        foreign_key="user.id", nullable=False, ondelete="RESTRICT"
+    )
+    created_at: datetime = Field(
+        default_factory=get_datetime_utc,
+        sa_column=Column(DateTime(timezone=True), nullable=False),
+    )
+
+
+class CostScenarioCompareRequest(SQLModel):
+    asset_id: uuid.UUID
+    name: str = Field(default="Repair vs Replace Scenario", min_length=2, max_length=160)
+    currency: str | None = Field(default=None, min_length=3, max_length=3)
+    analysis_period_years: int = Field(ge=1, le=30)
+    immediate_repair_estimate: Decimal = Field(ge=0)
+    existing_annual_maintenance: Decimal = Field(ge=0)
+    replacement_quotation: Decimal = Field(ge=0)
+    replacement_annual_maintenance: Decimal = Field(ge=0)
+    installation_cost: Decimal = Field(default=Decimal("0.00"), ge=0)
+    disposal_proceeds: Decimal = Field(default=Decimal("0.00"), ge=0)
+    existing_downtime_cost: Decimal = Field(default=Decimal("0.00"), ge=0)
+    replacement_downtime_cost: Decimal = Field(default=Decimal("0.00"), ge=0)
+    notes: str | None = Field(default=None, max_length=1000)
+
+
+class CostScenarioComparisonPublic(SQLModel):
+    asset_id: uuid.UUID
+    asset_code: str
+    asset_name: str
+    currency: str
+    analysis_period_years: int
+    retain_total_projected: Decimal
+    replace_total_projected: Decimal
+    projected_difference: Decimal
+    favorable_option: str
+    policy_version: str
+    assumptions: list[str]
+    limitations: list[str]
+    explanation: str
+    asset_age_years: float | None
+    historical_repair_count: int
+    historical_total_recorded: Decimal | None
+
+
+class CostScenarioPublic(SQLModel):
+    id: uuid.UUID
+    organization_id: uuid.UUID
+    asset_id: uuid.UUID
+    name: str
+    currency: str
+    analysis_period_years: int
+    immediate_repair_estimate: Decimal
+    existing_annual_maintenance: Decimal
+    replacement_quotation: Decimal
+    replacement_annual_maintenance: Decimal
+    installation_cost: Decimal
+    disposal_proceeds: Decimal
+    existing_downtime_cost: Decimal
+    replacement_downtime_cost: Decimal
+    retain_total_projected: Decimal
+    replace_total_projected: Decimal
+    projected_difference: Decimal
+    favorable_option: str
+    policy_version: str
+    notes: str | None
+    created_by_user_id: uuid.UUID
+    created_at: datetime
+
+
+class AssetCostBreakdownPublic(SQLModel):
+    asset_id: uuid.UUID
+    asset_code: str
+    asset_name: str
+    currency: str
+    acquisition_cost: Decimal | None
+    preventive_maintenance_cost: Decimal
+    corrective_repair_cost: Decimal
+    other_expense_cost: Decimal
+    total_recorded_ownership_cost: Decimal | None
+    repair_frequency: int
+    has_missing_cost_data: bool
+
+
+class MonthlyExpenditurePublic(SQLModel):
+    month: str
+    currency: str
+    preventive_cost: Decimal
+    corrective_cost: Decimal
+    other_cost: Decimal
+    total_cost: Decimal
+
+
+class CurrencyTotalsPublic(SQLModel):
+    currency: str
+    acquisition_total: Decimal
+    preventive_total: Decimal
+    corrective_total: Decimal
+    other_total: Decimal
+    total_recorded_ownership: Decimal
+
+
+class OrganizationCostSummaryPublic(SQLModel):
+    currency_totals: list[CurrencyTotalsPublic]
+    monthly_expenditure: list[MonthlyExpenditurePublic]
+    highest_cost_assets: list[AssetCostBreakdownPublic]
+    assets_with_missing_costs: int

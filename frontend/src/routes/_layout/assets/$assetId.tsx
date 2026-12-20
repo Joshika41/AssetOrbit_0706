@@ -3,7 +3,7 @@ import { createFileRoute, Link as RouterLink } from "@tanstack/react-router"
 import { Archive, ArrowLeft, Pencil } from "lucide-react"
 import { useState } from "react"
 
-import { type AssetStatus, AssetsService, OrganizationsService } from "@/client"
+import { type AssetStatus, AssetsService, CostsService, OrganizationsService, ReadinessService } from "@/client"
 import { AssetFormDialog } from "@/components/Assets/AssetFormDialog"
 import { AssetQrCode } from "@/components/Assets/AssetQrCode"
 import { PageHeader } from "@/components/Common/PageHeader"
@@ -311,17 +311,11 @@ function DigitalAssetPassportPage() {
             </TabsContent>
 
             <TabsContent value="readiness">
-              <EmptyState
-                title="Readiness intelligence not yet enabled"
-                description="Deterministic readiness verdicts and rule-based evidence will appear here once the Readiness Engine is activated."
-              />
+              <PassportReadinessSection orgId={orgId} assetId={assetId} />
             </TabsContent>
 
             <TabsContent value="costs">
-              <EmptyState
-                title="Cost intelligence not yet enabled"
-                description="Total cost of ownership and repair-vs-replace analytics will appear here once Lifecycle Cost Intelligence is activated."
-              />
+              <PassportCostsSection orgId={orgId} assetId={assetId} />
             </TabsContent>
         </Tabs>
       </div>
@@ -332,6 +326,175 @@ function DigitalAssetPassportPage() {
         onOpenChange={setEditOpen}
         asset={asset}
       />
+    </div>
+  )
+}
+
+function PassportReadinessSection({
+  orgId,
+  assetId,
+}: {
+  orgId: string
+  assetId: string
+}) {
+  const { data, isLoading, isError } = useQuery({
+    queryKey: ["asset-readiness", orgId, assetId],
+    queryFn: async () => {
+      const res = await ReadinessService.getAssetReadiness({
+        path: { org_id: orgId, asset_id: assetId },
+      })
+      return res.data
+    },
+    enabled: Boolean(orgId && assetId),
+  })
+
+  if (isLoading) return <LoadingPanelSkeleton rows={3} />
+  if (isError || !data) {
+    return (
+      <ErrorState
+        title="Unable to load readiness assessment"
+        description="Check your permissions or try again."
+      />
+    )
+  }
+
+  return (
+    <div className="space-y-4">
+      <div className="rounded-lg border border-border/70 bg-card p-5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+              Operational Readiness ({data.policy_version})
+            </p>
+            <h3 className="mt-1 text-lg font-semibold capitalize">
+              {data.state.replace(/_/g, " ")}
+            </h3>
+          </div>
+          <span className="text-xs text-muted-foreground">
+            Evaluated {new Date(data.evaluated_at).toLocaleString()}
+          </span>
+        </div>
+        <p className="mt-2 text-sm text-muted-foreground">{data.explanation}</p>
+      </div>
+
+      {data.blockers.length > 0 && (
+        <div className="rounded-lg border border-destructive/40 bg-destructive/5 p-4">
+          <h4 className="text-sm font-semibold text-destructive">
+            Blockers ({data.blockers.length})
+          </h4>
+          <ul className="mt-2 space-y-2 text-sm">
+            {data.blockers.map((b) => (
+              <li key={`${b.record_type}-${b.record_id}`} className="flex flex-col">
+                <span className="font-medium">{b.title}</span>
+                <span className="text-xs text-muted-foreground">
+                  {b.detail} — {b.recommended_action}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {data.warnings.length > 0 && (
+        <div className="rounded-lg border border-amber-500/40 bg-amber-500/5 p-4">
+          <h4 className="text-sm font-semibold text-amber-600 dark:text-amber-400">
+            Warnings ({data.warnings.length})
+          </h4>
+          <ul className="mt-2 space-y-2 text-sm">
+            {data.warnings.map((w) => (
+              <li key={`${w.record_type}-${w.record_id}`} className="flex flex-col">
+                <span className="font-medium">{w.title}</span>
+                <span className="text-xs text-muted-foreground">
+                  {w.detail} — {w.recommended_action}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {data.supporting_evidence.length > 0 && (
+        <div className="rounded-lg border border-border/70 bg-card p-4">
+          <h4 className="text-sm font-semibold">Supporting Evidence</h4>
+          <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-muted-foreground">
+            {data.supporting_evidence.map((item) => (
+              <li key={item}>{item}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </div>
+  )
+}
+
+function PassportCostsSection({
+  orgId,
+  assetId,
+}: {
+  orgId: string
+  assetId: string
+}) {
+  const { data, isLoading, isError } = useQuery({
+    queryKey: ["asset-costs", orgId, assetId],
+    queryFn: async () => {
+      const res = await CostsService.getAssetCostBreakdown({
+        path: { org_id: orgId, asset_id: assetId },
+      })
+      return res.data
+    },
+    enabled: Boolean(orgId && assetId),
+  })
+
+  if (isLoading) return <LoadingPanelSkeleton rows={3} />
+  if (isError || !data) {
+    return (
+      <ErrorState
+        title="Unable to load asset cost breakdown"
+        description="Check your permissions or try again."
+      />
+    )
+  }
+
+  return (
+    <div className="space-y-4">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="rounded-lg border border-border/70 bg-card p-4">
+          <p className="text-xs text-muted-foreground">Acquisition</p>
+          <p className="mt-1 font-mono text-lg font-semibold">
+            {data.acquisition_cost !== null
+              ? `${data.currency} ${data.acquisition_cost}`
+              : "Unrecorded"}
+          </p>
+        </div>
+        <div className="rounded-lg border border-border/70 bg-card p-4">
+          <p className="text-xs text-muted-foreground">Preventive Maint.</p>
+          <p className="mt-1 font-mono text-lg font-semibold">
+            {data.currency} {data.preventive_maintenance_cost}
+          </p>
+        </div>
+        <div className="rounded-lg border border-border/70 bg-card p-4">
+          <p className="text-xs text-muted-foreground">Corrective Repairs</p>
+          <p className="mt-1 font-mono text-lg font-semibold">
+            {data.currency} {data.corrective_repair_cost}
+          </p>
+        </div>
+        <div className="rounded-lg border border-border/70 bg-card p-4">
+          <p className="text-xs text-muted-foreground">Total Recorded</p>
+          <p className="mt-1 font-mono text-lg font-semibold">
+            {data.total_recorded_ownership_cost !== null
+              ? `${data.currency} ${data.total_recorded_ownership_cost}`
+              : "—"}
+          </p>
+        </div>
+      </div>
+      <div className="flex items-center justify-between rounded-lg border border-border/70 bg-card p-4 text-sm">
+        <span className="text-muted-foreground">
+          Recorded corrective work orders: {data.repair_frequency}
+        </span>
+        <RouterLink to="/costs" className="font-medium text-primary hover:underline">
+          Open Repair-vs-Replace Calculator →
+        </RouterLink>
+      </div>
     </div>
   )
 }
