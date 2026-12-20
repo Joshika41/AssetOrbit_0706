@@ -1,4 +1,11 @@
-import { Building2, Cpu, Home, Users } from "lucide-react"
+import {
+  ArrowLeftRight,
+  Building2,
+  Cpu,
+  Home,
+  Users,
+  Wrench,
+} from "lucide-react"
 
 import { SidebarAppearance } from "@/components/Common/Appearance"
 import { Logo } from "@/components/Common/Logo"
@@ -18,6 +25,8 @@ import { User } from "./User"
 const baseItems: Item[] = [
   { icon: Home, title: "Overview", path: "/" },
   { icon: Cpu, title: "Assets", path: "/assets" },
+  { icon: Wrench, title: "Maintenance", path: "/maintenance" },
+  { icon: ArrowLeftRight, title: "Transfers", path: "/transfers" },
   { icon: Building2, title: "Organization", path: "/organizations" },
 ]
 

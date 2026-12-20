@@ -36,6 +36,7 @@ from app.services.assets import (
     validate_category_in_org,
     validate_custodian_in_org,
 )
+from app.services.lifecycle import has_blocking_operational_issues
 from app.services.organizations import (
     validate_department_in_org,
     validate_site_in_org,
@@ -364,6 +365,16 @@ def update_asset(
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="Retired assets cannot be returned to active operational workflows",
+            )
+        if (
+            update_data["status"] == AssetStatus.active
+            and has_blocking_operational_issues(
+                session, ctx.organization.id, asset.id
+            )
+        ):
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Cannot set asset to active while unresolved work orders or unlinked failed inspections exist",
             )
         update_data["status"] = update_data["status"].value
     if "currency" in update_data and update_data["currency"] is not None:

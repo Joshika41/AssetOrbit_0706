@@ -1,0 +1,155 @@
+"""Phase 3 lifecycle operations business rules and state machines."""
+
+import calendar
+import uuid
+from datetime import datetime, timedelta
+
+from fastapi import HTTPException, status
+from sqlmodel import Session, select
+
+from app.models import (
+    Asset,
+    AssetStatus,
+    Inspection,
+    InspectionOutcome,
+    PreventiveIntervalUnit,
+    WorkOrder,
+    WorkOrderStatus,
+)
+
+
+def compute_next_due_date(
+    from_dt: datetime,
+    interval_unit: PreventiveIntervalUnit,
+    interval_value: int,
+) -> datetime:
+    """Calculate the next preventive maintenance due date."""
+    if interval_unit == PreventiveIntervalUnit.daily:
+        return from_dt + timedelta(days=interval_value)
+    if interval_unit == PreventiveIntervalUnit.weekly:
+        return from_dt + timedelta(weeks=interval_value)
+    if interval_unit == PreventiveIntervalUnit.custom_days:
+        return from_dt + timedelta(days=interval_value)
+
+    # Monthly: advance calendar months with safe end-of-month clamping
+    month_idx = from_dt.month - 1 + interval_value
+    year = from_dt.year + month_idx // 12
+    month = month_idx % 12 + 1
+    last_day = calendar.monthrange(year, month)[1]
+    day = min(from_dt.day, last_day)
+    return from_dt.replace(year=year, month=month, day=day)
+
+
+_ALLOWED_WO_TRANSITIONS: dict[WorkOrderStatus, set[WorkOrderStatus]] = {
+    WorkOrderStatus.open: {
+        WorkOrderStatus.in_progress,
+        WorkOrderStatus.on_hold,
+    },
+    WorkOrderStatus.in_progress: {
+        WorkOrderStatus.on_hold,
+        WorkOrderStatus.resolved,
+    },
+    WorkOrderStatus.on_hold: {
+        WorkOrderStatus.in_progress,
+        WorkOrderStatus.resolved,
+    },
+    WorkOrderStatus.resolved: {
+        WorkOrderStatus.verified,
+        WorkOrderStatus.in_progress,
+    },
+    WorkOrderStatus.verified: {
+        WorkOrderStatus.in_progress,
+    },
+}
+
+
+def validate_work_order_transition(
+    current: WorkOrderStatus,
+    target: WorkOrderStatus,
+    reopen_reason: str | None,
+) -> None:
+    """Enforce controlled work order transitions and require reason on reopen."""
+    if current == target:
+        return
+    allowed = _ALLOWED_WO_TRANSITIONS.get(current, set())
+    if target not in allowed:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Invalid work order transition: {current.value} -> {target.value}",
+        )
+    if (
+        current in {WorkOrderStatus.resolved, WorkOrderStatus.verified}
+        and target == WorkOrderStatus.in_progress
+        and (not reopen_reason or not reopen_reason.strip())
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="A reopen_reason is required when reopening a resolved or verified work order",
+        )
+
+
+def has_blocking_operational_issues(
+    session: Session,
+    organization_id: uuid.UUID,
+    asset_id: uuid.UUID,
+    *,
+    exclude_wo_id: uuid.UUID | None = None,
+) -> bool:
+    """Check for unresolved work orders or unlinked failed inspections."""
+    open_wos = session.exec(
+        select(WorkOrder).where(
+            WorkOrder.organization_id == organization_id,
+            WorkOrder.asset_id == asset_id,
+            WorkOrder.status.in_(  # type: ignore[attr-defined]
+                [
+                    WorkOrderStatus.open.value,
+                    WorkOrderStatus.in_progress.value,
+                    WorkOrderStatus.on_hold.value,
+                ]
+            ),
+        )
+    ).all()
+    if any(w.id != exclude_wo_id for w in open_wos):
+        return True
+
+    failed_insp = session.exec(
+        select(Inspection).where(
+            Inspection.organization_id == organization_id,
+            Inspection.asset_id == asset_id,
+            Inspection.outcome == InspectionOutcome.fail.value,
+            Inspection.linked_work_order_id.is_(None),  # type: ignore[union-attr]
+        )
+    ).first()
+    return failed_insp is not None
+
+
+def get_active_asset_or_400(
+    session: Session,
+    organization_id: uuid.UUID,
+    asset_id: uuid.UUID,
+) -> Asset:
+    """Fetch an org-scoped asset and reject operational mutations on retired assets."""
+    asset = session.exec(
+        select(Asset).where(
+            Asset.id == asset_id,
+            Asset.organization_id == organization_id,
+        )
+    ).first()
+    if not asset:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Asset not found"
+        )
+    if asset.status == AssetStatus.retired.value:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Retired assets cannot enter active operational workflows",
+        )
+    return asset
+
+
+def generate_wo_number(session: Session, organization_id: uuid.UUID) -> str:
+    """Generate a unique sequential-style work order number per organization."""
+    existing = session.exec(
+        select(WorkOrder).where(WorkOrder.organization_id == organization_id)
+    ).all()
+    return f"WO-{len(existing) + 1:04d}"

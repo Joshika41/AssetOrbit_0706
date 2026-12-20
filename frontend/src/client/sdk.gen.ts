@@ -2,7 +2,7 @@
 
 import { type Client, type Options as Options2, type TDataShape, urlSearchParamsBodySerializer } from './client';
 import { client } from './client.gen';
-import type { assetsArchiveAssetData, assetsArchiveAssetErrors, assetsArchiveAssetResponses, assetsCreateAssetCategoryData, assetsCreateAssetCategoryErrors, assetsCreateAssetCategoryResponses, assetsCreateAssetData, assetsCreateAssetErrors, assetsCreateAssetResponses, assetsGetAssetData, assetsGetAssetErrors, assetsGetAssetResponses, assetsListAssetCategoriesData, assetsListAssetCategoriesErrors, assetsListAssetCategoriesResponses, assetsListAssetEventsData, assetsListAssetEventsErrors, assetsListAssetEventsResponses, assetsListAssetsData, assetsListAssetsErrors, assetsListAssetsResponses, assetsUpdateAssetData, assetsUpdateAssetErrors, assetsUpdateAssetResponses, itemsCreateItemData, itemsCreateItemErrors, itemsCreateItemResponses, itemsDeleteItemData, itemsDeleteItemErrors, itemsDeleteItemResponses, itemsReadItemData, itemsReadItemErrors, itemsReadItemResponses, itemsReadItemsData, itemsReadItemsErrors, itemsReadItemsResponses, itemsUpdateItemData, itemsUpdateItemErrors, itemsUpdateItemResponses, loginLoginAccessTokenData, loginLoginAccessTokenErrors, loginLoginAccessTokenResponses, loginRecoverPasswordData, loginRecoverPasswordErrors, loginRecoverPasswordHtmlContentData, loginRecoverPasswordHtmlContentErrors, loginRecoverPasswordHtmlContentResponses, loginRecoverPasswordResponses, loginResetPasswordData, loginResetPasswordErrors, loginResetPasswordResponses, loginTestTokenData, loginTestTokenResponses, organizationsAddMemberData, organizationsAddMemberErrors, organizationsAddMemberResponses, organizationsCreateDepartmentData, organizationsCreateDepartmentErrors, organizationsCreateDepartmentResponses, organizationsCreateOrganizationData, organizationsCreateOrganizationErrors, organizationsCreateOrganizationResponses, organizationsCreateSiteData, organizationsCreateSiteErrors, organizationsCreateSiteResponses, organizationsDeleteDepartmentData, organizationsDeleteDepartmentErrors, organizationsDeleteDepartmentResponses, organizationsDeleteSiteData, organizationsDeleteSiteErrors, organizationsDeleteSiteResponses, organizationsGetOrganizationData, organizationsGetOrganizationErrors, organizationsGetOrganizationResponses, organizationsListDepartmentsData, organizationsListDepartmentsErrors, organizationsListDepartmentsResponses, organizationsListMembersData, organizationsListMembersErrors, organizationsListMembersResponses, organizationsListMyOrganizationsData, organizationsListMyOrganizationsResponses, organizationsListSitesData, organizationsListSitesErrors, organizationsListSitesResponses, organizationsRemoveMemberData, organizationsRemoveMemberErrors, organizationsRemoveMemberResponses, organizationsUpdateDepartmentData, organizationsUpdateDepartmentErrors, organizationsUpdateDepartmentResponses, organizationsUpdateMemberData, organizationsUpdateMemberErrors, organizationsUpdateMemberResponses, organizationsUpdateOrganizationData, organizationsUpdateOrganizationErrors, organizationsUpdateOrganizationResponses, organizationsUpdateSiteData, organizationsUpdateSiteErrors, organizationsUpdateSiteResponses, privateCreateUserData, privateCreateUserErrors, privateCreateUserResponses, usersCreateUserData, usersCreateUserErrors, usersCreateUserResponses, usersDeleteUserData, usersDeleteUserErrors, usersDeleteUserMeData, usersDeleteUserMeResponses, usersDeleteUserResponses, usersReadUserByIdData, usersReadUserByIdErrors, usersReadUserByIdResponses, usersReadUserMeData, usersReadUserMeResponses, usersReadUsersData, usersReadUsersErrors, usersReadUsersResponses, usersRegisterUserData, usersRegisterUserErrors, usersRegisterUserResponses, usersUpdatePasswordMeData, usersUpdatePasswordMeErrors, usersUpdatePasswordMeResponses, usersUpdateUserData, usersUpdateUserErrors, usersUpdateUserMeData, usersUpdateUserMeErrors, usersUpdateUserMeResponses, usersUpdateUserResponses, utilsHealthCheckData, utilsHealthCheckResponses, utilsTestEmailData, utilsTestEmailErrors, utilsTestEmailResponses } from './types.gen';
+import type { assetsArchiveAssetData, assetsArchiveAssetErrors, assetsArchiveAssetResponses, assetsCreateAssetCategoryData, assetsCreateAssetCategoryErrors, assetsCreateAssetCategoryResponses, assetsCreateAssetData, assetsCreateAssetErrors, assetsCreateAssetResponses, assetsGetAssetData, assetsGetAssetErrors, assetsGetAssetResponses, assetsListAssetCategoriesData, assetsListAssetCategoriesErrors, assetsListAssetCategoriesResponses, assetsListAssetEventsData, assetsListAssetEventsErrors, assetsListAssetEventsResponses, assetsListAssetsData, assetsListAssetsErrors, assetsListAssetsResponses, assetsUpdateAssetData, assetsUpdateAssetErrors, assetsUpdateAssetResponses, itemsCreateItemData, itemsCreateItemErrors, itemsCreateItemResponses, itemsDeleteItemData, itemsDeleteItemErrors, itemsDeleteItemResponses, itemsReadItemData, itemsReadItemErrors, itemsReadItemResponses, itemsReadItemsData, itemsReadItemsErrors, itemsReadItemsResponses, itemsUpdateItemData, itemsUpdateItemErrors, itemsUpdateItemResponses, lifecycleApproveTransferData, lifecycleApproveTransferErrors, lifecycleApproveTransferResponses, lifecycleCompleteInspectionData, lifecycleCompleteInspectionErrors, lifecycleCompleteInspectionResponses, lifecycleCompletePreventiveScheduleData, lifecycleCompletePreventiveScheduleErrors, lifecycleCompletePreventiveScheduleResponses, lifecycleConvertFailedInspectionToWorkOrderData, lifecycleConvertFailedInspectionToWorkOrderErrors, lifecycleConvertFailedInspectionToWorkOrderResponses, lifecycleCreateInspectionData, lifecycleCreateInspectionErrors, lifecycleCreateInspectionResponses, lifecycleCreatePreventiveScheduleData, lifecycleCreatePreventiveScheduleErrors, lifecycleCreatePreventiveScheduleResponses, lifecycleCreateWorkOrderData, lifecycleCreateWorkOrderErrors, lifecycleCreateWorkOrderResponses, lifecycleListInspectionsData, lifecycleListInspectionsErrors, lifecycleListInspectionsResponses, lifecycleListMaintenanceRecordsData, lifecycleListMaintenanceRecordsErrors, lifecycleListMaintenanceRecordsResponses, lifecycleListPreventiveSchedulesData, lifecycleListPreventiveSchedulesErrors, lifecycleListPreventiveSchedulesResponses, lifecycleListTransfersData, lifecycleListTransfersErrors, lifecycleListTransfersResponses, lifecycleListWorkOrdersData, lifecycleListWorkOrdersErrors, lifecycleListWorkOrdersResponses, lifecycleReceiveTransferData, lifecycleReceiveTransferErrors, lifecycleReceiveTransferResponses, lifecycleRejectTransferData, lifecycleRejectTransferErrors, lifecycleRejectTransferResponses, lifecycleRequestTransferData, lifecycleRequestTransferErrors, lifecycleRequestTransferResponses, lifecycleUpdateWorkOrderData, lifecycleUpdateWorkOrderErrors, lifecycleUpdateWorkOrderResponses, loginLoginAccessTokenData, loginLoginAccessTokenErrors, loginLoginAccessTokenResponses, loginRecoverPasswordData, loginRecoverPasswordErrors, loginRecoverPasswordHtmlContentData, loginRecoverPasswordHtmlContentErrors, loginRecoverPasswordHtmlContentResponses, loginRecoverPasswordResponses, loginResetPasswordData, loginResetPasswordErrors, loginResetPasswordResponses, loginTestTokenData, loginTestTokenResponses, organizationsAddMemberData, organizationsAddMemberErrors, organizationsAddMemberResponses, organizationsCreateDepartmentData, organizationsCreateDepartmentErrors, organizationsCreateDepartmentResponses, organizationsCreateOrganizationData, organizationsCreateOrganizationErrors, organizationsCreateOrganizationResponses, organizationsCreateSiteData, organizationsCreateSiteErrors, organizationsCreateSiteResponses, organizationsDeleteDepartmentData, organizationsDeleteDepartmentErrors, organizationsDeleteDepartmentResponses, organizationsDeleteSiteData, organizationsDeleteSiteErrors, organizationsDeleteSiteResponses, organizationsGetOrganizationData, organizationsGetOrganizationErrors, organizationsGetOrganizationResponses, organizationsListDepartmentsData, organizationsListDepartmentsErrors, organizationsListDepartmentsResponses, organizationsListMembersData, organizationsListMembersErrors, organizationsListMembersResponses, organizationsListMyOrganizationsData, organizationsListMyOrganizationsResponses, organizationsListSitesData, organizationsListSitesErrors, organizationsListSitesResponses, organizationsRemoveMemberData, organizationsRemoveMemberErrors, organizationsRemoveMemberResponses, organizationsUpdateDepartmentData, organizationsUpdateDepartmentErrors, organizationsUpdateDepartmentResponses, organizationsUpdateMemberData, organizationsUpdateMemberErrors, organizationsUpdateMemberResponses, organizationsUpdateOrganizationData, organizationsUpdateOrganizationErrors, organizationsUpdateOrganizationResponses, organizationsUpdateSiteData, organizationsUpdateSiteErrors, organizationsUpdateSiteResponses, privateCreateUserData, privateCreateUserErrors, privateCreateUserResponses, usersCreateUserData, usersCreateUserErrors, usersCreateUserResponses, usersDeleteUserData, usersDeleteUserErrors, usersDeleteUserMeData, usersDeleteUserMeResponses, usersDeleteUserResponses, usersReadUserByIdData, usersReadUserByIdErrors, usersReadUserByIdResponses, usersReadUserMeData, usersReadUserMeResponses, usersReadUsersData, usersReadUsersErrors, usersReadUsersResponses, usersRegisterUserData, usersRegisterUserErrors, usersRegisterUserResponses, usersUpdatePasswordMeData, usersUpdatePasswordMeErrors, usersUpdatePasswordMeResponses, usersUpdateUserData, usersUpdateUserErrors, usersUpdateUserMeData, usersUpdateUserMeErrors, usersUpdateUserMeResponses, usersUpdateUserResponses, utilsHealthCheckData, utilsHealthCheckResponses, utilsTestEmailData, utilsTestEmailErrors, utilsTestEmailResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -743,6 +743,232 @@ export class AssetsService {
             responseType: 'json',
             security: [{ scheme: 'bearer', type: 'http' }],
             url: '/api/v1/organizations/{org_id}/assets/{asset_id}/events',
+            ...options
+        });
+    }
+}
+
+export class LifecycleService {
+    /**
+     * List Preventive Schedules
+     */
+    public static listPreventiveSchedules<ThrowOnError extends boolean = true>(options: Options<lifecycleListPreventiveSchedulesData, ThrowOnError>) {
+        return (options.client ?? client).get<lifecycleListPreventiveSchedulesResponses, lifecycleListPreventiveSchedulesErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/organizations/{org_id}/preventive-schedules',
+            ...options
+        });
+    }
+    
+    /**
+     * Create Preventive Schedule
+     */
+    public static createPreventiveSchedule<ThrowOnError extends boolean = true>(options: Options<lifecycleCreatePreventiveScheduleData, ThrowOnError>) {
+        return (options.client ?? client).post<lifecycleCreatePreventiveScheduleResponses, lifecycleCreatePreventiveScheduleErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/organizations/{org_id}/preventive-schedules',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
+    
+    /**
+     * Complete Preventive Schedule
+     */
+    public static completePreventiveSchedule<ThrowOnError extends boolean = true>(options: Options<lifecycleCompletePreventiveScheduleData, ThrowOnError>) {
+        return (options.client ?? client).post<lifecycleCompletePreventiveScheduleResponses, lifecycleCompletePreventiveScheduleErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/organizations/{org_id}/preventive-schedules/{schedule_id}/complete',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
+    
+    /**
+     * List Maintenance Records
+     */
+    public static listMaintenanceRecords<ThrowOnError extends boolean = true>(options: Options<lifecycleListMaintenanceRecordsData, ThrowOnError>) {
+        return (options.client ?? client).get<lifecycleListMaintenanceRecordsResponses, lifecycleListMaintenanceRecordsErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/organizations/{org_id}/maintenance-records',
+            ...options
+        });
+    }
+    
+    /**
+     * List Work Orders
+     */
+    public static listWorkOrders<ThrowOnError extends boolean = true>(options: Options<lifecycleListWorkOrdersData, ThrowOnError>) {
+        return (options.client ?? client).get<lifecycleListWorkOrdersResponses, lifecycleListWorkOrdersErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/organizations/{org_id}/work-orders',
+            ...options
+        });
+    }
+    
+    /**
+     * Create Work Order
+     */
+    public static createWorkOrder<ThrowOnError extends boolean = true>(options: Options<lifecycleCreateWorkOrderData, ThrowOnError>) {
+        return (options.client ?? client).post<lifecycleCreateWorkOrderResponses, lifecycleCreateWorkOrderErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/organizations/{org_id}/work-orders',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
+    
+    /**
+     * Update Work Order
+     */
+    public static updateWorkOrder<ThrowOnError extends boolean = true>(options: Options<lifecycleUpdateWorkOrderData, ThrowOnError>) {
+        return (options.client ?? client).patch<lifecycleUpdateWorkOrderResponses, lifecycleUpdateWorkOrderErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/organizations/{org_id}/work-orders/{wo_id}',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
+    
+    /**
+     * List Inspections
+     */
+    public static listInspections<ThrowOnError extends boolean = true>(options: Options<lifecycleListInspectionsData, ThrowOnError>) {
+        return (options.client ?? client).get<lifecycleListInspectionsResponses, lifecycleListInspectionsErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/organizations/{org_id}/inspections',
+            ...options
+        });
+    }
+    
+    /**
+     * Create Inspection
+     */
+    public static createInspection<ThrowOnError extends boolean = true>(options: Options<lifecycleCreateInspectionData, ThrowOnError>) {
+        return (options.client ?? client).post<lifecycleCreateInspectionResponses, lifecycleCreateInspectionErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/organizations/{org_id}/inspections',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
+    
+    /**
+     * Complete Inspection
+     */
+    public static completeInspection<ThrowOnError extends boolean = true>(options: Options<lifecycleCompleteInspectionData, ThrowOnError>) {
+        return (options.client ?? client).post<lifecycleCompleteInspectionResponses, lifecycleCompleteInspectionErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/organizations/{org_id}/inspections/{inspection_id}/complete',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
+    
+    /**
+     * Convert Failed Inspection To Work Order
+     *
+     * Idempotently convert a failed inspection into a linked corrective work order.
+     */
+    public static convertFailedInspectionToWorkOrder<ThrowOnError extends boolean = true>(options: Options<lifecycleConvertFailedInspectionToWorkOrderData, ThrowOnError>) {
+        return (options.client ?? client).post<lifecycleConvertFailedInspectionToWorkOrderResponses, lifecycleConvertFailedInspectionToWorkOrderErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/organizations/{org_id}/inspections/{inspection_id}/convert-to-work-order',
+            ...options
+        });
+    }
+    
+    /**
+     * List Transfers
+     */
+    public static listTransfers<ThrowOnError extends boolean = true>(options: Options<lifecycleListTransfersData, ThrowOnError>) {
+        return (options.client ?? client).get<lifecycleListTransfersResponses, lifecycleListTransfersErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/organizations/{org_id}/transfers',
+            ...options
+        });
+    }
+    
+    /**
+     * Request Transfer
+     */
+    public static requestTransfer<ThrowOnError extends boolean = true>(options: Options<lifecycleRequestTransferData, ThrowOnError>) {
+        return (options.client ?? client).post<lifecycleRequestTransferResponses, lifecycleRequestTransferErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/organizations/{org_id}/transfers',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
+    
+    /**
+     * Approve Transfer
+     */
+    public static approveTransfer<ThrowOnError extends boolean = true>(options: Options<lifecycleApproveTransferData, ThrowOnError>) {
+        return (options.client ?? client).post<lifecycleApproveTransferResponses, lifecycleApproveTransferErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/organizations/{org_id}/transfers/{transfer_id}/approve',
+            ...options
+        });
+    }
+    
+    /**
+     * Reject Transfer
+     */
+    public static rejectTransfer<ThrowOnError extends boolean = true>(options: Options<lifecycleRejectTransferData, ThrowOnError>) {
+        return (options.client ?? client).post<lifecycleRejectTransferResponses, lifecycleRejectTransferErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/organizations/{org_id}/transfers/{transfer_id}/reject',
+            ...options
+        });
+    }
+    
+    /**
+     * Receive Transfer
+     *
+     * Acknowledge receipt and atomically update the asset's site/department/custodian.
+     */
+    public static receiveTransfer<ThrowOnError extends boolean = true>(options: Options<lifecycleReceiveTransferData, ThrowOnError>) {
+        return (options.client ?? client).post<lifecycleReceiveTransferResponses, lifecycleReceiveTransferErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/organizations/{org_id}/transfers/{transfer_id}/receive',
             ...options
         });
     }

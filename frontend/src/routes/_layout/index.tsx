@@ -6,7 +6,12 @@ import {
 } from "@tanstack/react-router"
 import { ArrowRight, Building2, Cpu, Settings } from "lucide-react"
 
-import { type AssetStatus, AssetsService, OrganizationsService } from "@/client"
+import {
+  type AssetStatus,
+  AssetsService,
+  LifecycleService,
+  OrganizationsService,
+} from "@/client"
 import { PageHeader } from "@/components/Common/PageHeader"
 import { EmptyState } from "@/components/Common/StateFeedback"
 import {
@@ -67,27 +72,61 @@ function Dashboard() {
     enabled: Boolean(orgId),
   })
 
+  const schedulesQuery = useQuery({
+    queryKey: ["org", orgId, "preventive-schedules"],
+    queryFn: async () =>
+      (
+        await LifecycleService.listPreventiveSchedules({
+          path: { org_id: orgId },
+        })
+      ).data,
+    enabled: Boolean(orgId),
+  })
+
   const siteMap = new Map(
     (sitesQuery.data?.data ?? []).map((s) => [s.id, s.name]),
   )
+  const nextScheduleByAsset = new Map<
+    string,
+    { nextDue: string; title: string }
+  >()
+  for (const s of schedulesQuery.data?.data ?? []) {
+    if (!nextScheduleByAsset.has(s.asset_id)) {
+      nextScheduleByAsset.set(s.asset_id, {
+        nextDue: s.next_due_date,
+        title: s.title,
+      })
+    }
+  }
 
   const summary = assetsQuery.data?.summary
   const recentRows: AssetTableRow[] = (assetsQuery.data?.data ?? []).map(
-    (a) => ({
-      id: a.id,
-      assetTag: a.asset_code,
-      name: a.name,
-      subtitle:
-        [a.manufacturer, a.model].filter(Boolean).join(" · ") || undefined,
-      location: a.site_id ? (siteMap.get(a.site_id) ?? "—") : "—",
-      readinessStatus: STATUS_BADGE[a.status].status,
-      readinessLabel: STATUS_BADGE[a.status].label,
-      onSelect: () =>
-        void navigate({
-          to: "/assets/$assetId",
-          params: { assetId: a.id },
-        }),
-    }),
+    (a) => {
+      const sched = nextScheduleByAsset.get(a.id)
+      return {
+        id: a.id,
+        assetTag: a.asset_code,
+        name: a.name,
+        subtitle:
+          [a.manufacturer, a.model].filter(Boolean).join(" · ") || undefined,
+        location: a.site_id ? (siteMap.get(a.site_id) ?? "—") : "—",
+        readinessStatus: STATUS_BADGE[a.status].status,
+        readinessLabel: STATUS_BADGE[a.status].label,
+        nextMaintenanceLabel: sched
+          ? new Date(sched.nextDue).toLocaleDateString(undefined, {
+              month: "short",
+              day: "numeric",
+              year: "numeric",
+            })
+          : undefined,
+        nextMaintenanceDetail: sched?.title,
+        onSelect: () =>
+          void navigate({
+            to: "/assets/$assetId",
+            params: { assetId: a.id },
+          }),
+      }
+    },
   )
 
   return (

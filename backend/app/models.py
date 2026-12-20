@@ -424,6 +424,14 @@ class AssetEventType(StrEnum):
     registered = "registered"
     updated = "updated"
     archived = "archived"
+    maintenance_completed = "maintenance_completed"
+    work_order_created = "work_order_created"
+    work_order_updated = "work_order_updated"
+    inspection_completed = "inspection_completed"
+    transfer_requested = "transfer_requested"
+    transfer_approved = "transfer_approved"
+    transfer_rejected = "transfer_rejected"
+    transfer_completed = "transfer_completed"
 
 
 class AssetCategoryBase(SQLModel):
@@ -676,4 +684,528 @@ class AssetEventPublic(SQLModel):
 
 class AssetEventsPublic(SQLModel):
     data: list[AssetEventPublic]
+    count: int
+
+
+# ---------------------------------------------------------------------------
+# Phase 3 — Lifecycle Operations (Preventive, Work Orders, Inspections, Transfers)
+# ---------------------------------------------------------------------------
+
+
+class PreventiveIntervalUnit(StrEnum):
+    daily = "daily"
+    weekly = "weekly"
+    monthly = "monthly"
+    custom_days = "custom_days"
+
+
+class MaintenanceRecordStatus(StrEnum):
+    scheduled = "scheduled"
+    completed = "completed"
+    cancelled = "cancelled"
+
+
+class WorkOrderPriority(StrEnum):
+    low = "low"
+    medium = "medium"
+    high = "high"
+    critical = "critical"
+
+
+class WorkOrderStatus(StrEnum):
+    open = "open"
+    in_progress = "in_progress"
+    on_hold = "on_hold"
+    resolved = "resolved"
+    verified = "verified"
+
+
+class InspectionStatus(StrEnum):
+    scheduled = "scheduled"
+    completed = "completed"
+
+
+class InspectionOutcome(StrEnum):
+    pass_ = "pass"
+    fail = "fail"
+    na = "na"
+
+
+class TransferStatus(StrEnum):
+    pending = "pending"
+    approved = "approved"
+    rejected = "rejected"
+    completed = "completed"
+
+
+class PreventiveSchedule(SQLModel, table=True):
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+    organization_id: uuid.UUID = Field(
+        foreign_key="organization.id",
+        nullable=False,
+        index=True,
+        ondelete="CASCADE",
+    )
+    asset_id: uuid.UUID = Field(
+        foreign_key="asset.id",
+        nullable=False,
+        index=True,
+        ondelete="CASCADE",
+    )
+    title: str = Field(min_length=2, max_length=160)
+    instructions: str | None = Field(default=None, max_length=1000)
+    checklist_json: str | None = Field(default=None, max_length=4000)
+    interval_unit: str = Field(
+        default=PreventiveIntervalUnit.monthly.value, max_length=24
+    )
+    interval_value: int = Field(default=1, ge=1, le=3650)
+    next_due_date: datetime = Field(
+        sa_column=Column(DateTime(timezone=True), nullable=False)
+    )
+    last_completed_at: datetime | None = Field(
+        default=None,
+        sa_column=Column(DateTime(timezone=True), nullable=True),
+    )
+    assigned_to_user_id: uuid.UUID | None = Field(
+        default=None,
+        foreign_key="user.id",
+        nullable=True,
+        index=True,
+        ondelete="SET NULL",
+    )
+    is_active: bool = Field(default=True, nullable=False)
+    created_by_user_id: uuid.UUID = Field(
+        foreign_key="user.id", nullable=False, ondelete="RESTRICT"
+    )
+    created_at: datetime = Field(
+        default_factory=get_datetime_utc,
+        sa_column=Column(DateTime(timezone=True), nullable=False),
+    )
+    updated_at: datetime = Field(
+        default_factory=get_datetime_utc,
+        sa_column=Column(DateTime(timezone=True), nullable=False),
+    )
+
+
+class PreventiveScheduleCreate(SQLModel):
+    asset_id: uuid.UUID
+    title: str = Field(min_length=2, max_length=160)
+    instructions: str | None = Field(default=None, max_length=1000)
+    checklist_json: str | None = Field(default=None, max_length=4000)
+    interval_unit: PreventiveIntervalUnit = PreventiveIntervalUnit.monthly
+    interval_value: int = Field(default=1, ge=1, le=3650)
+    next_due_date: datetime
+    assigned_to_user_id: uuid.UUID | None = None
+
+
+class PreventiveScheduleComplete(SQLModel):
+    notes: str | None = Field(default=None, max_length=1000)
+    expense_amount: float | None = Field(default=None, ge=0)
+    currency: str = Field(default="USD", min_length=3, max_length=10)
+
+
+class PreventiveSchedulePublic(SQLModel):
+    id: uuid.UUID
+    organization_id: uuid.UUID
+    asset_id: uuid.UUID
+    title: str
+    instructions: str | None = None
+    checklist_json: str | None = None
+    interval_unit: PreventiveIntervalUnit
+    interval_value: int
+    next_due_date: datetime
+    last_completed_at: datetime | None = None
+    assigned_to_user_id: uuid.UUID | None = None
+    is_active: bool
+    created_at: datetime
+    updated_at: datetime
+
+
+class PreventiveSchedulesPublic(SQLModel):
+    data: list[PreventiveSchedulePublic]
+    count: int
+
+
+class MaintenanceRecord(SQLModel, table=True):
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+    organization_id: uuid.UUID = Field(
+        foreign_key="organization.id",
+        nullable=False,
+        index=True,
+        ondelete="CASCADE",
+    )
+    asset_id: uuid.UUID = Field(
+        foreign_key="asset.id",
+        nullable=False,
+        index=True,
+        ondelete="CASCADE",
+    )
+    schedule_id: uuid.UUID | None = Field(
+        default=None,
+        foreign_key="preventiveschedule.id",
+        nullable=True,
+        index=True,
+        ondelete="SET NULL",
+    )
+    title: str = Field(min_length=2, max_length=160)
+    status: str = Field(
+        default=MaintenanceRecordStatus.scheduled.value, max_length=24
+    )
+    due_date: datetime = Field(
+        sa_column=Column(DateTime(timezone=True), nullable=False)
+    )
+    completed_at: datetime | None = Field(
+        default=None,
+        sa_column=Column(DateTime(timezone=True), nullable=True),
+    )
+    performed_by_user_id: uuid.UUID | None = Field(
+        default=None,
+        foreign_key="user.id",
+        nullable=True,
+        index=True,
+        ondelete="SET NULL",
+    )
+    notes: str | None = Field(default=None, max_length=1000)
+    expense_amount: float | None = Field(default=None, ge=0)
+    currency: str = Field(default="USD", min_length=3, max_length=10)
+    created_at: datetime = Field(
+        default_factory=get_datetime_utc,
+        sa_column=Column(DateTime(timezone=True), nullable=False),
+    )
+    updated_at: datetime = Field(
+        default_factory=get_datetime_utc,
+        sa_column=Column(DateTime(timezone=True), nullable=False),
+    )
+
+
+class MaintenanceRecordPublic(SQLModel):
+    id: uuid.UUID
+    organization_id: uuid.UUID
+    asset_id: uuid.UUID
+    schedule_id: uuid.UUID | None = None
+    title: str
+    status: MaintenanceRecordStatus
+    due_date: datetime
+    completed_at: datetime | None = None
+    performed_by_user_id: uuid.UUID | None = None
+    notes: str | None = None
+    expense_amount: float | None = None
+    currency: str
+    created_at: datetime
+    updated_at: datetime
+
+
+class MaintenanceRecordsPublic(SQLModel):
+    data: list[MaintenanceRecordPublic]
+    count: int
+
+
+class WorkOrder(SQLModel, table=True):
+    __table_args__ = (
+        UniqueConstraint(
+            "organization_id", "wo_number", name="uq_workorder_org_number"
+        ),
+    )
+
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+    organization_id: uuid.UUID = Field(
+        foreign_key="organization.id",
+        nullable=False,
+        index=True,
+        ondelete="CASCADE",
+    )
+    asset_id: uuid.UUID = Field(
+        foreign_key="asset.id",
+        nullable=False,
+        index=True,
+        ondelete="CASCADE",
+    )
+    wo_number: str = Field(min_length=2, max_length=40)
+    title: str = Field(min_length=2, max_length=160)
+    description: str = Field(min_length=2, max_length=2000)
+    priority: str = Field(default=WorkOrderPriority.medium.value, max_length=24)
+    status: str = Field(default=WorkOrderStatus.open.value, max_length=24)
+    assigned_to_user_id: uuid.UUID | None = Field(
+        default=None,
+        foreign_key="user.id",
+        nullable=True,
+        index=True,
+        ondelete="SET NULL",
+    )
+    due_date: datetime | None = Field(
+        default=None,
+        sa_column=Column(DateTime(timezone=True), nullable=True),
+    )
+    sla_deadline: datetime | None = Field(
+        default=None,
+        sa_column=Column(DateTime(timezone=True), nullable=True),
+    )
+    diagnosis: str | None = Field(default=None, max_length=1000)
+    resolution_notes: str | None = Field(default=None, max_length=1000)
+    expense_amount: float | None = Field(default=None, ge=0)
+    currency: str = Field(default="USD", min_length=3, max_length=10)
+    reopen_reason: str | None = Field(default=None, max_length=500)
+    source_inspection_id: uuid.UUID | None = Field(default=None, index=True)
+    created_by_user_id: uuid.UUID = Field(
+        foreign_key="user.id", nullable=False, ondelete="RESTRICT"
+    )
+    assigned_at: datetime | None = Field(
+        default=None,
+        sa_column=Column(DateTime(timezone=True), nullable=True),
+    )
+    started_at: datetime | None = Field(
+        default=None,
+        sa_column=Column(DateTime(timezone=True), nullable=True),
+    )
+    resolved_at: datetime | None = Field(
+        default=None,
+        sa_column=Column(DateTime(timezone=True), nullable=True),
+    )
+    verified_at: datetime | None = Field(
+        default=None,
+        sa_column=Column(DateTime(timezone=True), nullable=True),
+    )
+    created_at: datetime = Field(
+        default_factory=get_datetime_utc,
+        sa_column=Column(DateTime(timezone=True), nullable=False),
+    )
+    updated_at: datetime = Field(
+        default_factory=get_datetime_utc,
+        sa_column=Column(DateTime(timezone=True), nullable=False),
+    )
+
+
+class WorkOrderCreate(SQLModel):
+    asset_id: uuid.UUID
+    title: str = Field(min_length=2, max_length=160)
+    description: str = Field(min_length=2, max_length=2000)
+    priority: WorkOrderPriority = WorkOrderPriority.medium
+    assigned_to_user_id: uuid.UUID | None = None
+    due_date: datetime | None = None
+    sla_deadline: datetime | None = None
+
+
+class WorkOrderUpdate(SQLModel):
+    assigned_to_user_id: uuid.UUID | None = None
+    priority: WorkOrderPriority | None = None
+    status: WorkOrderStatus | None = None
+    diagnosis: str | None = Field(default=None, max_length=1000)
+    resolution_notes: str | None = Field(default=None, max_length=1000)
+    expense_amount: float | None = Field(default=None, ge=0)
+    reopen_reason: str | None = Field(default=None, max_length=500)
+
+
+class WorkOrderPublic(SQLModel):
+    id: uuid.UUID
+    organization_id: uuid.UUID
+    asset_id: uuid.UUID
+    wo_number: str
+    title: str
+    description: str
+    priority: WorkOrderPriority
+    status: WorkOrderStatus
+    assigned_to_user_id: uuid.UUID | None = None
+    due_date: datetime | None = None
+    sla_deadline: datetime | None = None
+    diagnosis: str | None = None
+    resolution_notes: str | None = None
+    expense_amount: float | None = None
+    currency: str
+    reopen_reason: str | None = None
+    source_inspection_id: uuid.UUID | None = None
+    created_by_user_id: uuid.UUID
+    assigned_at: datetime | None = None
+    started_at: datetime | None = None
+    resolved_at: datetime | None = None
+    verified_at: datetime | None = None
+    created_at: datetime
+    updated_at: datetime
+
+
+class WorkOrdersPublic(SQLModel):
+    data: list[WorkOrderPublic]
+    count: int
+
+
+class Inspection(SQLModel, table=True):
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+    organization_id: uuid.UUID = Field(
+        foreign_key="organization.id",
+        nullable=False,
+        index=True,
+        ondelete="CASCADE",
+    )
+    asset_id: uuid.UUID = Field(
+        foreign_key="asset.id",
+        nullable=False,
+        index=True,
+        ondelete="CASCADE",
+    )
+    title: str = Field(min_length=2, max_length=160)
+    inspector_user_id: uuid.UUID | None = Field(
+        default=None,
+        foreign_key="user.id",
+        nullable=True,
+        index=True,
+        ondelete="SET NULL",
+    )
+    status: str = Field(default=InspectionStatus.scheduled.value, max_length=24)
+    outcome: str | None = Field(default=None, max_length=24)
+    checklist_json: str | None = Field(default=None, max_length=4000)
+    findings: str | None = Field(default=None, max_length=1000)
+    follow_up_notes: str | None = Field(default=None, max_length=1000)
+    linked_work_order_id: uuid.UUID | None = Field(
+        default=None,
+        foreign_key="workorder.id",
+        nullable=True,
+        ondelete="SET NULL",
+    )
+    completed_at: datetime | None = Field(
+        default=None,
+        sa_column=Column(DateTime(timezone=True), nullable=True),
+    )
+    created_by_user_id: uuid.UUID = Field(
+        foreign_key="user.id", nullable=False, ondelete="RESTRICT"
+    )
+    created_at: datetime = Field(
+        default_factory=get_datetime_utc,
+        sa_column=Column(DateTime(timezone=True), nullable=False),
+    )
+    updated_at: datetime = Field(
+        default_factory=get_datetime_utc,
+        sa_column=Column(DateTime(timezone=True), nullable=False),
+    )
+
+
+class InspectionCreate(SQLModel):
+    asset_id: uuid.UUID
+    title: str = Field(min_length=2, max_length=160)
+    inspector_user_id: uuid.UUID | None = None
+    checklist_json: str | None = Field(default=None, max_length=4000)
+
+
+class InspectionComplete(SQLModel):
+    outcome: InspectionOutcome
+    checklist_json: str | None = Field(default=None, max_length=4000)
+    findings: str | None = Field(default=None, max_length=1000)
+    follow_up_notes: str | None = Field(default=None, max_length=1000)
+
+
+class InspectionPublic(SQLModel):
+    id: uuid.UUID
+    organization_id: uuid.UUID
+    asset_id: uuid.UUID
+    title: str
+    inspector_user_id: uuid.UUID | None = None
+    status: InspectionStatus
+    outcome: InspectionOutcome | None = None
+    checklist_json: str | None = None
+    findings: str | None = None
+    follow_up_notes: str | None = None
+    linked_work_order_id: uuid.UUID | None = None
+    completed_at: datetime | None = None
+    created_by_user_id: uuid.UUID
+    created_at: datetime
+    updated_at: datetime
+
+
+class InspectionsPublic(SQLModel):
+    data: list[InspectionPublic]
+    count: int
+
+
+class AssetTransfer(SQLModel, table=True):
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+    organization_id: uuid.UUID = Field(
+        foreign_key="organization.id",
+        nullable=False,
+        index=True,
+        ondelete="CASCADE",
+    )
+    asset_id: uuid.UUID = Field(
+        foreign_key="asset.id",
+        nullable=False,
+        index=True,
+        ondelete="CASCADE",
+    )
+    from_site_id: uuid.UUID | None = Field(
+        default=None, foreign_key="site.id", nullable=True, ondelete="SET NULL"
+    )
+    from_department_id: uuid.UUID | None = Field(
+        default=None,
+        foreign_key="department.id",
+        nullable=True,
+        ondelete="SET NULL",
+    )
+    to_site_id: uuid.UUID | None = Field(
+        default=None, foreign_key="site.id", nullable=True, ondelete="SET NULL"
+    )
+    to_department_id: uuid.UUID | None = Field(
+        default=None,
+        foreign_key="department.id",
+        nullable=True,
+        ondelete="SET NULL",
+    )
+    to_custodian_user_id: uuid.UUID | None = Field(
+        default=None, foreign_key="user.id", nullable=True, ondelete="SET NULL"
+    )
+    reason: str = Field(min_length=2, max_length=500)
+    status: str = Field(default=TransferStatus.pending.value, max_length=24)
+    requested_by_user_id: uuid.UUID = Field(
+        foreign_key="user.id", nullable=False, ondelete="RESTRICT"
+    )
+    approved_by_user_id: uuid.UUID | None = Field(
+        default=None, foreign_key="user.id", nullable=True, ondelete="SET NULL"
+    )
+    received_by_user_id: uuid.UUID | None = Field(
+        default=None, foreign_key="user.id", nullable=True, ondelete="SET NULL"
+    )
+    approved_at: datetime | None = Field(
+        default=None,
+        sa_column=Column(DateTime(timezone=True), nullable=True),
+    )
+    completed_at: datetime | None = Field(
+        default=None,
+        sa_column=Column(DateTime(timezone=True), nullable=True),
+    )
+    created_at: datetime = Field(
+        default_factory=get_datetime_utc,
+        sa_column=Column(DateTime(timezone=True), nullable=False),
+    )
+    updated_at: datetime = Field(
+        default_factory=get_datetime_utc,
+        sa_column=Column(DateTime(timezone=True), nullable=False),
+    )
+
+
+class AssetTransferCreate(SQLModel):
+    asset_id: uuid.UUID
+    to_site_id: uuid.UUID | None = None
+    to_department_id: uuid.UUID | None = None
+    to_custodian_user_id: uuid.UUID | None = None
+    reason: str = Field(min_length=2, max_length=500)
+
+
+class AssetTransferPublic(SQLModel):
+    id: uuid.UUID
+    organization_id: uuid.UUID
+    asset_id: uuid.UUID
+    from_site_id: uuid.UUID | None = None
+    from_department_id: uuid.UUID | None = None
+    to_site_id: uuid.UUID | None = None
+    to_department_id: uuid.UUID | None = None
+    to_custodian_user_id: uuid.UUID | None = None
+    reason: str
+    status: TransferStatus
+    requested_by_user_id: uuid.UUID
+    approved_by_user_id: uuid.UUID | None = None
+    received_by_user_id: uuid.UUID | None = None
+    approved_at: datetime | None = None
+    completed_at: datetime | None = None
+    created_at: datetime
+    updated_at: datetime
+
+
+class AssetTransfersPublic(SQLModel):
+    data: list[AssetTransferPublic]
     count: int

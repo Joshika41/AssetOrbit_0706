@@ -181,7 +181,7 @@ export type AssetEventPublic = {
 /**
  * AssetEventType
  */
-export type AssetEventType = 'registered' | 'updated' | 'archived';
+export type AssetEventType = 'registered' | 'updated' | 'archived' | 'maintenance_completed' | 'work_order_created' | 'work_order_updated' | 'inspection_completed' | 'transfer_requested' | 'transfer_approved' | 'transfer_rejected' | 'transfer_completed';
 
 /**
  * AssetEventsPublic
@@ -318,6 +318,117 @@ export type AssetSummaryPublic = {
      * Draft
      */
     draft: number;
+};
+
+/**
+ * AssetTransferCreate
+ */
+export type AssetTransferCreate = {
+    /**
+     * Asset Id
+     */
+    asset_id: string;
+    /**
+     * To Site Id
+     */
+    to_site_id?: string | null;
+    /**
+     * To Department Id
+     */
+    to_department_id?: string | null;
+    /**
+     * To Custodian User Id
+     */
+    to_custodian_user_id?: string | null;
+    /**
+     * Reason
+     */
+    reason: string;
+};
+
+/**
+ * AssetTransferPublic
+ */
+export type AssetTransferPublic = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Organization Id
+     */
+    organization_id: string;
+    /**
+     * Asset Id
+     */
+    asset_id: string;
+    /**
+     * From Site Id
+     */
+    from_site_id?: string | null;
+    /**
+     * From Department Id
+     */
+    from_department_id?: string | null;
+    /**
+     * To Site Id
+     */
+    to_site_id?: string | null;
+    /**
+     * To Department Id
+     */
+    to_department_id?: string | null;
+    /**
+     * To Custodian User Id
+     */
+    to_custodian_user_id?: string | null;
+    /**
+     * Reason
+     */
+    reason: string;
+    status: TransferStatus;
+    /**
+     * Requested By User Id
+     */
+    requested_by_user_id: string;
+    /**
+     * Approved By User Id
+     */
+    approved_by_user_id?: string | null;
+    /**
+     * Received By User Id
+     */
+    received_by_user_id?: string | null;
+    /**
+     * Approved At
+     */
+    approved_at?: string | null;
+    /**
+     * Completed At
+     */
+    completed_at?: string | null;
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * Updated At
+     */
+    updated_at: string;
+};
+
+/**
+ * AssetTransfersPublic
+ */
+export type AssetTransfersPublic = {
+    /**
+     * Data
+     */
+    data: Array<AssetTransferPublic>;
+    /**
+     * Count
+     */
+    count: number;
 };
 
 /**
@@ -540,6 +651,131 @@ export type HTTPValidationError = {
 };
 
 /**
+ * InspectionComplete
+ */
+export type InspectionComplete = {
+    outcome: InspectionOutcome;
+    /**
+     * Checklist Json
+     */
+    checklist_json?: string | null;
+    /**
+     * Findings
+     */
+    findings?: string | null;
+    /**
+     * Follow Up Notes
+     */
+    follow_up_notes?: string | null;
+};
+
+/**
+ * InspectionCreate
+ */
+export type InspectionCreate = {
+    /**
+     * Asset Id
+     */
+    asset_id: string;
+    /**
+     * Title
+     */
+    title: string;
+    /**
+     * Inspector User Id
+     */
+    inspector_user_id?: string | null;
+    /**
+     * Checklist Json
+     */
+    checklist_json?: string | null;
+};
+
+/**
+ * InspectionOutcome
+ */
+export type InspectionOutcome = 'pass' | 'fail' | 'na';
+
+/**
+ * InspectionPublic
+ */
+export type InspectionPublic = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Organization Id
+     */
+    organization_id: string;
+    /**
+     * Asset Id
+     */
+    asset_id: string;
+    /**
+     * Title
+     */
+    title: string;
+    /**
+     * Inspector User Id
+     */
+    inspector_user_id?: string | null;
+    status: InspectionStatus;
+    outcome?: InspectionOutcome | null;
+    /**
+     * Checklist Json
+     */
+    checklist_json?: string | null;
+    /**
+     * Findings
+     */
+    findings?: string | null;
+    /**
+     * Follow Up Notes
+     */
+    follow_up_notes?: string | null;
+    /**
+     * Linked Work Order Id
+     */
+    linked_work_order_id?: string | null;
+    /**
+     * Completed At
+     */
+    completed_at?: string | null;
+    /**
+     * Created By User Id
+     */
+    created_by_user_id: string;
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * Updated At
+     */
+    updated_at: string;
+};
+
+/**
+ * InspectionStatus
+ */
+export type InspectionStatus = 'scheduled' | 'completed';
+
+/**
+ * InspectionsPublic
+ */
+export type InspectionsPublic = {
+    /**
+     * Data
+     */
+    data: Array<InspectionPublic>;
+    /**
+     * Count
+     */
+    count: number;
+};
+
+/**
  * ItemCreate
  */
 export type ItemCreate = {
@@ -601,6 +837,84 @@ export type ItemsPublic = {
      * Data
      */
     data: Array<ItemPublic>;
+    /**
+     * Count
+     */
+    count: number;
+};
+
+/**
+ * MaintenanceRecordPublic
+ */
+export type MaintenanceRecordPublic = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Organization Id
+     */
+    organization_id: string;
+    /**
+     * Asset Id
+     */
+    asset_id: string;
+    /**
+     * Schedule Id
+     */
+    schedule_id?: string | null;
+    /**
+     * Title
+     */
+    title: string;
+    status: MaintenanceRecordStatus;
+    /**
+     * Due Date
+     */
+    due_date: string;
+    /**
+     * Completed At
+     */
+    completed_at?: string | null;
+    /**
+     * Performed By User Id
+     */
+    performed_by_user_id?: string | null;
+    /**
+     * Notes
+     */
+    notes?: string | null;
+    /**
+     * Expense Amount
+     */
+    expense_amount?: number | null;
+    /**
+     * Currency
+     */
+    currency: string;
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * Updated At
+     */
+    updated_at: string;
+};
+
+/**
+ * MaintenanceRecordStatus
+ */
+export type MaintenanceRecordStatus = 'scheduled' | 'completed' | 'cancelled';
+
+/**
+ * MaintenanceRecordsPublic
+ */
+export type MaintenanceRecordsPublic = {
+    /**
+     * Data
+     */
+    data: Array<MaintenanceRecordPublic>;
     /**
      * Count
      */
@@ -859,6 +1173,137 @@ export type OrganizationsWithRolePublic = {
 };
 
 /**
+ * PreventiveIntervalUnit
+ */
+export type PreventiveIntervalUnit = 'daily' | 'weekly' | 'monthly' | 'custom_days';
+
+/**
+ * PreventiveScheduleComplete
+ */
+export type PreventiveScheduleComplete = {
+    /**
+     * Notes
+     */
+    notes?: string | null;
+    /**
+     * Expense Amount
+     */
+    expense_amount?: number | null;
+    /**
+     * Currency
+     */
+    currency?: string;
+};
+
+/**
+ * PreventiveScheduleCreate
+ */
+export type PreventiveScheduleCreate = {
+    /**
+     * Asset Id
+     */
+    asset_id: string;
+    /**
+     * Title
+     */
+    title: string;
+    /**
+     * Instructions
+     */
+    instructions?: string | null;
+    /**
+     * Checklist Json
+     */
+    checklist_json?: string | null;
+    interval_unit?: PreventiveIntervalUnit;
+    /**
+     * Interval Value
+     */
+    interval_value?: number;
+    /**
+     * Next Due Date
+     */
+    next_due_date: string;
+    /**
+     * Assigned To User Id
+     */
+    assigned_to_user_id?: string | null;
+};
+
+/**
+ * PreventiveSchedulePublic
+ */
+export type PreventiveSchedulePublic = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Organization Id
+     */
+    organization_id: string;
+    /**
+     * Asset Id
+     */
+    asset_id: string;
+    /**
+     * Title
+     */
+    title: string;
+    /**
+     * Instructions
+     */
+    instructions?: string | null;
+    /**
+     * Checklist Json
+     */
+    checklist_json?: string | null;
+    interval_unit: PreventiveIntervalUnit;
+    /**
+     * Interval Value
+     */
+    interval_value: number;
+    /**
+     * Next Due Date
+     */
+    next_due_date: string;
+    /**
+     * Last Completed At
+     */
+    last_completed_at?: string | null;
+    /**
+     * Assigned To User Id
+     */
+    assigned_to_user_id?: string | null;
+    /**
+     * Is Active
+     */
+    is_active: boolean;
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * Updated At
+     */
+    updated_at: string;
+};
+
+/**
+ * PreventiveSchedulesPublic
+ */
+export type PreventiveSchedulesPublic = {
+    /**
+     * Data
+     */
+    data: Array<PreventiveSchedulePublic>;
+    /**
+     * Count
+     */
+    count: number;
+};
+
+/**
  * PrivateUserCreate
  */
 export type PrivateUserCreate = {
@@ -985,6 +1430,11 @@ export type Token = {
      */
     token_type?: string;
 };
+
+/**
+ * TransferStatus
+ */
+export type TransferStatus = 'pending' | 'approved' | 'rejected' | 'completed';
 
 /**
  * UpdatePassword
@@ -1154,6 +1604,185 @@ export type ValidationError = {
     ctx?: {
         [key: string]: unknown;
     };
+};
+
+/**
+ * WorkOrderCreate
+ */
+export type WorkOrderCreate = {
+    /**
+     * Asset Id
+     */
+    asset_id: string;
+    /**
+     * Title
+     */
+    title: string;
+    /**
+     * Description
+     */
+    description: string;
+    priority?: WorkOrderPriority;
+    /**
+     * Assigned To User Id
+     */
+    assigned_to_user_id?: string | null;
+    /**
+     * Due Date
+     */
+    due_date?: string | null;
+    /**
+     * Sla Deadline
+     */
+    sla_deadline?: string | null;
+};
+
+/**
+ * WorkOrderPriority
+ */
+export type WorkOrderPriority = 'low' | 'medium' | 'high' | 'critical';
+
+/**
+ * WorkOrderPublic
+ */
+export type WorkOrderPublic = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Organization Id
+     */
+    organization_id: string;
+    /**
+     * Asset Id
+     */
+    asset_id: string;
+    /**
+     * Wo Number
+     */
+    wo_number: string;
+    /**
+     * Title
+     */
+    title: string;
+    /**
+     * Description
+     */
+    description: string;
+    priority: WorkOrderPriority;
+    status: WorkOrderStatus;
+    /**
+     * Assigned To User Id
+     */
+    assigned_to_user_id?: string | null;
+    /**
+     * Due Date
+     */
+    due_date?: string | null;
+    /**
+     * Sla Deadline
+     */
+    sla_deadline?: string | null;
+    /**
+     * Diagnosis
+     */
+    diagnosis?: string | null;
+    /**
+     * Resolution Notes
+     */
+    resolution_notes?: string | null;
+    /**
+     * Expense Amount
+     */
+    expense_amount?: number | null;
+    /**
+     * Currency
+     */
+    currency: string;
+    /**
+     * Reopen Reason
+     */
+    reopen_reason?: string | null;
+    /**
+     * Source Inspection Id
+     */
+    source_inspection_id?: string | null;
+    /**
+     * Created By User Id
+     */
+    created_by_user_id: string;
+    /**
+     * Assigned At
+     */
+    assigned_at?: string | null;
+    /**
+     * Started At
+     */
+    started_at?: string | null;
+    /**
+     * Resolved At
+     */
+    resolved_at?: string | null;
+    /**
+     * Verified At
+     */
+    verified_at?: string | null;
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * Updated At
+     */
+    updated_at: string;
+};
+
+/**
+ * WorkOrderStatus
+ */
+export type WorkOrderStatus = 'open' | 'in_progress' | 'on_hold' | 'resolved' | 'verified';
+
+/**
+ * WorkOrderUpdate
+ */
+export type WorkOrderUpdate = {
+    /**
+     * Assigned To User Id
+     */
+    assigned_to_user_id?: string | null;
+    priority?: WorkOrderPriority | null;
+    status?: WorkOrderStatus | null;
+    /**
+     * Diagnosis
+     */
+    diagnosis?: string | null;
+    /**
+     * Resolution Notes
+     */
+    resolution_notes?: string | null;
+    /**
+     * Expense Amount
+     */
+    expense_amount?: number | null;
+    /**
+     * Reopen Reason
+     */
+    reopen_reason?: string | null;
+};
+
+/**
+ * WorkOrdersPublic
+ */
+export type WorkOrdersPublic = {
+    /**
+     * Data
+     */
+    data: Array<WorkOrderPublic>;
+    /**
+     * Count
+     */
+    count: number;
 };
 
 export type loginLoginAccessTokenData = {
@@ -2560,6 +3189,571 @@ export type assetsListAssetEventsResponses = {
 };
 
 export type assetsListAssetEventsResponse = assetsListAssetEventsResponses[keyof assetsListAssetEventsResponses];
+
+export type lifecycleListPreventiveSchedulesData = {
+    body?: never;
+    path: {
+        /**
+         * Org Id
+         *
+         * Organization UUID
+         */
+        org_id: string;
+    };
+    query?: {
+        /**
+         * Asset Id
+         */
+        asset_id?: string | null;
+    };
+    url: '/api/v1/organizations/{org_id}/preventive-schedules';
+};
+
+export type lifecycleListPreventiveSchedulesErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type lifecycleListPreventiveSchedulesError = lifecycleListPreventiveSchedulesErrors[keyof lifecycleListPreventiveSchedulesErrors];
+
+export type lifecycleListPreventiveSchedulesResponses = {
+    /**
+     * Successful Response
+     */
+    200: PreventiveSchedulesPublic;
+};
+
+export type lifecycleListPreventiveSchedulesResponse = lifecycleListPreventiveSchedulesResponses[keyof lifecycleListPreventiveSchedulesResponses];
+
+export type lifecycleCreatePreventiveScheduleData = {
+    body: PreventiveScheduleCreate;
+    path: {
+        /**
+         * Org Id
+         *
+         * Organization UUID
+         */
+        org_id: string;
+    };
+    query?: never;
+    url: '/api/v1/organizations/{org_id}/preventive-schedules';
+};
+
+export type lifecycleCreatePreventiveScheduleErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type lifecycleCreatePreventiveScheduleError = lifecycleCreatePreventiveScheduleErrors[keyof lifecycleCreatePreventiveScheduleErrors];
+
+export type lifecycleCreatePreventiveScheduleResponses = {
+    /**
+     * Successful Response
+     */
+    201: PreventiveSchedulePublic;
+};
+
+export type lifecycleCreatePreventiveScheduleResponse = lifecycleCreatePreventiveScheduleResponses[keyof lifecycleCreatePreventiveScheduleResponses];
+
+export type lifecycleCompletePreventiveScheduleData = {
+    body: PreventiveScheduleComplete;
+    path: {
+        /**
+         * Schedule Id
+         */
+        schedule_id: string;
+        /**
+         * Org Id
+         *
+         * Organization UUID
+         */
+        org_id: string;
+    };
+    query?: never;
+    url: '/api/v1/organizations/{org_id}/preventive-schedules/{schedule_id}/complete';
+};
+
+export type lifecycleCompletePreventiveScheduleErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type lifecycleCompletePreventiveScheduleError = lifecycleCompletePreventiveScheduleErrors[keyof lifecycleCompletePreventiveScheduleErrors];
+
+export type lifecycleCompletePreventiveScheduleResponses = {
+    /**
+     * Successful Response
+     */
+    200: MaintenanceRecordPublic;
+};
+
+export type lifecycleCompletePreventiveScheduleResponse = lifecycleCompletePreventiveScheduleResponses[keyof lifecycleCompletePreventiveScheduleResponses];
+
+export type lifecycleListMaintenanceRecordsData = {
+    body?: never;
+    path: {
+        /**
+         * Org Id
+         *
+         * Organization UUID
+         */
+        org_id: string;
+    };
+    query?: {
+        /**
+         * Asset Id
+         */
+        asset_id?: string | null;
+    };
+    url: '/api/v1/organizations/{org_id}/maintenance-records';
+};
+
+export type lifecycleListMaintenanceRecordsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type lifecycleListMaintenanceRecordsError = lifecycleListMaintenanceRecordsErrors[keyof lifecycleListMaintenanceRecordsErrors];
+
+export type lifecycleListMaintenanceRecordsResponses = {
+    /**
+     * Successful Response
+     */
+    200: MaintenanceRecordsPublic;
+};
+
+export type lifecycleListMaintenanceRecordsResponse = lifecycleListMaintenanceRecordsResponses[keyof lifecycleListMaintenanceRecordsResponses];
+
+export type lifecycleListWorkOrdersData = {
+    body?: never;
+    path: {
+        /**
+         * Org Id
+         *
+         * Organization UUID
+         */
+        org_id: string;
+    };
+    query?: {
+        /**
+         * Asset Id
+         */
+        asset_id?: string | null;
+    };
+    url: '/api/v1/organizations/{org_id}/work-orders';
+};
+
+export type lifecycleListWorkOrdersErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type lifecycleListWorkOrdersError = lifecycleListWorkOrdersErrors[keyof lifecycleListWorkOrdersErrors];
+
+export type lifecycleListWorkOrdersResponses = {
+    /**
+     * Successful Response
+     */
+    200: WorkOrdersPublic;
+};
+
+export type lifecycleListWorkOrdersResponse = lifecycleListWorkOrdersResponses[keyof lifecycleListWorkOrdersResponses];
+
+export type lifecycleCreateWorkOrderData = {
+    body: WorkOrderCreate;
+    path: {
+        /**
+         * Org Id
+         *
+         * Organization UUID
+         */
+        org_id: string;
+    };
+    query?: never;
+    url: '/api/v1/organizations/{org_id}/work-orders';
+};
+
+export type lifecycleCreateWorkOrderErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type lifecycleCreateWorkOrderError = lifecycleCreateWorkOrderErrors[keyof lifecycleCreateWorkOrderErrors];
+
+export type lifecycleCreateWorkOrderResponses = {
+    /**
+     * Successful Response
+     */
+    201: WorkOrderPublic;
+};
+
+export type lifecycleCreateWorkOrderResponse = lifecycleCreateWorkOrderResponses[keyof lifecycleCreateWorkOrderResponses];
+
+export type lifecycleUpdateWorkOrderData = {
+    body: WorkOrderUpdate;
+    path: {
+        /**
+         * Wo Id
+         */
+        wo_id: string;
+        /**
+         * Org Id
+         *
+         * Organization UUID
+         */
+        org_id: string;
+    };
+    query?: never;
+    url: '/api/v1/organizations/{org_id}/work-orders/{wo_id}';
+};
+
+export type lifecycleUpdateWorkOrderErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type lifecycleUpdateWorkOrderError = lifecycleUpdateWorkOrderErrors[keyof lifecycleUpdateWorkOrderErrors];
+
+export type lifecycleUpdateWorkOrderResponses = {
+    /**
+     * Successful Response
+     */
+    200: WorkOrderPublic;
+};
+
+export type lifecycleUpdateWorkOrderResponse = lifecycleUpdateWorkOrderResponses[keyof lifecycleUpdateWorkOrderResponses];
+
+export type lifecycleListInspectionsData = {
+    body?: never;
+    path: {
+        /**
+         * Org Id
+         *
+         * Organization UUID
+         */
+        org_id: string;
+    };
+    query?: {
+        /**
+         * Asset Id
+         */
+        asset_id?: string | null;
+    };
+    url: '/api/v1/organizations/{org_id}/inspections';
+};
+
+export type lifecycleListInspectionsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type lifecycleListInspectionsError = lifecycleListInspectionsErrors[keyof lifecycleListInspectionsErrors];
+
+export type lifecycleListInspectionsResponses = {
+    /**
+     * Successful Response
+     */
+    200: InspectionsPublic;
+};
+
+export type lifecycleListInspectionsResponse = lifecycleListInspectionsResponses[keyof lifecycleListInspectionsResponses];
+
+export type lifecycleCreateInspectionData = {
+    body: InspectionCreate;
+    path: {
+        /**
+         * Org Id
+         *
+         * Organization UUID
+         */
+        org_id: string;
+    };
+    query?: never;
+    url: '/api/v1/organizations/{org_id}/inspections';
+};
+
+export type lifecycleCreateInspectionErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type lifecycleCreateInspectionError = lifecycleCreateInspectionErrors[keyof lifecycleCreateInspectionErrors];
+
+export type lifecycleCreateInspectionResponses = {
+    /**
+     * Successful Response
+     */
+    201: InspectionPublic;
+};
+
+export type lifecycleCreateInspectionResponse = lifecycleCreateInspectionResponses[keyof lifecycleCreateInspectionResponses];
+
+export type lifecycleCompleteInspectionData = {
+    body: InspectionComplete;
+    path: {
+        /**
+         * Inspection Id
+         */
+        inspection_id: string;
+        /**
+         * Org Id
+         *
+         * Organization UUID
+         */
+        org_id: string;
+    };
+    query?: never;
+    url: '/api/v1/organizations/{org_id}/inspections/{inspection_id}/complete';
+};
+
+export type lifecycleCompleteInspectionErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type lifecycleCompleteInspectionError = lifecycleCompleteInspectionErrors[keyof lifecycleCompleteInspectionErrors];
+
+export type lifecycleCompleteInspectionResponses = {
+    /**
+     * Successful Response
+     */
+    200: InspectionPublic;
+};
+
+export type lifecycleCompleteInspectionResponse = lifecycleCompleteInspectionResponses[keyof lifecycleCompleteInspectionResponses];
+
+export type lifecycleConvertFailedInspectionToWorkOrderData = {
+    body?: never;
+    path: {
+        /**
+         * Inspection Id
+         */
+        inspection_id: string;
+        /**
+         * Org Id
+         *
+         * Organization UUID
+         */
+        org_id: string;
+    };
+    query?: never;
+    url: '/api/v1/organizations/{org_id}/inspections/{inspection_id}/convert-to-work-order';
+};
+
+export type lifecycleConvertFailedInspectionToWorkOrderErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type lifecycleConvertFailedInspectionToWorkOrderError = lifecycleConvertFailedInspectionToWorkOrderErrors[keyof lifecycleConvertFailedInspectionToWorkOrderErrors];
+
+export type lifecycleConvertFailedInspectionToWorkOrderResponses = {
+    /**
+     * Successful Response
+     */
+    200: WorkOrderPublic;
+};
+
+export type lifecycleConvertFailedInspectionToWorkOrderResponse = lifecycleConvertFailedInspectionToWorkOrderResponses[keyof lifecycleConvertFailedInspectionToWorkOrderResponses];
+
+export type lifecycleListTransfersData = {
+    body?: never;
+    path: {
+        /**
+         * Org Id
+         *
+         * Organization UUID
+         */
+        org_id: string;
+    };
+    query?: {
+        /**
+         * Asset Id
+         */
+        asset_id?: string | null;
+    };
+    url: '/api/v1/organizations/{org_id}/transfers';
+};
+
+export type lifecycleListTransfersErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type lifecycleListTransfersError = lifecycleListTransfersErrors[keyof lifecycleListTransfersErrors];
+
+export type lifecycleListTransfersResponses = {
+    /**
+     * Successful Response
+     */
+    200: AssetTransfersPublic;
+};
+
+export type lifecycleListTransfersResponse = lifecycleListTransfersResponses[keyof lifecycleListTransfersResponses];
+
+export type lifecycleRequestTransferData = {
+    body: AssetTransferCreate;
+    path: {
+        /**
+         * Org Id
+         *
+         * Organization UUID
+         */
+        org_id: string;
+    };
+    query?: never;
+    url: '/api/v1/organizations/{org_id}/transfers';
+};
+
+export type lifecycleRequestTransferErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type lifecycleRequestTransferError = lifecycleRequestTransferErrors[keyof lifecycleRequestTransferErrors];
+
+export type lifecycleRequestTransferResponses = {
+    /**
+     * Successful Response
+     */
+    201: AssetTransferPublic;
+};
+
+export type lifecycleRequestTransferResponse = lifecycleRequestTransferResponses[keyof lifecycleRequestTransferResponses];
+
+export type lifecycleApproveTransferData = {
+    body?: never;
+    path: {
+        /**
+         * Transfer Id
+         */
+        transfer_id: string;
+        /**
+         * Org Id
+         *
+         * Organization UUID
+         */
+        org_id: string;
+    };
+    query?: never;
+    url: '/api/v1/organizations/{org_id}/transfers/{transfer_id}/approve';
+};
+
+export type lifecycleApproveTransferErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type lifecycleApproveTransferError = lifecycleApproveTransferErrors[keyof lifecycleApproveTransferErrors];
+
+export type lifecycleApproveTransferResponses = {
+    /**
+     * Successful Response
+     */
+    200: AssetTransferPublic;
+};
+
+export type lifecycleApproveTransferResponse = lifecycleApproveTransferResponses[keyof lifecycleApproveTransferResponses];
+
+export type lifecycleRejectTransferData = {
+    body?: never;
+    path: {
+        /**
+         * Transfer Id
+         */
+        transfer_id: string;
+        /**
+         * Org Id
+         *
+         * Organization UUID
+         */
+        org_id: string;
+    };
+    query?: never;
+    url: '/api/v1/organizations/{org_id}/transfers/{transfer_id}/reject';
+};
+
+export type lifecycleRejectTransferErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type lifecycleRejectTransferError = lifecycleRejectTransferErrors[keyof lifecycleRejectTransferErrors];
+
+export type lifecycleRejectTransferResponses = {
+    /**
+     * Successful Response
+     */
+    200: AssetTransferPublic;
+};
+
+export type lifecycleRejectTransferResponse = lifecycleRejectTransferResponses[keyof lifecycleRejectTransferResponses];
+
+export type lifecycleReceiveTransferData = {
+    body?: never;
+    path: {
+        /**
+         * Transfer Id
+         */
+        transfer_id: string;
+        /**
+         * Org Id
+         *
+         * Organization UUID
+         */
+        org_id: string;
+    };
+    query?: never;
+    url: '/api/v1/organizations/{org_id}/transfers/{transfer_id}/receive';
+};
+
+export type lifecycleReceiveTransferErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type lifecycleReceiveTransferError = lifecycleReceiveTransferErrors[keyof lifecycleReceiveTransferErrors];
+
+export type lifecycleReceiveTransferResponses = {
+    /**
+     * Successful Response
+     */
+    200: AssetTransferPublic;
+};
+
+export type lifecycleReceiveTransferResponse = lifecycleReceiveTransferResponses[keyof lifecycleReceiveTransferResponses];
 
 export type privateCreateUserData = {
     body: PrivateUserCreate;
