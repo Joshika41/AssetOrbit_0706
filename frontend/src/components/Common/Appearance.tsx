@@ -1,7 +1,6 @@
 import { Monitor, Moon, Sun } from "lucide-react"
 
 import { type Theme, useTheme } from "@/components/theme-provider"
-import { Button } from "@/components/ui/button"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -13,6 +12,7 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from "@/components/ui/sidebar"
+import { cn } from "@/lib/utils"
 
 type LucideIcon = React.FC<React.SVGProps<SVGSVGElement>>
 
@@ -40,24 +40,24 @@ export const SidebarAppearance = () => {
         <DropdownMenuContent
           side={isMobile ? "top" : "right"}
           align="end"
-          className="w-(--radix-dropdown-menu-trigger-width) min-w-56"
+          className="w-(--radix-dropdown-menu-trigger-width) min-w-44 rounded-lg orbital-shadow-overlay"
         >
           <DropdownMenuItem
             data-testid="light-mode"
             onClick={() => setTheme("light")}
           >
-            <Sun className="mr-2 h-4 w-4" />
+            <Sun className="mr-2 size-4" />
             Light
           </DropdownMenuItem>
           <DropdownMenuItem
             data-testid="dark-mode"
             onClick={() => setTheme("dark")}
           >
-            <Moon className="mr-2 h-4 w-4" />
+            <Moon className="mr-2 size-4" />
             Dark
           </DropdownMenuItem>
           <DropdownMenuItem onClick={() => setTheme("system")}>
-            <Monitor className="mr-2 h-4 w-4" />
+            <Monitor className="mr-2 size-4" />
             System
           </DropdownMenuItem>
         </DropdownMenuContent>
@@ -66,40 +66,53 @@ export const SidebarAppearance = () => {
   )
 }
 
-export const Appearance = () => {
-  const { setTheme } = useTheme()
+/**
+ * Pill-shaped segmented Dark / Light switch matching 01-cinematic-login.png.
+ * Preserves test ids for automated theme checks.
+ */
+export const Appearance = ({ className }: { className?: string }) => {
+  const { setTheme, resolvedTheme } = useTheme()
+  const isDark = resolvedTheme === "dark"
 
   return (
-    <div className="flex items-center justify-center">
-      <DropdownMenu modal={false}>
-        <DropdownMenuTrigger asChild>
-          <Button data-testid="theme-button" variant="outline" size="icon">
-            <Sun className="h-[1.2rem] w-[1.2rem] rotate-0 scale-100 transition-all dark:-rotate-90 dark:scale-0" />
-            <Moon className="absolute h-[1.2rem] w-[1.2rem] rotate-90 scale-0 transition-all dark:rotate-0 dark:scale-100" />
-            <span className="sr-only">Toggle theme</span>
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end">
-          <DropdownMenuItem
-            data-testid="light-mode"
-            onClick={() => setTheme("light")}
-          >
-            <Sun className="mr-2 h-4 w-4" />
-            Light
-          </DropdownMenuItem>
-          <DropdownMenuItem
-            data-testid="dark-mode"
-            onClick={() => setTheme("dark")}
-          >
-            <Moon className="mr-2 h-4 w-4" />
-            Dark
-          </DropdownMenuItem>
-          <DropdownMenuItem onClick={() => setTheme("system")}>
-            <Monitor className="mr-2 h-4 w-4" />
-            System
-          </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
-    </div>
+    <fieldset
+      aria-label="Theme selection"
+      data-testid="theme-button"
+      className={cn(
+        "m-0 inline-flex items-center rounded-full border border-border bg-card/80 p-0.5 shadow-xs",
+        className,
+      )}
+    >
+      <button
+        type="button"
+        data-testid="dark-mode"
+        aria-label="Switch to dark theme"
+        aria-pressed={isDark}
+        onClick={() => setTheme("dark")}
+        className={cn(
+          "inline-flex h-7 w-9 items-center justify-center rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+          isDark
+            ? "bg-primary text-primary-foreground shadow-xs"
+            : "text-muted-foreground hover:text-foreground",
+        )}
+      >
+        <Moon className="size-3.5" aria-hidden="true" />
+      </button>
+      <button
+        type="button"
+        data-testid="light-mode"
+        aria-label="Switch to light theme"
+        aria-pressed={!isDark}
+        onClick={() => setTheme("light")}
+        className={cn(
+          "inline-flex h-7 w-9 items-center justify-center rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+          !isDark
+            ? "bg-primary text-primary-foreground shadow-xs"
+            : "text-muted-foreground hover:text-foreground",
+        )}
+      >
+        <Sun className="size-3.5" aria-hidden="true" />
+      </button>
+    </fieldset>
   )
 }

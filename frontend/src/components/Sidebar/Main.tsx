@@ -34,8 +34,8 @@ export function Main({ items }: MainProps) {
   }
 
   return (
-    <SidebarGroup>
-      <SidebarGroupLabel className="text-[11px] font-semibold uppercase tracking-[0.06em] text-muted-foreground">
+    <SidebarGroup className="px-3 py-2">
+      <SidebarGroupLabel className="px-2.5 text-[11px] font-semibold uppercase tracking-[0.07em] text-muted-foreground/80">
         Workspace
       </SidebarGroupLabel>
       <SidebarGroupContent>
@@ -53,10 +53,10 @@ export function Main({ items }: MainProps) {
                   isActive={isActive}
                   asChild
                   className={cn(
-                    "relative h-9 rounded-md font-medium transition-colors",
+                    "h-10 rounded-lg px-3 text-[0.875rem] font-medium transition-colors",
                     isActive
-                      ? "bg-sidebar-accent text-foreground before:absolute before:inset-y-1.5 before:left-0 before:w-[2.5px] before:rounded-full before:bg-primary"
-                      : "text-muted-foreground hover:bg-sidebar-accent/70 hover:text-foreground",
+                      ? "bg-primary/14 text-primary hover:bg-primary/18 hover:text-primary dark:bg-primary/18 dark:text-[#C7D2FE]"
+                      : "text-muted-foreground hover:bg-sidebar-accent hover:text-foreground",
                   )}
                 >
                   <RouterLink
@@ -66,8 +66,10 @@ export function Main({ items }: MainProps) {
                   >
                     <item.icon
                       className={cn(
-                        "size-4 shrink-0",
-                        isActive ? "text-primary" : "text-muted-foreground",
+                        "size-[18px] shrink-0",
+                        isActive
+                          ? "text-primary dark:text-[#A5B4FC]"
+                          : "text-muted-foreground",
                       )}
                       aria-hidden="true"
                     />

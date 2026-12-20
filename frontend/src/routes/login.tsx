@@ -4,6 +4,7 @@ import {
   Link as RouterLink,
   redirect,
 } from "@tanstack/react-router"
+import { Lock, Mail } from "lucide-react"
 import { useForm } from "react-hook-form"
 import { z } from "zod"
 
@@ -72,35 +73,44 @@ function Login() {
       <Form {...form}>
         <form
           onSubmit={form.handleSubmit(onSubmit)}
-          className="flex flex-col gap-6"
+          className="flex flex-col gap-7"
         >
-          <div className="flex flex-col gap-1.5 text-left">
+          <div className="space-y-2">
             <h1
-              className="text-2xl font-bold tracking-[-0.02em] text-foreground"
+              className="text-[2rem] font-bold leading-[1.15] tracking-[-0.025em] text-foreground"
               style={{ fontFamily: "var(--font-display)" }}
             >
-              Sign in to AssetOrbit
+              Welcome back
             </h1>
-            <p className="text-sm text-muted-foreground">
-              Enter your workspace credentials to continue.
+            <p className="text-[0.9375rem] text-muted-foreground">
+              Sign in to your AssetOrbit account.
             </p>
           </div>
 
-          <div className="grid gap-4">
+          <div className="grid gap-5">
             <FormField
               control={form.control}
               name="username"
               render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Email</FormLabel>
+                <FormItem className="gap-2">
+                  <FormLabel className="text-[0.8125rem] font-medium text-foreground">
+                    Email
+                  </FormLabel>
                   <FormControl>
-                    <Input
-                      data-testid="email-input"
-                      placeholder="name@organization.com"
-                      type="email"
-                      autoComplete="email"
-                      {...field}
-                    />
+                    <div className="relative">
+                      <Mail
+                        className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+                        aria-hidden="true"
+                      />
+                      <Input
+                        data-testid="email-input"
+                        placeholder="name@organization.com"
+                        type="email"
+                        autoComplete="email"
+                        className="h-11 rounded-lg pl-10 text-[0.9375rem]"
+                        {...field}
+                      />
+                    </div>
                   </FormControl>
                   <FormMessage className="text-xs" />
                 </FormItem>
@@ -111,25 +121,34 @@ function Login() {
               control={form.control}
               name="password"
               render={({ field }) => (
-                <FormItem>
-                  <div className="flex items-center">
-                    <FormLabel>Password</FormLabel>
+                <FormItem className="gap-2">
+                  <FormLabel className="text-[0.8125rem] font-medium text-foreground">
+                    Password
+                  </FormLabel>
+                  <FormControl>
+                    <div className="relative">
+                      <Lock
+                        className="pointer-events-none absolute left-3.5 top-1/2 z-10 size-4 -translate-y-1/2 text-muted-foreground"
+                        aria-hidden="true"
+                      />
+                      <PasswordInput
+                        data-testid="password-input"
+                        placeholder="Enter your password"
+                        autoComplete="current-password"
+                        className="h-11 rounded-lg pl-10 text-[0.9375rem]"
+                        {...field}
+                      />
+                    </div>
+                  </FormControl>
+                  <FormMessage className="text-xs" />
+                  <div className="flex justify-end pt-0.5">
                     <RouterLink
                       to="/recover-password"
-                      className="ml-auto text-xs font-medium text-primary underline-offset-4 hover:underline"
+                      className="text-[0.8125rem] font-medium text-primary transition-colors hover:underline underline-offset-4"
                     >
                       Forgot password?
                     </RouterLink>
                   </div>
-                  <FormControl>
-                    <PasswordInput
-                      data-testid="password-input"
-                      placeholder="Enter your password"
-                      autoComplete="current-password"
-                      {...field}
-                    />
-                  </FormControl>
-                  <FormMessage className="text-xs" />
                 </FormItem>
               )}
             />
@@ -137,20 +156,22 @@ function Login() {
             <LoadingButton
               type="submit"
               loading={loginMutation.isPending}
-              className="mt-1 h-10 w-full font-semibold"
+              className="mt-1 h-11 w-full rounded-lg text-[0.9375rem] font-semibold"
             >
-              Sign In
+              Sign in
             </LoadingButton>
           </div>
 
-          <div className="text-center text-sm text-muted-foreground">
-            Don't have an account yet?{" "}
-            <RouterLink
-              to="/signup"
-              className="font-medium text-primary underline-offset-4 hover:underline"
-            >
-              Sign up
-            </RouterLink>
+          <div className="space-y-1.5 text-center text-[0.8125rem] text-muted-foreground">
+            <p>
+              Need an account?{" "}
+              <RouterLink
+                to="/signup"
+                className="font-medium text-primary underline-offset-4 hover:underline"
+              >
+                Sign up
+              </RouterLink>
+            </p>
           </div>
         </form>
       </Form>

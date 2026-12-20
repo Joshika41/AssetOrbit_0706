@@ -5,10 +5,12 @@
 
 @theme inline {
   --font-display: "Manrope", "Inter", system-ui, -apple-system, sans-serif;
-  --font-sans: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+  --font-sans:
+    "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
     sans-serif;
-  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Monaco,
-    Consolas, monospace;
+  --font-mono:
+    "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
+    monospace;
 
   --radius-xs: 4px;
   --radius-sm: calc(var(--radius) - 2px);
@@ -131,24 +133,24 @@
 
 /* Dark Theme: Midnight Telemetry */
 .dark {
-  --background: #090e1a;
+  --background: #080d1a;
   --foreground: #f1f5f9;
-  --card: #141c2e;
+  --card: #111829;
   --card-foreground: #f1f5f9;
-  --popover: #1c2740;
+  --popover: #172036;
   --popover-foreground: #f1f5f9;
-  --primary: #818cf8;
-  --primary-foreground: #090e1a;
-  --secondary: #1c2740;
+  --primary: #747cf7;
+  --primary-foreground: #ffffff;
+  --secondary: #1a243b;
   --secondary-foreground: #f1f5f9;
-  --muted: #1c2740;
+  --muted: #182238;
   --muted-foreground: #94a3b8;
   --accent: #1c2740;
   --accent-foreground: #f1f5f9;
   --accent-teal: #5eead4;
   --destructive: #f87171;
-  --destructive-foreground: #090e1a;
-  --border: #26334d;
+  --destructive-foreground: #080d1a;
+  --border: #1e2942;
   --input: #26334d;
   --ring: #818cf8;
 
@@ -174,13 +176,13 @@
   --chart-5: #4ade80;
 
   /* Sidebar */
-  --sidebar: #141c2e;
+  --sidebar: #0e1525;
   --sidebar-foreground: #f1f5f9;
-  --sidebar-primary: #818cf8;
-  --sidebar-primary-foreground: #090e1a;
-  --sidebar-accent: #1c2740;
+  --sidebar-primary: #747cf7;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #1a243d;
   --sidebar-accent-foreground: #f1f5f9;
-  --sidebar-border: #26334d;
+  --sidebar-border: #1c263d;
   --sidebar-ring: #818cf8;
 
   /* Elevation & surfaces */
@@ -228,6 +230,21 @@
   button,
   [role="button"] {
     cursor: pointer;
+  }
+
+  /* Keep browser autofill aligned with light/dark theme surfaces */
+  input:-webkit-autofill,
+  input:-webkit-autofill:hover,
+  input:-webkit-autofill:focus {
+    -webkit-text-fill-color: var(--foreground);
+    box-shadow: 0 0 0 1000px var(--card) inset;
+    transition: background-color 5000s ease-in-out 0s;
+  }
+  .dark input:-webkit-autofill,
+  .dark input:-webkit-autofill:hover,
+  .dark input:-webkit-autofill:focus {
+    -webkit-text-fill-color: var(--foreground);
+    box-shadow: 0 0 0 1000px var(--background) inset;
   }
 
   /* Subtle themed scrollbars */
@@ -364,6 +381,39 @@
   }
 }
 
+@keyframes orbital-artwork-float {
+  0% {
+    transform: scale(1.04) translate3d(0, 0, 0) rotate(0deg);
+  }
+  50% {
+    transform: scale(1.08) translate3d(0, -10px, 0) rotate(0.6deg);
+  }
+  100% {
+    transform: scale(1.04) translate3d(0, 0, 0) rotate(0deg);
+  }
+}
+
+@keyframes orbital-core-pulse {
+  0%,
+  100% {
+    transform: scale(0.92);
+    opacity: 0.45;
+  }
+  50% {
+    transform: scale(1.18);
+    opacity: 0.85;
+  }
+}
+
+@keyframes orbital-dash-flow {
+  from {
+    stroke-dashoffset: 0;
+  }
+  to {
+    stroke-dashoffset: -1200;
+  }
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .silk-flow {
     animation: silk-drift 22s ease-in-out infinite;
@@ -381,14 +431,39 @@
     transform-origin: center;
     animation: orbit-rotate-slow 48s linear infinite;
   }
+
+  .orbital-artwork-float {
+    will-change: transform;
+    animation: orbital-artwork-float 18s ease-in-out infinite;
+  }
+
+  .orbital-core-pulse {
+    transform-origin: center;
+    animation: orbital-core-pulse 5.5s ease-in-out infinite;
+  }
+
+  .orbital-dash-flow {
+    animation: orbital-dash-flow 16s linear infinite;
+  }
+
+  .orbital-dash-flow-reverse {
+    animation: orbital-dash-flow 22s linear infinite reverse;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .silk-flow,
   .orbital-reveal,
   .orbital-ripple,
-  .orbit-spin-slow {
-    animation: none !important;
+  .orbit-spin-slow,
+  .orbital-artwork-float,
+  .orbital-core-pulse,
+  .orbital-dash-flow,
+  .orbital-dash-flow-reverse {
+    animation: none;
+  }
+  .orbital-motion-layer {
+    display: none;
   }
   .orbital-spotlight::before {
     display: none;

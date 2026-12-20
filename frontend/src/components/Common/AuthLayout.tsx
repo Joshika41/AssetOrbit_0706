@@ -1,3 +1,4 @@
+import orbitalArtwork from "@/assets/orbital-login-artwork.webp"
 import { Appearance } from "@/components/Common/Appearance"
 import { Logo } from "@/components/Common/Logo"
 import { Footer } from "./Footer"
@@ -6,158 +7,174 @@ interface AuthLayoutProps {
   children: React.ReactNode
 }
 
-function OrbitalAtmosphere() {
+function OrbitalMotionOverlay() {
   return (
     <svg
-      viewBox="0 0 560 460"
+      viewBox="0 0 800 800"
       fill="none"
       aria-hidden="true"
-      className="pointer-events-none absolute inset-0 m-auto h-full w-full max-w-[560px] opacity-90"
+      className="orbital-motion-layer pointer-events-none absolute inset-0 h-full w-full"
+      preserveAspectRatio="xMidYMid slice"
     >
       <defs>
-        <radialGradient id="orbital-core-glow" cx="50%" cy="50%" r="50%">
-          <stop offset="0%" stopColor="#818CF8" stopOpacity="0.28" />
-          <stop offset="55%" stopColor="#5EEAD4" stopOpacity="0.08" />
-          <stop offset="100%" stopColor="#090E1A" stopOpacity="0" />
+        <radialGradient id="ao-login-pulse" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stopColor="#5EEAD4" stopOpacity="0.45" />
+          <stop offset="45%" stopColor="#818CF8" stopOpacity="0.18" />
+          <stop offset="100%" stopColor="#080D1A" stopOpacity="0" />
         </radialGradient>
+
+        <linearGradient id="ao-streak-aurora" x1="0%" y1="0%" x2="100%" y2="0%">
+          <stop offset="0%" stopColor="#5EEAD4" stopOpacity="0" />
+          <stop offset="50%" stopColor="#5EEAD4" stopOpacity="0.95" />
+          <stop offset="100%" stopColor="#818CF8" stopOpacity="0" />
+        </linearGradient>
+
+        <linearGradient id="ao-streak-iris" x1="0%" y1="0%" x2="100%" y2="0%">
+          <stop offset="0%" stopColor="#818CF8" stopOpacity="0" />
+          <stop offset="55%" stopColor="#C7D2FE" stopOpacity="0.9" />
+          <stop offset="100%" stopColor="#5EEAD4" stopOpacity="0" />
+        </linearGradient>
+
+        <filter id="ao-soft-glow" x="-50%" y="-50%" width="200%" height="200%">
+          <feGaussianBlur stdDeviation="4" result="blur" />
+          <feMerge>
+            <feMergeNode in="blur" />
+            <feMergeNode in="SourceGraphic" />
+          </feMerge>
+        </filter>
+
+        {/* Primary tilted orbital track */}
+        <path
+          id="ao-orbit-path-a"
+          d="M 400,400 m -315,0 a 315,126 0 1,0 630,0 a 315,126 0 1,0 -630,0"
+        />
+        {/* Secondary counter-tilted orbital track */}
+        <path
+          id="ao-orbit-path-b"
+          d="M 400,400 m -265,0 a 265,104 0 1,0 530,0 a 265,104 0 1,0 -530,0"
+        />
       </defs>
 
-      <circle cx="280" cy="230" r="190" fill="url(#orbital-core-glow)" />
-
-      {/* Outer precision ring */}
+      {/* Subtle breathing aura around the metallic sphere */}
       <circle
-        cx="280"
-        cy="230"
-        r="172"
-        stroke="#26334D"
-        strokeWidth="1"
-        strokeDasharray="3 6"
-      />
-      {/* Mid orbit */}
-      <ellipse
-        cx="280"
-        cy="230"
-        rx="148"
-        ry="74"
-        transform="rotate(-22 280 230)"
-        stroke="#818CF8"
-        strokeOpacity="0.45"
-        strokeWidth="1.25"
-      />
-      {/* Inner cross orbit */}
-      <ellipse
-        cx="280"
-        cy="230"
-        rx="108"
-        ry="46"
-        transform="rotate(28 280 230)"
-        stroke="#5EEAD4"
-        strokeOpacity="0.32"
-        strokeWidth="1"
+        cx="400"
+        cy="392"
+        r="118"
+        fill="url(#ao-login-pulse)"
+        className="orbital-core-pulse"
       />
 
-      {/* Core node */}
-      <circle
-        cx="280"
-        cy="230"
-        r="18"
-        fill="#141C2E"
-        stroke="#818CF8"
-        strokeWidth="1.5"
-      />
-      <circle cx="280" cy="230" r="5" fill="#5EEAD4" />
-
-      {/* Orbiting pillar nodes */}
-      <g className="orbit-spin-slow">
-        <circle cx="417" cy="175" r="4.5" fill="#818CF8" />
-        <circle
-          cx="417"
-          cy="175"
-          r="9"
-          stroke="#818CF8"
-          strokeOpacity="0.35"
-          strokeWidth="1"
+      {/* Orbit A: Aurora energy pulse + orbiting satellite dot */}
+      <g transform="rotate(-24 400 395)">
+        <use
+          href="#ao-orbit-path-a"
+          stroke="url(#ao-streak-aurora)"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeDasharray="190 1010"
+          className="orbital-dash-flow"
+          filter="url(#ao-soft-glow)"
         />
+        <circle r="4.2" fill="#5EEAD4" filter="url(#ao-soft-glow)">
+          <animateMotion dur="11s" repeatCount="indefinite" rotate="auto">
+            <mpath href="#ao-orbit-path-a" />
+          </animateMotion>
+        </circle>
+        <circle r="2" fill="#FFFFFF">
+          <animateMotion dur="11s" repeatCount="indefinite" rotate="auto">
+            <mpath href="#ao-orbit-path-a" />
+          </animateMotion>
+        </circle>
       </g>
-      <circle cx="152" cy="278" r="4" fill="#5EEAD4" />
-      <circle
-        cx="152"
-        cy="278"
-        r="8.5"
-        stroke="#5EEAD4"
-        strokeOpacity="0.3"
-        strokeWidth="1"
-      />
-      <circle cx="348" cy="300" r="3" fill="#F1F5F9" fillOpacity="0.85" />
+
+      {/* Orbit B: Iris light streak + counter-orbiting satellite */}
+      <g transform="rotate(21 400 395)">
+        <use
+          href="#ao-orbit-path-b"
+          stroke="url(#ao-streak-iris)"
+          strokeWidth="1.6"
+          strokeLinecap="round"
+          strokeDasharray="150 950"
+          className="orbital-dash-flow-reverse"
+          filter="url(#ao-soft-glow)"
+        />
+        <circle r="3.6" fill="#A5B4FC" filter="url(#ao-soft-glow)">
+          <animateMotion
+            dur="15s"
+            repeatCount="indefinite"
+            keyPoints="1;0"
+            keyTimes="0;1"
+            calcMode="linear"
+          >
+            <mpath href="#ao-orbit-path-b" />
+          </animateMotion>
+        </circle>
+      </g>
     </svg>
   )
 }
 
 export function AuthLayout({ children }: AuthLayoutProps) {
   return (
-    <div className="grid min-h-svh bg-background text-foreground lg:grid-cols-[1.08fr_0.92fr]">
-      {/* Cinematic brand panel — desktop */}
-      <aside className="silk-flow relative hidden overflow-hidden border-r border-[#1E293B] p-10 text-[#F1F5F9] lg:flex lg:flex-col lg:justify-between xl:p-14">
-        <div className="relative z-10 flex items-center justify-between">
-          <Logo variant="full" tone="light" asLink={false} />
+    <div className="grid min-h-svh bg-background text-foreground lg:grid-cols-[1.18fr_0.82fr] xl:grid-cols-[1.22fr_0.78fr]">
+      {/* Cinematic left panel with standalone approved orbital artwork */}
+      <aside className="silk-flow relative hidden overflow-hidden border-r border-[#1a243b] lg:flex lg:flex-col lg:justify-between">
+        <img
+          src={orbitalArtwork}
+          alt=""
+          aria-hidden="true"
+          decoding="async"
+          className="orbital-artwork-float pointer-events-none absolute inset-0 h-full w-full object-cover object-center select-none"
+        />
+
+        {/* Animated lightweight SVG orbiting light streaks & satellites */}
+        <OrbitalMotionOverlay />
+
+        {/* Subtle Silk Flow atmospheric edge scrims */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#080D1A]/75 via-[#080D1A]/8 to-[#080D1A]/85"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-y-0 right-0 w-24 bg-gradient-to-l from-[#080D1A]/60 to-transparent"
+        />
+
+        {/* Top-left real HTML brand mark */}
+        <div className="relative z-10 p-10 xl:p-12">
+          <Logo variant="full" tone="light" size="lg" asLink={false} />
         </div>
 
-        <OrbitalAtmosphere />
-
-        <div className="relative z-10 max-w-[46ch] space-y-5">
-          <h2
-            className="text-[2rem] font-bold leading-[1.15] tracking-[-0.025em] text-[#F1F5F9]"
+        {/* Bottom-left brand promise — real HTML typography */}
+        <div className="relative z-10 max-w-[38rem] p-10 xl:p-12">
+          <p
+            className="text-[1.625rem] font-medium leading-[1.3] tracking-[-0.02em] text-[#F1F5F9] xl:text-[1.875rem]"
             style={{ fontFamily: "var(--font-display)" }}
           >
-            Every asset has a story. Every decision has evidence.
-          </h2>
-          <p className="text-[0.9375rem] leading-relaxed text-[#94A3B8]">
-            The unified operational intelligence layer for physical asset
-            lifecycles—connecting traceable identity, compliance readiness, and
-            maintenance evidence in one platform.
+            Every asset has a{" "}
+            <span className="font-semibold text-[#A5B4FC]">story.</span> Every
+            decision has{" "}
+            <span className="font-semibold text-[#5EEAD4]">evidence.</span>
           </p>
-
-          <dl className="grid grid-cols-3 gap-4 border-t border-white/10 pt-5">
-            <div>
-              <dt className="text-xs font-medium text-[#94A3B8]">Identity</dt>
-              <dd className="mt-1 text-xs font-semibold text-[#F1F5F9]">
-                Digital Passport
-              </dd>
-            </div>
-            <div>
-              <dt className="text-xs font-medium text-[#94A3B8]">Clarity</dt>
-              <dd className="mt-1 text-xs font-semibold text-[#F1F5F9]">
-                Rule-Based Readiness
-              </dd>
-            </div>
-            <div>
-              <dt className="text-xs font-medium text-[#94A3B8]">Continuity</dt>
-              <dd className="mt-1 text-xs font-semibold text-[#F1F5F9]">
-                Unified Lifecycle
-              </dd>
-            </div>
-          </dl>
         </div>
       </aside>
 
-      {/* Authentication surface */}
-      <div className="flex min-h-svh flex-col">
-        <header className="flex h-16 shrink-0 items-center justify-between px-6 md:px-10">
+      {/* Right clean authentication column — matching 01-cinematic-login.png */}
+      <div className="flex min-h-svh flex-col bg-background">
+        <header className="flex h-20 shrink-0 items-center justify-between px-6 sm:px-10">
           <div className="lg:hidden">
-            <Logo variant="full" asLink={false} />
+            <Logo variant="full" size="md" asLink={false} />
           </div>
           <div className="ml-auto">
             <Appearance />
           </div>
         </header>
 
-        <main className="flex flex-1 items-center justify-center px-6 py-8 md:px-10">
-          <div className="orbital-reveal w-full max-w-[390px] rounded-xl border border-border bg-card p-7 orbital-shadow-subtle sm:p-8">
-            {children}
-          </div>
+        <main className="flex flex-1 items-center justify-center px-6 pb-10 pt-2 sm:px-10">
+          <div className="orbital-reveal w-full max-w-[376px]">{children}</div>
         </main>
 
-        <Footer compact />
+        <Footer compact className="border-t-0 bg-transparent text-center" />
       </div>
     </div>
   )
