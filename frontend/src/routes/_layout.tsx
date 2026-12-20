@@ -62,8 +62,8 @@ function Layout() {
     <OrganizationProvider>
       <SidebarProvider>
         <AppSidebar />
-        <SidebarInset className="min-w-0 bg-background">
-          <header className="orbital-glass sticky top-0 z-20 flex h-14 shrink-0 items-center justify-between gap-3 border-b border-border px-4 md:px-6">
+        <SidebarInset className="ao-workspace min-w-0 bg-background">
+          <header className="ao-topbar sticky top-0 z-20 flex h-14 shrink-0 items-center justify-between gap-3 border-b border-border px-4 md:px-6">
             <div className="flex min-w-0 items-center gap-2">
               <SidebarTrigger
                 className="-ml-1 text-muted-foreground hover:text-foreground"
@@ -103,8 +103,8 @@ function Layout() {
             </div>
           </header>
 
-          <main className="flex-1 p-4 sm:p-6 lg:p-8">
-            <div className="orbital-reveal mx-auto max-w-[1440px]">
+          <main className="flex-1 p-4 sm:p-5 lg:px-7 lg:py-6">
+            <div className="orbital-reveal mx-auto max-w-[1600px]">
               <Outlet />
             </div>
           </main>

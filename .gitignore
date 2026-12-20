@@ -10,3 +10,5 @@ backend/app/frontend/
 # Local environment files (never commit real credentials)
 .env
 frontend/.env
+
+frontend/qa-screenshots/

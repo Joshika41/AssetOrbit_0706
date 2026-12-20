@@ -22,6 +22,7 @@ import {
   type PriorityActionItem,
   PriorityActionList,
 } from "@/components/Orbital"
+import { Panel, ReadinessDistribution } from "@/components/Orbital/Intelligence"
 import {
   Select,
   SelectContent,
@@ -117,39 +118,26 @@ function ReadinessPage() {
       />
 
       {summary ? (
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-          {[
-            { label: "Ready", value: summary.ready },
-            { label: "Attention Required", value: summary.attention_required },
-            { label: "Not Ready", value: summary.not_ready },
-            {
-              label: "Insufficient Evidence",
-              value: summary.insufficient_evidence,
-            },
-            { label: "Retired (N/A)", value: summary.not_applicable },
-          ].map((stat) => (
-            <div
-              key={stat.label}
-              className="rounded-xl border border-border bg-card px-4 py-3 orbital-shadow-subtle"
-            >
-              <p className="text-xs font-medium text-muted-foreground">
-                {stat.label}
-              </p>
-              <p className="orbital-mono mt-1 text-2xl font-bold text-foreground">
-                {stat.value}
-              </p>
-            </div>
-          ))}
-        </div>
+        <Panel
+          title="Readiness distribution"
+          description="Select a readiness state to filter the asset breakdown."
+        >
+          <ReadinessDistribution summary={summary} onSelect={setStateFilter} />
+        </Panel>
       ) : null}
-
       <div className="grid gap-5 lg:grid-cols-[1fr_1.3fr]">
-        <PriorityActionList
-          title="Intelligent Action Centre"
-          actions={actionItems.slice(0, 8)}
-          emptyTitle="No active blockers or warnings"
-          emptyDescription="All assessed assets are clear of overdue maintenance, open work orders, and compliance gaps."
-        />
+        {actionsQuery.isLoading ? (
+          <LoadingPanelSkeleton rows={5} />
+        ) : actionsQuery.isError ? (
+          <ErrorState onRetry={() => void actionsQuery.refetch()} />
+        ) : (
+          <PriorityActionList
+            title="Intelligent Action Centre"
+            actions={actionItems.slice(0, 8)}
+            emptyTitle="No active blockers or warnings"
+            emptyDescription="All assessed assets are clear of overdue maintenance, open work orders, and compliance gaps."
+          />
+        )}
 
         <section className="space-y-4 rounded-xl border border-border bg-card p-5 orbital-shadow-subtle">
           <div className="flex flex-wrap items-center justify-between gap-3">

@@ -1,222 +1,359 @@
 import { useQuery } from "@tanstack/react-query"
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router"
 import {
-  createFileRoute,
-  Link as RouterLink,
-  useNavigate,
-} from "@tanstack/react-router"
-import { ArrowRight, Building2, Cpu, Settings } from "lucide-react"
-
+  ArrowRight,
+  Boxes,
+  CalendarClock,
+  CheckCircle2,
+  ShieldAlert,
+  Wrench,
+} from "lucide-react"
 import {
-  type AssetStatus,
   AssetsService,
   LifecycleService,
   OrganizationsService,
+  ReadinessService,
 } from "@/client"
-import { PageHeader } from "@/components/Common/PageHeader"
-import { EmptyState } from "@/components/Common/StateFeedback"
 import {
-  type SemanticStatus,
-  StatusBadge,
-} from "@/components/Common/StatusBadge"
-import { AssetTableLayout, type AssetTableRow } from "@/components/Orbital"
+  EmptyState,
+  ErrorState,
+  LoadingPanelSkeleton,
+} from "@/components/Common/StateFeedback"
+import { StatusBadge } from "@/components/Common/StatusBadge"
+import { PriorityActionList } from "@/components/Orbital"
+import {
+  AssetVisual,
+  InventoryDistribution,
+  Metric,
+  Panel,
+  ReadinessDistribution,
+} from "@/components/Orbital/Intelligence"
 import { Button } from "@/components/ui/button"
 import { useOrganization } from "@/contexts/OrganizationContext"
-import useAuth from "@/hooks/useAuth"
 
 export const Route = createFileRoute("/_layout/")({
   component: Dashboard,
-  head: () => ({
-    meta: [
-      {
-        title: "Overview — AssetOrbit",
-      },
-    ],
-  }),
+  head: () => ({ meta: [{ title: "Overview — AssetOrbit" }] }),
 })
 
-const STATUS_BADGE: Record<
-  AssetStatus,
-  { status: SemanticStatus; label: string }
-> = {
-  active: { status: "ready", label: "Active" },
-  in_maintenance: { status: "attention", label: "In Maintenance" },
-  retired: { status: "neutral", label: "Retired" },
-  draft: { status: "info", label: "Draft" },
-}
-
 function Dashboard() {
-  const navigate = useNavigate()
-  const { user: currentUser } = useAuth()
-  const { activeOrg } = useOrganization()
-  const displayName =
-    currentUser?.full_name || currentUser?.email || "Authenticated User"
-
+  const { activeOrg, isLoading, isError, refetch } = useOrganization()
   const orgId = activeOrg?.id ?? ""
-
-  const assetsQuery = useQuery({
+  const navigate = useNavigate()
+  const assets = useQuery({
     queryKey: ["org", orgId, "assets", "overview"],
     queryFn: async () =>
       (
         await AssetsService.listAssets({
           path: { org_id: orgId },
-          query: { limit: 5, sort_by: "updated_at", sort_dir: "desc" },
+          query: { limit: 5, sort_by: "updated_at" },
         })
       ).data,
-    enabled: Boolean(orgId),
+    enabled: !!orgId,
   })
-
-  const sitesQuery = useQuery({
-    queryKey: ["org", orgId, "sites"],
+  const readiness = useQuery({
+    queryKey: ["org", orgId, "readiness"],
     queryFn: async () =>
-      (await OrganizationsService.listSites({ path: { org_id: orgId } })).data,
-    enabled: Boolean(orgId),
+      (
+        await ReadinessService.getOrganizationReadiness({
+          path: { org_id: orgId },
+        })
+      ).data,
+    enabled: !!orgId,
   })
-
-  const schedulesQuery = useQuery({
-    queryKey: ["org", orgId, "preventive-schedules"],
+  const actions = useQuery({
+    queryKey: ["org", orgId, "actions"],
+    queryFn: async () =>
+      (await ReadinessService.getActionCentre({ path: { org_id: orgId } }))
+        .data,
+    enabled: !!orgId,
+  })
+  const schedules = useQuery({
+    queryKey: ["org", orgId, "overview-schedules"],
     queryFn: async () =>
       (
         await LifecycleService.listPreventiveSchedules({
           path: { org_id: orgId },
         })
       ).data,
-    enabled: Boolean(orgId),
+    enabled: !!orgId,
   })
-
-  const siteMap = new Map(
-    (sitesQuery.data?.data ?? []).map((s) => [s.id, s.name]),
-  )
-  const nextScheduleByAsset = new Map<
-    string,
-    { nextDue: string; title: string }
-  >()
-  for (const s of schedulesQuery.data?.data ?? []) {
-    if (!nextScheduleByAsset.has(s.asset_id)) {
-      nextScheduleByAsset.set(s.asset_id, {
-        nextDue: s.next_due_date,
-        title: s.title,
-      })
-    }
-  }
-
-  const summary = assetsQuery.data?.summary
-  const recentRows: AssetTableRow[] = (assetsQuery.data?.data ?? []).map(
-    (a) => {
-      const sched = nextScheduleByAsset.get(a.id)
-      return {
-        id: a.id,
-        assetTag: a.asset_code,
-        name: a.name,
-        subtitle:
-          [a.manufacturer, a.model].filter(Boolean).join(" · ") || undefined,
-        location: a.site_id ? (siteMap.get(a.site_id) ?? "—") : "—",
-        readinessStatus: STATUS_BADGE[a.status].status,
-        readinessLabel: STATUS_BADGE[a.status].label,
-        nextMaintenanceLabel: sched
-          ? new Date(sched.nextDue).toLocaleDateString(undefined, {
-              month: "short",
-              day: "numeric",
-              year: "numeric",
-            })
-          : undefined,
-        nextMaintenanceDetail: sched?.title,
-        onSelect: () =>
-          void navigate({
-            to: "/assets/$assetId",
-            params: { assetId: a.id },
-          }),
-      }
-    },
-  )
-
-  return (
-    <div className="space-y-6">
-      <PageHeader
-        title="Overview"
-        description={
-          activeOrg
-            ? `${activeOrg.name} · Signed in as ${displayName}`
-            : `Signed in as ${displayName}`
-        }
-        meta={
-          <StatusBadge
-            status="info"
-            label={currentUser?.is_superuser ? "Superuser" : "Active Session"}
-          />
-        }
-        actions={
-          <div className="flex items-center gap-2">
-            <Button asChild variant="outline" size="sm">
-              <RouterLink to="/settings">
-                <Settings className="size-3.5" aria-hidden="true" />
-                Account
-              </RouterLink>
-            </Button>
-            {activeOrg ? (
-              <Button asChild size="sm">
-                <RouterLink to="/assets">
-                  <Cpu className="size-3.5" aria-hidden="true" />
-                  Asset Registry
-                </RouterLink>
-              </Button>
-            ) : null}
-          </div>
-        }
+  const sites = useQuery({
+    queryKey: ["org", orgId, "overview-sites"],
+    queryFn: async () =>
+      (await OrganizationsService.listSites({ path: { org_id: orgId } })).data,
+    enabled: !!orgId,
+  })
+  if (isLoading) return <LoadingPanelSkeleton rows={6} />
+  if (isError) return <ErrorState onRetry={refetch} />
+  if (!activeOrg)
+    return (
+      <EmptyState
+        title="No organization selected"
+        description="Select or create an organization to view its operational dashboard."
       />
-
-      {!activeOrg ? (
-        <EmptyState
-          icon={<Building2 className="size-5" aria-hidden="true" />}
-          title="No active organization"
-          description="Select or create an organization in Organization settings to view your asset fleet."
-          action={
-            <Button asChild size="sm">
-              <RouterLink to="/organizations">Open Organizations</RouterLink>
-            </Button>
-          }
+    )
+  const portfolio = assets.data?.summary
+  const rs = readiness.data?.summary
+  const activeSchedules =
+    schedules.data?.data
+      .filter((s) => s.is_active)
+      .sort((a, b) => a.next_due_date.localeCompare(b.next_due_date)) ?? []
+  const today = new Date()
+  const localDate = [
+    today.getFullYear(),
+    String(today.getMonth() + 1).padStart(2, "0"),
+    String(today.getDate()).padStart(2, "0"),
+  ].join("-")
+  const siteMap = new Map(sites.data?.data.map((s) => [s.id, s.name]))
+  const display = (
+    q: { isLoading: boolean; isError: boolean },
+    value: number | undefined,
+  ) => (q.isError ? "—" : q.isLoading ? "…" : (value ?? "—"))
+  return (
+    <div className="space-y-4">
+      <section className="ao-dashboard-hero">
+        <div>
+          <h1>Operational overview</h1>
+          <p>{activeOrg.name} · Asset lifecycle and readiness</p>
+        </div>
+        <Button
+          asChild
+          className="shrink-0 bg-white text-[#16223b] hover:bg-slate-100"
+        >
+          <Link to="/assets">
+            Asset registry <ArrowRight className="size-4" />
+          </Link>
+        </Button>
+      </section>
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <Metric
+          label="Total assets"
+          value={display(assets, portfolio?.total)}
+          detail={portfolio ? portfolio.retired + " retired" : undefined}
+          icon={Boxes}
         />
-      ) : (
-        <>
-          {/* Real organization-scoped asset counts */}
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {[
-              { label: "Total assets", value: summary?.total ?? "—" },
-              { label: "Active", value: summary?.active ?? "—" },
-              {
-                label: "In maintenance",
-                value: summary?.in_maintenance ?? "—",
-              },
-              { label: "Retired", value: summary?.retired ?? "—" },
-            ].map((stat) => (
-              <div
-                key={stat.label}
-                className="rounded-xl border border-border bg-card px-5 py-4 orbital-shadow-subtle"
-              >
-                <p className="text-xs font-medium text-muted-foreground">
-                  {stat.label}
-                </p>
-                <p className="orbital-mono mt-1.5 text-2xl font-bold text-foreground">
-                  {stat.value}
-                </p>
-              </div>
-            ))}
-          </div>
-
-          <AssetTableLayout
-            title="Recent assets"
-            description={`Latest registered and updated assets in ${activeOrg.name}.`}
-            assets={recentRows}
+        <Metric
+          label="Operationally ready"
+          value={display(readiness, rs?.ready)}
+          detail={rs ? "Evidence-assessed assets" : undefined}
+          icon={CheckCircle2}
+          tone="ready"
+        />
+        <Metric
+          label="Readiness blockers"
+          value={display(actions, actions.data?.blocker_count)}
+          detail={
+            actions.data
+              ? actions.data.warning_count +
+                " warning" +
+                (actions.data.warning_count === 1 ? "" : "s")
+              : undefined
+          }
+          icon={ShieldAlert}
+          tone="critical"
+        />
+        <Metric
+          label="Active PM schedules"
+          value={display(
+            schedules,
+            schedules.data ? activeSchedules.length : undefined,
+          )}
+          detail={
+            schedules.data
+              ? activeSchedules.filter(
+                  (s) => s.next_due_date.slice(0, 10) < localDate,
+                ).length + " overdue"
+              : undefined
+          }
+          icon={Wrench}
+          tone="attention"
+        />
+      </div>
+      <div className="grid gap-4 xl:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
+        <Panel
+          title="Operational readiness"
+          description="Evidence-backed status by asset"
+          action={
+            <Link className="ao-section-link" to="/readiness">
+              View readiness <ArrowRight className="size-3.5" />
+            </Link>
+          }
+        >
+          {readiness.isLoading ? (
+            <LoadingPanelSkeleton rows={3} />
+          ) : readiness.isError || !rs ? (
+            <ErrorState
+              title="Readiness unavailable"
+              onRetry={() => void readiness.refetch()}
+            />
+          ) : (
+            <ReadinessDistribution summary={rs} />
+          )}
+        </Panel>
+        {actions.isLoading ? (
+          <LoadingPanelSkeleton rows={4} />
+        ) : actions.isError ? (
+          <ErrorState
+            title="Action Centre unavailable"
+            onRetry={() => void actions.refetch()}
+          />
+        ) : (
+          <PriorityActionList
+            title="Priority actions"
+            actions={(actions.data?.items ?? []).slice(0, 3).map((item) => ({
+              id: item.record_type + "-" + item.record_id,
+              title: item.asset_code + " · " + item.title,
+              description: item.recommended_action,
+              severity: item.severity === "blocker" ? "critical" : "attention",
+              kind:
+                item.record_type === "work_order" ? "maintenance" : "general",
+              onSelect: () =>
+                void navigate({ to: item.destination_route as "/" }),
+            }))}
             headerAction={
-              <Button asChild variant="ghost" size="sm">
-                <RouterLink to="/assets">
-                  View all assets
-                  <ArrowRight className="size-3.5" aria-hidden="true" />
-                </RouterLink>
-              </Button>
+              <Link to="/readiness" className="ao-section-link">
+                All actions <ArrowRight className="size-3.5" />
+              </Link>
             }
           />
-        </>
-      )}
+        )}
+      </div>
+      <div className="grid gap-4 xl:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
+        <Panel
+          title="Asset portfolio"
+          description="Complete registered inventory"
+          action={
+            <Link to="/assets" className="ao-section-link">
+              View assets
+            </Link>
+          }
+        >
+          {assets.isLoading ? (
+            <LoadingPanelSkeleton rows={2} />
+          ) : assets.isError || !portfolio ? (
+            <ErrorState
+              title="Inventory unavailable"
+              onRetry={() => void assets.refetch()}
+            />
+          ) : (
+            <>
+              <p className="mb-4 text-3xl font-bold tracking-tight tabular-nums">
+                {portfolio.total}
+                <span className="ml-2 text-sm font-medium text-muted-foreground">
+                  assets
+                </span>
+              </p>
+              <InventoryDistribution summary={portfolio} />
+            </>
+          )}
+        </Panel>
+        <Panel
+          title="Maintenance due"
+          description="Upcoming and overdue preventive schedules"
+          action={
+            <Link to="/maintenance" className="ao-section-link">
+              Maintenance
+            </Link>
+          }
+        >
+          {schedules.isLoading ? (
+            <LoadingPanelSkeleton rows={3} />
+          ) : schedules.isError ? (
+            <ErrorState
+              title="Schedules unavailable"
+              onRetry={() => void schedules.refetch()}
+            />
+          ) : activeSchedules.length === 0 ? (
+            <p className="text-sm text-muted-foreground">
+              No active schedules.
+            </p>
+          ) : (
+            <div className="divide-y divide-border">
+              {activeSchedules.slice(0, 3).map((s) => {
+                const overdue = s.next_due_date.slice(0, 10) < localDate
+                return (
+                  <div key={s.id} className="flex items-center gap-3 py-2.5">
+                    <span className="rounded-lg bg-muted p-2 text-muted-foreground">
+                      <CalendarClock className="size-4" />
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm font-semibold">{s.title}</p>
+                      <p className="text-xs text-muted-foreground">
+                        {s.next_due_date.slice(0, 10)}
+                      </p>
+                    </div>
+                    {overdue && (
+                      <StatusBadge status="attention" label="Overdue" />
+                    )}
+                  </div>
+                )
+              })}
+            </div>
+          )}
+        </Panel>
+      </div>
+      <Panel
+        title="Recently updated assets"
+        action={
+          <Link to="/assets" className="ao-section-link">
+            All assets <ArrowRight className="size-3.5" />
+          </Link>
+        }
+      >
+        {assets.isLoading ? (
+          <LoadingPanelSkeleton rows={3} />
+        ) : assets.isError ? (
+          <ErrorState onRetry={() => void assets.refetch()} />
+        ) : !assets.data?.data.length ? (
+          <p className="text-sm text-muted-foreground">No assets registered.</p>
+        ) : (
+          <div className="divide-y divide-border">
+            {assets.data.data.map((a) => (
+              <Link
+                key={a.id}
+                to="/assets/$assetId"
+                params={{ assetId: a.id }}
+                className="ao-asset-row"
+              >
+                <AssetVisual
+                  name={a.name}
+                  photo={a.photo_url}
+                  assetId={a.id}
+                  orgId={orgId}
+                  className="h-10 w-14 shrink-0"
+                />
+                <div className="min-w-0 flex-1">
+                  <p className="font-semibold text-sm truncate">{a.name}</p>
+                  <p className="text-xs text-muted-foreground">
+                    {a.asset_code} ·{" "}
+                    {a.site_id
+                      ? (siteMap.get(a.site_id) ?? "Assigned site")
+                      : "Unassigned site"}
+                  </p>
+                </div>
+                <StatusBadge
+                  status={
+                    a.status === "active"
+                      ? "ready"
+                      : a.status === "in_maintenance"
+                        ? "attention"
+                        : a.status === "draft"
+                          ? "info"
+                          : "neutral"
+                  }
+                  label={
+                    a.status === "in_maintenance"
+                      ? "In maintenance"
+                      : a.status.charAt(0).toUpperCase() + a.status.slice(1)
+                  }
+                />
+                <ArrowRight className="size-4 text-muted-foreground shrink-0" />
+              </Link>
+            ))}
+          </div>
+        )}
+      </Panel>
     </div>
   )
 }

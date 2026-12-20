@@ -27,36 +27,44 @@ import useAuth from "@/hooks/useAuth"
 import { type Item, Main } from "./Main"
 import { User } from "./User"
 
-const baseItems: Item[] = [
+const intelligenceItems: Item[] = [
   { icon: Home, title: "Overview", path: "/" },
-  { icon: Cpu, title: "Assets", path: "/assets" },
   { icon: Activity, title: "Readiness", path: "/readiness" },
   { icon: DollarSign, title: "Costs", path: "/costs" },
+]
+
+const operationsItems: Item[] = [
+  { icon: Cpu, title: "Assets", path: "/assets" },
+  { icon: Wrench, title: "Maintenance", path: "/maintenance" },
+  { icon: ArrowLeftRight, title: "Transfers", path: "/transfers" },
+  { icon: ShieldCheck, title: "Compliance", path: "/compliance" },
+]
+
+const governanceItems: Item[] = [
   { icon: FileBarChart2, title: "Reports", path: "/reports" },
   { icon: History, title: "Audit", path: "/audit" },
-  { icon: Wrench, title: "Maintenance", path: "/maintenance" },
-  { icon: ShieldCheck, title: "Compliance", path: "/compliance" },
-  { icon: ArrowLeftRight, title: "Transfers", path: "/transfers" },
   { icon: Building2, title: "Organization", path: "/organizations" },
 ]
 
 export function AppSidebar() {
   const { user: currentUser } = useAuth()
 
-  const items = currentUser?.is_superuser
-    ? [...baseItems, { icon: Users, title: "Admin", path: "/admin" }]
-    : baseItems
+  const govItems = currentUser?.is_superuser
+    ? [...governanceItems, { icon: Users, title: "Admin", path: "/admin" }]
+    : governanceItems
 
   return (
     <Sidebar collapsible="icon" className="border-r border-sidebar-border">
-      <SidebarHeader className="gap-3 border-b border-sidebar-border px-3 py-3 group-data-[collapsible=icon]:items-center group-data-[collapsible=icon]:px-0">
+      <SidebarHeader className="gap-4 border-b border-sidebar-border px-3 py-4 group-data-[collapsible=icon]:items-center group-data-[collapsible=icon]:px-0">
         <div className="px-1 group-data-[collapsible=icon]:px-0">
-          <Logo variant="responsive" />
+          <Logo variant="responsive" tone="light" size="lg" />
         </div>
         <OrgSwitcher />
       </SidebarHeader>
-      <SidebarContent className="py-2">
-        <Main items={items} />
+      <SidebarContent className="gap-1 py-1">
+        <Main items={intelligenceItems} label="Intelligence" />
+        <Main items={operationsItems} label="Operations" />
+        <Main items={govItems} label="Governance" />
       </SidebarContent>
       <SidebarSeparator />
       <SidebarFooter className="gap-1.5 py-2.5">

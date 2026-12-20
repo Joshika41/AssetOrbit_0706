@@ -3,8 +3,7 @@ import { expect, test } from "@playwright/test"
 const DEMO_EMAIL = process.env.SMOKE_EMAIL ?? "marcus.chen@assetorbit.demo"
 const DEMO_PASSWORD = process.env.SMOKE_PASSWORD ?? "DemoUser123!"
 const SHOT_DIR =
-  process.env.SMOKE_SCREENSHOT_DIR ??
-  "C:/Users/Dhana/.gemini/antigravity/brain/b9be7005-eb45-4faf-b746-69f2e147f31e/scratch"
+  process.env.SMOKE_SCREENSHOT_DIR ?? "qa-screenshots"
 
 test.describe("AssetOrbit Non-Destructive Smoke Suite", () => {
   test("protected route redirects to /login and authenticates cleanly", async ({
@@ -44,14 +43,15 @@ test.describe("AssetOrbit Non-Destructive Smoke Suite", () => {
     await expect(page.getByRole("heading", { name: "Overview" })).toBeVisible()
 
     // 5. Asset Registry & Digital Asset Passport
-    await page.goto("/assets")
+    await page.getByRole("link", { name: "Assets", exact: true }).click()
     await expect(
       page.getByRole("heading", { name: "Asset Registry" }),
     ).toBeVisible()
+    await page.waitForTimeout(1000)
     await page.screenshot({ path: `${SHOT_DIR}/smoke-assets-dark.png` })
 
-    // Click first asset row -> Digital Asset Passport
-    await page.locator("tbody tr").first().click()
+    // Click first asset -> Digital Asset Passport
+    await page.getByText(/AST-/).first().click()
     await expect(page).toHaveURL(/\/assets\/[0-9a-f-]+/)
     await expect(
       page.getByRole("heading", { name: "Digital Asset Passport" }),

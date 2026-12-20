@@ -20,14 +20,14 @@ export function PageHeader({
   return (
     <div
       className={cn(
-        "flex flex-col gap-3 border-b border-border pb-5 sm:flex-row sm:items-end sm:justify-between",
+        "ao-page-heading flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between",
         className,
       )}
     >
       <div className="min-w-0 space-y-1">
         <div className="flex flex-wrap items-center gap-2.5">
           <h1
-            className="text-2xl font-bold tracking-[-0.02em] text-foreground truncate"
+            className="text-[1.85rem] leading-tight font-bold tracking-[-0.045em] text-foreground sm:text-[2.1rem]"
             style={{ fontFamily: "var(--font-display)" }}
           >
             {title}
@@ -35,7 +35,7 @@ export function PageHeader({
           {meta}
         </div>
         {description ? (
-          <p className="max-w-[68ch] text-sm text-muted-foreground">
+          <p className="max-w-[80ch] text-sm text-muted-foreground">
             {description}
           </p>
         ) : null}

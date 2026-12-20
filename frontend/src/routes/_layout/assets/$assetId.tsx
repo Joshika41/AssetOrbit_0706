@@ -3,7 +3,15 @@ import { createFileRoute, Link as RouterLink } from "@tanstack/react-router"
 import { Archive, ArrowLeft, Pencil } from "lucide-react"
 import { useState } from "react"
 
-import { type AssetStatus, AssetsService, CostsService, type OrbitBriefPublic, OrganizationsService, ReadinessService, ReportingService } from "@/client"
+import {
+  type AssetStatus,
+  AssetsService,
+  CostsService,
+  type OrbitBriefPublic,
+  OrganizationsService,
+  ReadinessService,
+  ReportingService,
+} from "@/client"
 import { AssetFormDialog } from "@/components/Assets/AssetFormDialog"
 import { AssetQrCode } from "@/components/Assets/AssetQrCode"
 import { PageHeader } from "@/components/Common/PageHeader"
@@ -215,6 +223,8 @@ function DigitalAssetPassportPage() {
         site={`${siteName} · ${deptName}`}
         custodian={activeOrg.name}
         imageUrl={asset.photo_url ?? undefined}
+        assetId={asset.id}
+        orgId={orgId}
         status={st.status}
         statusLabel={st.label}
         statusDetail={`Criticality: ${asset.criticality}`}
@@ -224,99 +234,93 @@ function DigitalAssetPassportPage() {
       {/* Single clear navigation mechanism — no redundant orbit diagram */}
       <div className="rounded-xl border border-border bg-card p-5 orbital-shadow-subtle">
         <Tabs defaultValue="identity" className="space-y-4">
-            <TabsList className="flex h-auto flex-wrap justify-start gap-1 bg-muted/70 p-1">
-              <TabsTrigger value="identity">Identity & Specs</TabsTrigger>
-              <TabsTrigger value="history">History</TabsTrigger>
-              <TabsTrigger value="maintenance">Maintenance</TabsTrigger>
-              <TabsTrigger value="compliance">Compliance</TabsTrigger>
-              <TabsTrigger value="readiness">Readiness</TabsTrigger>
-              <TabsTrigger value="costs">Costs</TabsTrigger>
-            </TabsList>
+          <TabsList className="flex h-auto flex-wrap justify-start gap-1 bg-muted/70 p-1">
+            <TabsTrigger value="identity">Identity & Specs</TabsTrigger>
+            <TabsTrigger value="history">History</TabsTrigger>
+            <TabsTrigger value="maintenance">Maintenance</TabsTrigger>
+            <TabsTrigger value="compliance">Compliance</TabsTrigger>
+            <TabsTrigger value="readiness">Readiness</TabsTrigger>
+            <TabsTrigger value="costs">Costs</TabsTrigger>
+          </TabsList>
 
-            <TabsContent value="identity" className="space-y-5">
-              <dl className="grid gap-4 text-sm sm:grid-cols-2">
-                <div>
-                  <dt className="text-xs text-muted-foreground">
-                    Manufacturer
-                  </dt>
-                  <dd className="mt-0.5 font-medium text-foreground">
-                    {asset.manufacturer ?? "—"}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-xs text-muted-foreground">Model</dt>
-                  <dd className="mt-0.5 font-medium text-foreground">
-                    {asset.model ?? "—"}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-xs text-muted-foreground">
-                    Serial Number
-                  </dt>
-                  <dd className="orbital-mono mt-0.5 font-medium text-foreground">
-                    {asset.serial_number ?? "—"}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-xs text-muted-foreground">
-                    Purchase Cost
-                  </dt>
-                  <dd className="orbital-mono mt-0.5 font-medium text-foreground">
-                    {asset.purchase_cost !== null &&
-                    asset.purchase_cost !== undefined
-                      ? `${asset.currency} ${asset.purchase_cost.toLocaleString()}`
-                      : "—"}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-xs text-muted-foreground">
-                    Acquisition Date
-                  </dt>
-                  <dd className="orbital-mono mt-0.5 text-foreground">
-                    {fmtDate(asset.acquisition_date)}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-xs text-muted-foreground">
-                    Warranty Expiry
-                  </dt>
-                  <dd className="orbital-mono mt-0.5 text-foreground">
-                    {fmtDate(asset.warranty_expiry)}
-                  </dd>
-                </div>
-              </dl>
-              {asset.description ? (
-                <div className="border-t border-border pt-3 text-sm text-muted-foreground">
-                  {asset.description}
-                </div>
-              ) : null}
-            </TabsContent>
+          <TabsContent value="identity" className="space-y-5">
+            <dl className="grid gap-4 text-sm sm:grid-cols-2">
+              <div>
+                <dt className="text-xs text-muted-foreground">Manufacturer</dt>
+                <dd className="mt-0.5 font-medium text-foreground">
+                  {asset.manufacturer ?? "—"}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-xs text-muted-foreground">Model</dt>
+                <dd className="mt-0.5 font-medium text-foreground">
+                  {asset.model ?? "—"}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-xs text-muted-foreground">Serial Number</dt>
+                <dd className="orbital-mono mt-0.5 font-medium text-foreground">
+                  {asset.serial_number ?? "—"}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-xs text-muted-foreground">Purchase Cost</dt>
+                <dd className="orbital-mono mt-0.5 font-medium text-foreground">
+                  {asset.purchase_cost !== null &&
+                  asset.purchase_cost !== undefined
+                    ? `${asset.currency} ${asset.purchase_cost.toLocaleString()}`
+                    : "—"}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-xs text-muted-foreground">
+                  Acquisition Date
+                </dt>
+                <dd className="orbital-mono mt-0.5 text-foreground">
+                  {fmtDate(asset.acquisition_date)}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-xs text-muted-foreground">
+                  Warranty Expiry
+                </dt>
+                <dd className="orbital-mono mt-0.5 text-foreground">
+                  {fmtDate(asset.warranty_expiry)}
+                </dd>
+              </div>
+            </dl>
+            {asset.description ? (
+              <div className="border-t border-border pt-3 text-sm text-muted-foreground">
+                {asset.description}
+              </div>
+            ) : null}
+          </TabsContent>
 
-            <TabsContent value="history">
-              <LifecycleTimeline events={timelineEvents} />
-            </TabsContent>
+          <TabsContent value="history">
+            <LifecycleTimeline events={timelineEvents} />
+          </TabsContent>
 
-            <TabsContent value="maintenance">
-              <EmptyState
-                title="Maintenance module not yet enabled"
-                description="Work orders, preventive schedules, and inspection records will appear here once the Lifecycle Operations module is activated."
-              />
-            </TabsContent>
+          <TabsContent value="maintenance">
+            <EmptyState
+              title="Maintenance module not yet enabled"
+              description="Work orders, preventive schedules, and inspection records will appear here once the Lifecycle Operations module is activated."
+            />
+          </TabsContent>
 
-            <TabsContent value="compliance">
-              <EmptyState
-                title="Compliance module not yet enabled"
-                description="Certificates, regulatory documents, and expiry tracking will appear here once the Compliance & Document module is activated."
-              />
-            </TabsContent>
+          <TabsContent value="compliance">
+            <EmptyState
+              title="Compliance module not yet enabled"
+              description="Certificates, regulatory documents, and expiry tracking will appear here once the Compliance & Document module is activated."
+            />
+          </TabsContent>
 
-            <TabsContent value="readiness">
-              <PassportReadinessSection orgId={orgId} assetId={assetId} />
-            </TabsContent>
+          <TabsContent value="readiness">
+            <PassportReadinessSection orgId={orgId} assetId={assetId} />
+          </TabsContent>
 
-            <TabsContent value="costs">
-              <PassportCostsSection orgId={orgId} assetId={assetId} />
-            </TabsContent>
+          <TabsContent value="costs">
+            <PassportCostsSection orgId={orgId} assetId={assetId} />
+          </TabsContent>
         </Tabs>
       </div>
 
@@ -384,7 +388,10 @@ function PassportReadinessSection({
           </h4>
           <ul className="mt-2 space-y-2 text-sm">
             {data.blockers.map((b) => (
-              <li key={`${b.record_type}-${b.record_id}`} className="flex flex-col">
+              <li
+                key={`${b.record_type}-${b.record_id}`}
+                className="flex flex-col"
+              >
                 <span className="font-medium">{b.title}</span>
                 <span className="text-xs text-muted-foreground">
                   {b.detail} — {b.recommended_action}
@@ -402,7 +409,10 @@ function PassportReadinessSection({
           </h4>
           <ul className="mt-2 space-y-2 text-sm">
             {data.warnings.map((w) => (
-              <li key={`${w.record_type}-${w.record_id}`} className="flex flex-col">
+              <li
+                key={`${w.record_type}-${w.record_id}`}
+                className="flex flex-col"
+              >
                 <span className="font-medium">{w.title}</span>
                 <span className="text-xs text-muted-foreground">
                   {w.detail} — {w.recommended_action}
@@ -447,7 +457,9 @@ function OrbitBriefPanel({
     },
     onSuccess: (d) => setBrief(d),
     onError: (err) =>
-      showErrorToast(err instanceof Error ? err.message : "Unable to generate OrbitBrief"),
+      showErrorToast(
+        err instanceof Error ? err.message : "Unable to generate OrbitBrief",
+      ),
   })
 
   return (
@@ -456,7 +468,8 @@ function OrbitBriefPanel({
         <div>
           <h4 className="text-sm font-semibold">OrbitBrief Advisory</h4>
           <p className="text-xs text-muted-foreground">
-            Synthesizes allowlisted readiness and cost evidence (uses Gemini if enabled, otherwise rule-based fallback).
+            Synthesizes allowlisted readiness and cost evidence (uses Gemini if
+            enabled, otherwise rule-based fallback).
           </p>
         </div>
         <Button
@@ -472,7 +485,9 @@ function OrbitBriefPanel({
         <div className="mt-3 space-y-2 rounded-md border border-border/60 bg-muted/30 p-3 text-sm">
           <div className="flex items-center justify-between text-xs">
             <span className="rounded bg-primary/10 px-2 py-0.5 font-mono uppercase text-primary">
-              {brief.mode === "gemini" ? `AI-Generated (${brief.model})` : "Rule-Based Fallback"}
+              {brief.mode === "gemini"
+                ? `AI-Generated (${brief.model})`
+                : "Rule-Based Fallback"}
             </span>
             <span className="text-muted-foreground">
               {new Date(brief.generated_at).toLocaleString()}
@@ -550,7 +565,10 @@ function PassportCostsSection({
         <span className="text-muted-foreground">
           Recorded corrective work orders: {data.repair_frequency}
         </span>
-        <RouterLink to="/costs" className="font-medium text-primary hover:underline">
+        <RouterLink
+          to="/costs"
+          className="font-medium text-primary hover:underline"
+        >
           Open Repair-vs-Replace Calculator →
         </RouterLink>
       </div>

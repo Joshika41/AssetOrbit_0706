@@ -766,6 +766,20 @@ function OrganizationsPage() {
         }
       />
 
+      {activeOrg && (
+        <div className="ao-org-banner">
+          <div className="ao-org-symbol">
+            <Building2 className="size-6" />
+          </div>
+          <div className="min-w-0">
+            <h2 className="text-lg font-bold">{activeOrg.name}</h2>
+            <p className="text-sm text-muted-foreground">
+              {activeOrg.description || activeOrg.slug}
+            </p>
+          </div>
+          <StatusBadge status="info" label={ROLE_LABELS[activeOrg.role]} />
+        </div>
+      )}
       {!activeOrg ? (
         <EmptyState
           icon={<Building2 className="size-5" aria-hidden="true" />}

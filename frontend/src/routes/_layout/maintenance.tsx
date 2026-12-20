@@ -21,6 +21,7 @@ import {
   type SemanticStatus,
   StatusBadge,
 } from "@/components/Common/StatusBadge"
+import { Metric } from "@/components/Orbital/Intelligence"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -289,7 +290,7 @@ function MaintenancePage() {
 
   const nowMs = Date.now()
   const overdueCount = schedules.filter(
-    (s) => new Date(s.next_due_date).getTime() < nowMs,
+    (s) => s.is_active && new Date(s.next_due_date).getTime() < nowMs,
   ).length
   const openWoCount = workOrders.filter(
     (w) =>
@@ -308,26 +309,26 @@ function MaintenancePage() {
         description={`Preventive schedules, corrective work orders, and inspection checklists for ${activeOrg.name}.`}
       />
 
-      {/* Real persisted operational counts */}
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        {[
-          { label: "Preventive schedules", value: schedules.length },
-          { label: "Overdue schedules", value: overdueCount },
-          { label: "Open work orders", value: openWoCount },
-          { label: "Unlinked failed inspections", value: failedInspCount },
-        ].map((stat) => (
-          <div
-            key={stat.label}
-            className="rounded-xl border border-border bg-card px-4 py-3.5 orbital-shadow-subtle"
-          >
-            <p className="text-xs font-medium text-muted-foreground">
-              {stat.label}
-            </p>
-            <p className="orbital-mono mt-1 text-2xl font-bold text-foreground">
-              {stat.value}
-            </p>
-          </div>
-        ))}
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <Metric
+          label="Preventive schedules"
+          value={schedulesQuery.data ? schedules.length : "—"}
+        />
+        <Metric
+          label="Overdue schedules"
+          value={schedulesQuery.data ? overdueCount : "—"}
+          tone="attention"
+        />
+        <Metric
+          label="Open work orders"
+          value={workOrdersQuery.data ? openWoCount : "—"}
+          tone="indigo"
+        />
+        <Metric
+          label="Unlinked failed inspections"
+          value={inspectionsQuery.data ? failedInspCount : "—"}
+          tone="critical"
+        />
       </div>
 
       <Tabs defaultValue="work-orders" className="space-y-4">

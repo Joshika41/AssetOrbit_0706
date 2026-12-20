@@ -30,7 +30,9 @@ function AuditCentrePage() {
     queryFn: async () => {
       const res = await ReportingService.listOrganizationAuditEvents({
         path: { org_id: activeOrgId! },
-        query: search.trim() ? { q: search.trim(), limit: 100 } : { limit: 100 },
+        query: search.trim()
+          ? { q: search.trim(), limit: 100 }
+          : { limit: 100 },
       })
       return res.data
     },
@@ -62,7 +64,7 @@ function AuditCentrePage() {
           className="max-w-md"
         />
         <span className="ml-auto text-xs text-muted-foreground">
-          {data?.total ?? 0} event(s)
+          {data ? data.total + " events" : "—"}
         </span>
       </div>
 
@@ -79,49 +81,50 @@ function AuditCentrePage() {
           description="No matching domain events were recorded."
         />
       ) : (
-        <div className="rounded-xl border border-border/70 bg-card p-6">
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead className="border-b border-border/70 text-xs uppercase text-muted-foreground">
-                <tr>
-                  <th className="py-2 pr-4">Timestamp</th>
-                  <th className="py-2 pr-4">Asset</th>
-                  <th className="py-2 pr-4">Event</th>
-                  <th className="py-2 pr-4">Actor</th>
-                  <th className="py-2">Summary</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border/50">
-                {data.items.map((ev) => (
-                  <tr key={ev.id}>
-                    <td className="py-2.5 pr-4 font-mono text-xs text-muted-foreground">
-                      {new Date(ev.created_at).toLocaleString()}
-                    </td>
-                    <td className="py-2.5 pr-4">
-                      <RouterLink
-                        to="/assets/$assetId"
-                        params={{ assetId: ev.asset_id }}
-                        className="font-mono text-xs font-medium text-primary hover:underline"
-                      >
-                        {ev.asset_code ?? ev.asset_id.slice(0, 8)}
-                      </RouterLink>
-                    </td>
-                    <td className="py-2.5 pr-4 font-mono text-xs">
-                      <span className="inline-flex items-center gap-1 rounded bg-muted px-2 py-0.5">
-                        <History className="h-3 w-3" />
-                        {ev.event_type}
-                      </span>
-                    </td>
-                    <td className="py-2.5 pr-4 text-xs text-muted-foreground">
-                      {ev.actor_email ?? "System"}
-                    </td>
-                    <td className="py-2.5">{ev.summary}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+        <section className="ao-panel" aria-label="Audit activity">
+          <div className="ao-panel-heading">
+            <div>
+              <h2>Activity timeline</h2>
+              <p>
+                Showing {data.items.length.toLocaleString()} of{" "}
+                {data.total.toLocaleString()} matching events
+              </p>
+            </div>
           </div>
-        </div>
+          <ol className="ao-audit-timeline">
+            {data.items.map((ev) => (
+              <li key={ev.id} className="ao-audit-event">
+                <span className="ao-audit-icon">
+                  <History className="size-4" />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap justify-between gap-2">
+                    <span className="font-semibold capitalize">
+                      {ev.event_type.replace(/_/g, " ")}
+                    </span>
+                    <time
+                      dateTime={ev.created_at}
+                      className="text-xs text-muted-foreground"
+                    >
+                      {new Date(ev.created_at).toLocaleString()}
+                    </time>
+                  </div>
+                  <p className="my-1 text-sm">{ev.summary}</p>
+                  <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
+                    <RouterLink
+                      to="/assets/$assetId"
+                      params={{ assetId: ev.asset_id }}
+                      className="font-mono text-primary hover:underline"
+                    >
+                      {ev.asset_code ?? ev.asset_id.slice(0, 8)}
+                    </RouterLink>
+                    <span>{ev.actor_email ?? "System"}</span>
+                  </div>
+                </div>
+              </li>
+            ))}
+          </ol>
+        </section>
       )}
     </div>
   )

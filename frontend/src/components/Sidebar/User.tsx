@@ -27,16 +27,16 @@ interface UserInfoProps {
 function UserInfo({ fullName, email }: UserInfoProps) {
   return (
     <div className="flex w-full min-w-0 items-center gap-2.5">
-      <Avatar className="size-8 rounded-md border border-border">
-        <AvatarFallback className="rounded-md bg-primary/15 text-xs font-semibold text-primary">
+      <Avatar className="size-8 rounded-md border border-current/10">
+        <AvatarFallback className="rounded-md bg-primary/20 text-xs font-semibold">
           {getInitials(fullName || email || "User")}
         </AvatarFallback>
       </Avatar>
       <div className="flex min-w-0 flex-col items-start">
-        <p className="w-full truncate text-sm font-medium text-foreground">
+        <p className="w-full truncate text-sm font-medium">
           {fullName || "Account User"}
         </p>
-        <p className="w-full truncate text-xs text-muted-foreground">{email}</p>
+        <p className="w-full truncate text-xs opacity-75">{email}</p>
       </div>
     </div>
   )
@@ -77,7 +77,7 @@ export function User({
             >
               <UserInfo fullName={user.full_name} email={user.email} />
               <ChevronsUpDown
-                className="ml-auto size-4 shrink-0 text-muted-foreground"
+                className="ml-auto size-4 shrink-0 opacity-70"
                 aria-hidden="true"
               />
             </SidebarMenuButton>
