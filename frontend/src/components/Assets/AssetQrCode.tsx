@@ -1,0 +1,72 @@
+import { Printer } from "lucide-react"
+import QRCode from "qrcode"
+import { useEffect, useState } from "react"
+
+import { Button } from "@/components/ui/button"
+
+interface AssetQrCodeProps {
+  assetId: string
+  assetCode: string
+}
+
+/**
+ * Offline QR code encoding only the authorized Digital Asset Passport URL.
+ * Contains no credentials or confidential asset data.
+ */
+export function AssetQrCode({ assetId, assetCode }: AssetQrCodeProps) {
+  const [dataUrl, setDataUrl] = useState<string | null>(null)
+
+  useEffect(() => {
+    let active = true
+    const passportUrl = `${window.location.origin}/assets/${assetId}`
+    QRCode.toDataURL(passportUrl, {
+      width: 144,
+      margin: 1,
+      color: {
+        dark: "#090E1A",
+        light: "#FFFFFF",
+      },
+    })
+      .then((url) => {
+        if (active) setDataUrl(url)
+      })
+      .catch(() => {
+        if (active) setDataUrl(null)
+      })
+    return () => {
+      active = false
+    }
+  }, [assetId])
+
+  return (
+    <div className="flex items-center gap-3">
+      <div className="flex size-[72px] shrink-0 items-center justify-center overflow-hidden rounded-lg border border-border bg-white p-1">
+        {dataUrl ? (
+          <img
+            src={dataUrl}
+            alt={`QR code for ${assetCode} Digital Asset Passport`}
+            className="size-full object-contain"
+          />
+        ) : (
+          <span className="text-[10px] text-muted-foreground">QR</span>
+        )}
+      </div>
+      <div className="space-y-1">
+        <p className="text-xs font-semibold text-foreground">Asset Identity</p>
+        <p className="text-[11px] leading-snug text-muted-foreground">
+          Scan to open authorized passport
+        </p>
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          onClick={() => window.print()}
+          className="h-6 px-2 text-[11px] text-primary"
+        >
+          <Printer className="size-3" aria-hidden="true" />
+          Print label
+        </Button>
+      </div>
+    </div>
+  )
+}

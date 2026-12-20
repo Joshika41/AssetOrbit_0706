@@ -241,6 +241,8 @@ Semantic status colors are strictly independent of brand colors so brand highlig
 
 **The 60-30-10 Restraint Rule.** At least 60% of any viewport is quiet canvas (`Midnight`/`Porcelain`), ~30% is structural surface (`Deep Space`/`White` + hairline borders), and ≤10% carries accent or semantic color.
 
+**The Design Interpretation Rule.** Design reference images communicate visual direction, information hierarchy, composition, atmosphere, and possible interactions. Never mechanically reproduce illustrations, diagrams, labels, widgets, or example data from reference screenshots. Every visual component must serve an identifiable user need—avoid duplicate navigation, redundant cards, decorative diagrams, and unnecessary empty space. Prioritise meaningful information visualization over visual ornamentation.
+
 ---
 
 ## Typography

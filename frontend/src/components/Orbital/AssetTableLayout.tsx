@@ -93,7 +93,7 @@ export function AssetTableLayout({
                   Site / Location
                 </th>
                 <th scope="col" className="px-4 py-3">
-                  Readiness
+                  Lifecycle Status
                 </th>
                 <th scope="col" className="px-4 py-3">
                   Maintenance due

@@ -399,3 +399,281 @@ class OrganizationMemberPublic(SQLModel):
 class OrganizationMembersPublic(SQLModel):
     data: list[OrganizationMemberPublic]
     count: int
+
+
+# ---------------------------------------------------------------------------
+# Phase 2 — Asset Registry & Living Digital Asset Passport
+# ---------------------------------------------------------------------------
+
+
+class AssetCriticality(StrEnum):
+    low = "low"
+    medium = "medium"
+    high = "high"
+    critical = "critical"
+
+
+class AssetStatus(StrEnum):
+    draft = "draft"
+    active = "active"
+    in_maintenance = "in_maintenance"
+    retired = "retired"
+
+
+class AssetEventType(StrEnum):
+    registered = "registered"
+    updated = "updated"
+    archived = "archived"
+
+
+class AssetCategoryBase(SQLModel):
+    name: str = Field(min_length=1, max_length=100)
+    code: str = Field(min_length=1, max_length=40)
+    description: str | None = Field(default=None, max_length=300)
+
+
+class AssetCategory(AssetCategoryBase, table=True):
+    __table_args__ = (
+        UniqueConstraint(
+            "organization_id", "code", name="uq_asset_category_org_code"
+        ),
+    )
+
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+    organization_id: uuid.UUID = Field(
+        foreign_key="organization.id",
+        nullable=False,
+        index=True,
+        ondelete="CASCADE",
+    )
+    created_at: datetime = Field(
+        default_factory=get_datetime_utc,
+        sa_column=Column(DateTime(timezone=True), nullable=False),
+    )
+    updated_at: datetime = Field(
+        default_factory=get_datetime_utc,
+        sa_column=Column(DateTime(timezone=True), nullable=False),
+    )
+
+
+class AssetCategoryCreate(AssetCategoryBase):
+    pass
+
+
+class AssetCategoryPublic(AssetCategoryBase):
+    id: uuid.UUID
+    organization_id: uuid.UUID
+    created_at: datetime
+    updated_at: datetime
+
+
+class AssetCategoriesPublic(SQLModel):
+    data: list[AssetCategoryPublic]
+    count: int
+
+
+class AssetBase(SQLModel):
+    asset_code: str = Field(min_length=1, max_length=60)
+    name: str = Field(min_length=1, max_length=160)
+    description: str | None = Field(default=None, max_length=1000)
+    category_id: uuid.UUID | None = Field(default=None)
+    manufacturer: str | None = Field(default=None, max_length=120)
+    model: str | None = Field(default=None, max_length=120)
+    serial_number: str | None = Field(default=None, max_length=120)
+    site_id: uuid.UUID | None = Field(default=None)
+    department_id: uuid.UUID | None = Field(default=None)
+    custodian_user_id: uuid.UUID | None = Field(default=None)
+    acquisition_date: datetime | None = Field(
+        default=None,
+        sa_column=Column(DateTime(timezone=True), nullable=True),
+    )
+    installation_date: datetime | None = Field(
+        default=None,
+        sa_column=Column(DateTime(timezone=True), nullable=True),
+    )
+    purchase_cost: float | None = Field(default=None, ge=0)
+    currency: str = Field(default="USD", min_length=3, max_length=10)
+    warranty_expiry: datetime | None = Field(
+        default=None,
+        sa_column=Column(DateTime(timezone=True), nullable=True),
+    )
+    criticality: str = Field(default=AssetCriticality.medium.value, max_length=24)
+    status: str = Field(default=AssetStatus.active.value, max_length=24)
+    photo_url: str | None = Field(default=None, max_length=500)
+
+
+class Asset(AssetBase, table=True):
+    __table_args__ = (
+        UniqueConstraint(
+            "organization_id", "asset_code", name="uq_asset_org_code"
+        ),
+    )
+
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+    organization_id: uuid.UUID = Field(
+        foreign_key="organization.id",
+        nullable=False,
+        index=True,
+        ondelete="CASCADE",
+    )
+    category_id: uuid.UUID | None = Field(
+        default=None,
+        foreign_key="assetcategory.id",
+        nullable=True,
+        index=True,
+        ondelete="SET NULL",
+    )
+    site_id: uuid.UUID | None = Field(
+        default=None,
+        foreign_key="site.id",
+        nullable=True,
+        index=True,
+        ondelete="SET NULL",
+    )
+    department_id: uuid.UUID | None = Field(
+        default=None,
+        foreign_key="department.id",
+        nullable=True,
+        index=True,
+        ondelete="SET NULL",
+    )
+    custodian_user_id: uuid.UUID | None = Field(
+        default=None,
+        foreign_key="user.id",
+        nullable=True,
+        index=True,
+        ondelete="SET NULL",
+    )
+    created_by_user_id: uuid.UUID = Field(
+        foreign_key="user.id", nullable=False, ondelete="RESTRICT"
+    )
+    created_at: datetime = Field(
+        default_factory=get_datetime_utc,
+        sa_column=Column(DateTime(timezone=True), nullable=False),
+    )
+    updated_at: datetime = Field(
+        default_factory=get_datetime_utc,
+        sa_column=Column(DateTime(timezone=True), nullable=False),
+    )
+
+
+class AssetCreate(SQLModel):
+    asset_code: str = Field(min_length=1, max_length=60)
+    name: str = Field(min_length=1, max_length=160)
+    description: str | None = Field(default=None, max_length=1000)
+    category_id: uuid.UUID | None = None
+    manufacturer: str | None = Field(default=None, max_length=120)
+    model: str | None = Field(default=None, max_length=120)
+    serial_number: str | None = Field(default=None, max_length=120)
+    site_id: uuid.UUID | None = None
+    department_id: uuid.UUID | None = None
+    custodian_user_id: uuid.UUID | None = None
+    acquisition_date: datetime | None = None
+    installation_date: datetime | None = None
+    purchase_cost: float | None = Field(default=None, ge=0)
+    currency: str = Field(default="USD", min_length=3, max_length=10)
+    warranty_expiry: datetime | None = None
+    criticality: AssetCriticality = AssetCriticality.medium
+    status: AssetStatus = AssetStatus.active
+    photo_url: str | None = Field(default=None, max_length=500)
+
+
+class AssetUpdate(SQLModel):
+    asset_code: str | None = Field(default=None, min_length=1, max_length=60)
+    name: str | None = Field(default=None, min_length=1, max_length=160)
+    description: str | None = Field(default=None, max_length=1000)
+    category_id: uuid.UUID | None = None
+    manufacturer: str | None = Field(default=None, max_length=120)
+    model: str | None = Field(default=None, max_length=120)
+    serial_number: str | None = Field(default=None, max_length=120)
+    site_id: uuid.UUID | None = None
+    department_id: uuid.UUID | None = None
+    custodian_user_id: uuid.UUID | None = None
+    acquisition_date: datetime | None = None
+    installation_date: datetime | None = None
+    purchase_cost: float | None = Field(default=None, ge=0)
+    currency: str | None = Field(default=None, min_length=3, max_length=10)
+    warranty_expiry: datetime | None = None
+    criticality: AssetCriticality | None = None
+    status: AssetStatus | None = None
+    photo_url: str | None = Field(default=None, max_length=500)
+
+
+class AssetPublic(SQLModel):
+    id: uuid.UUID
+    organization_id: uuid.UUID
+    asset_code: str
+    name: str
+    description: str | None = None
+    category_id: uuid.UUID | None = None
+    manufacturer: str | None = None
+    model: str | None = None
+    serial_number: str | None = None
+    site_id: uuid.UUID | None = None
+    department_id: uuid.UUID | None = None
+    custodian_user_id: uuid.UUID | None = None
+    acquisition_date: datetime | None = None
+    installation_date: datetime | None = None
+    purchase_cost: float | None = None
+    currency: str
+    warranty_expiry: datetime | None = None
+    criticality: AssetCriticality
+    status: AssetStatus
+    photo_url: str | None = None
+    created_by_user_id: uuid.UUID
+    created_at: datetime
+    updated_at: datetime
+
+
+class AssetSummaryPublic(SQLModel):
+    total: int
+    active: int
+    in_maintenance: int
+    retired: int
+    draft: int
+
+
+class AssetsPublic(SQLModel):
+    data: list[AssetPublic]
+    count: int
+    summary: AssetSummaryPublic
+
+
+class AssetEvent(SQLModel, table=True):
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+    organization_id: uuid.UUID = Field(
+        foreign_key="organization.id",
+        nullable=False,
+        index=True,
+        ondelete="CASCADE",
+    )
+    asset_id: uuid.UUID = Field(
+        foreign_key="asset.id",
+        nullable=False,
+        index=True,
+        ondelete="CASCADE",
+    )
+    actor_user_id: uuid.UUID = Field(
+        foreign_key="user.id", nullable=False, ondelete="RESTRICT"
+    )
+    event_type: str = Field(max_length=32, nullable=False)
+    summary: str = Field(max_length=500, nullable=False)
+    created_at: datetime = Field(
+        default_factory=get_datetime_utc,
+        sa_column=Column(DateTime(timezone=True), nullable=False),
+    )
+
+
+class AssetEventPublic(SQLModel):
+    id: uuid.UUID
+    organization_id: uuid.UUID
+    asset_id: uuid.UUID
+    actor_user_id: uuid.UUID
+    event_type: AssetEventType
+    summary: str
+    created_at: datetime
+
+
+class AssetEventsPublic(SQLModel):
+    data: list[AssetEventPublic]
+    count: int

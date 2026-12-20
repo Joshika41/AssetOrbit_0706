@@ -5,6 +5,409 @@ export type ClientOptions = {
 };
 
 /**
+ * AssetCategoriesPublic
+ */
+export type AssetCategoriesPublic = {
+    /**
+     * Data
+     */
+    data: Array<AssetCategoryPublic>;
+    /**
+     * Count
+     */
+    count: number;
+};
+
+/**
+ * AssetCategoryCreate
+ */
+export type AssetCategoryCreate = {
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Code
+     */
+    code: string;
+    /**
+     * Description
+     */
+    description?: string | null;
+};
+
+/**
+ * AssetCategoryPublic
+ */
+export type AssetCategoryPublic = {
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Code
+     */
+    code: string;
+    /**
+     * Description
+     */
+    description?: string | null;
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Organization Id
+     */
+    organization_id: string;
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * Updated At
+     */
+    updated_at: string;
+};
+
+/**
+ * AssetCreate
+ */
+export type AssetCreate = {
+    /**
+     * Asset Code
+     */
+    asset_code: string;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Description
+     */
+    description?: string | null;
+    /**
+     * Category Id
+     */
+    category_id?: string | null;
+    /**
+     * Manufacturer
+     */
+    manufacturer?: string | null;
+    /**
+     * Model
+     */
+    model?: string | null;
+    /**
+     * Serial Number
+     */
+    serial_number?: string | null;
+    /**
+     * Site Id
+     */
+    site_id?: string | null;
+    /**
+     * Department Id
+     */
+    department_id?: string | null;
+    /**
+     * Custodian User Id
+     */
+    custodian_user_id?: string | null;
+    /**
+     * Acquisition Date
+     */
+    acquisition_date?: string | null;
+    /**
+     * Installation Date
+     */
+    installation_date?: string | null;
+    /**
+     * Purchase Cost
+     */
+    purchase_cost?: number | null;
+    /**
+     * Currency
+     */
+    currency?: string;
+    /**
+     * Warranty Expiry
+     */
+    warranty_expiry?: string | null;
+    criticality?: AssetCriticality;
+    status?: AssetStatus;
+    /**
+     * Photo Url
+     */
+    photo_url?: string | null;
+};
+
+/**
+ * AssetCriticality
+ */
+export type AssetCriticality = 'low' | 'medium' | 'high' | 'critical';
+
+/**
+ * AssetEventPublic
+ */
+export type AssetEventPublic = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Organization Id
+     */
+    organization_id: string;
+    /**
+     * Asset Id
+     */
+    asset_id: string;
+    /**
+     * Actor User Id
+     */
+    actor_user_id: string;
+    event_type: AssetEventType;
+    /**
+     * Summary
+     */
+    summary: string;
+    /**
+     * Created At
+     */
+    created_at: string;
+};
+
+/**
+ * AssetEventType
+ */
+export type AssetEventType = 'registered' | 'updated' | 'archived';
+
+/**
+ * AssetEventsPublic
+ */
+export type AssetEventsPublic = {
+    /**
+     * Data
+     */
+    data: Array<AssetEventPublic>;
+    /**
+     * Count
+     */
+    count: number;
+};
+
+/**
+ * AssetPublic
+ */
+export type AssetPublic = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Organization Id
+     */
+    organization_id: string;
+    /**
+     * Asset Code
+     */
+    asset_code: string;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Description
+     */
+    description?: string | null;
+    /**
+     * Category Id
+     */
+    category_id?: string | null;
+    /**
+     * Manufacturer
+     */
+    manufacturer?: string | null;
+    /**
+     * Model
+     */
+    model?: string | null;
+    /**
+     * Serial Number
+     */
+    serial_number?: string | null;
+    /**
+     * Site Id
+     */
+    site_id?: string | null;
+    /**
+     * Department Id
+     */
+    department_id?: string | null;
+    /**
+     * Custodian User Id
+     */
+    custodian_user_id?: string | null;
+    /**
+     * Acquisition Date
+     */
+    acquisition_date?: string | null;
+    /**
+     * Installation Date
+     */
+    installation_date?: string | null;
+    /**
+     * Purchase Cost
+     */
+    purchase_cost?: number | null;
+    /**
+     * Currency
+     */
+    currency: string;
+    /**
+     * Warranty Expiry
+     */
+    warranty_expiry?: string | null;
+    criticality: AssetCriticality;
+    status: AssetStatus;
+    /**
+     * Photo Url
+     */
+    photo_url?: string | null;
+    /**
+     * Created By User Id
+     */
+    created_by_user_id: string;
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * Updated At
+     */
+    updated_at: string;
+};
+
+/**
+ * AssetStatus
+ */
+export type AssetStatus = 'draft' | 'active' | 'in_maintenance' | 'retired';
+
+/**
+ * AssetSummaryPublic
+ */
+export type AssetSummaryPublic = {
+    /**
+     * Total
+     */
+    total: number;
+    /**
+     * Active
+     */
+    active: number;
+    /**
+     * In Maintenance
+     */
+    in_maintenance: number;
+    /**
+     * Retired
+     */
+    retired: number;
+    /**
+     * Draft
+     */
+    draft: number;
+};
+
+/**
+ * AssetUpdate
+ */
+export type AssetUpdate = {
+    /**
+     * Asset Code
+     */
+    asset_code?: string | null;
+    /**
+     * Name
+     */
+    name?: string | null;
+    /**
+     * Description
+     */
+    description?: string | null;
+    /**
+     * Category Id
+     */
+    category_id?: string | null;
+    /**
+     * Manufacturer
+     */
+    manufacturer?: string | null;
+    /**
+     * Model
+     */
+    model?: string | null;
+    /**
+     * Serial Number
+     */
+    serial_number?: string | null;
+    /**
+     * Site Id
+     */
+    site_id?: string | null;
+    /**
+     * Department Id
+     */
+    department_id?: string | null;
+    /**
+     * Custodian User Id
+     */
+    custodian_user_id?: string | null;
+    /**
+     * Acquisition Date
+     */
+    acquisition_date?: string | null;
+    /**
+     * Installation Date
+     */
+    installation_date?: string | null;
+    /**
+     * Purchase Cost
+     */
+    purchase_cost?: number | null;
+    /**
+     * Currency
+     */
+    currency?: string | null;
+    /**
+     * Warranty Expiry
+     */
+    warranty_expiry?: string | null;
+    criticality?: AssetCriticality | null;
+    status?: AssetStatus | null;
+    /**
+     * Photo Url
+     */
+    photo_url?: string | null;
+};
+
+/**
+ * AssetsPublic
+ */
+export type AssetsPublic = {
+    /**
+     * Data
+     */
+    data: Array<AssetPublic>;
+    /**
+     * Count
+     */
+    count: number;
+    summary: AssetSummaryPublic;
+};
+
+/**
  * Body_login-login_access_token
  */
 export type Body_login_login_access_token = {
@@ -1844,6 +2247,319 @@ export type organizationsUpdateMemberResponses = {
 };
 
 export type organizationsUpdateMemberResponse = organizationsUpdateMemberResponses[keyof organizationsUpdateMemberResponses];
+
+export type assetsListAssetCategoriesData = {
+    body?: never;
+    path: {
+        /**
+         * Org Id
+         *
+         * Organization UUID
+         */
+        org_id: string;
+    };
+    query?: never;
+    url: '/api/v1/organizations/{org_id}/asset-categories';
+};
+
+export type assetsListAssetCategoriesErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type assetsListAssetCategoriesError = assetsListAssetCategoriesErrors[keyof assetsListAssetCategoriesErrors];
+
+export type assetsListAssetCategoriesResponses = {
+    /**
+     * Successful Response
+     */
+    200: AssetCategoriesPublic;
+};
+
+export type assetsListAssetCategoriesResponse = assetsListAssetCategoriesResponses[keyof assetsListAssetCategoriesResponses];
+
+export type assetsCreateAssetCategoryData = {
+    body: AssetCategoryCreate;
+    path: {
+        /**
+         * Org Id
+         *
+         * Organization UUID
+         */
+        org_id: string;
+    };
+    query?: never;
+    url: '/api/v1/organizations/{org_id}/asset-categories';
+};
+
+export type assetsCreateAssetCategoryErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type assetsCreateAssetCategoryError = assetsCreateAssetCategoryErrors[keyof assetsCreateAssetCategoryErrors];
+
+export type assetsCreateAssetCategoryResponses = {
+    /**
+     * Successful Response
+     */
+    201: AssetCategoryPublic;
+};
+
+export type assetsCreateAssetCategoryResponse = assetsCreateAssetCategoryResponses[keyof assetsCreateAssetCategoryResponses];
+
+export type assetsListAssetsData = {
+    body?: never;
+    path: {
+        /**
+         * Org Id
+         *
+         * Organization UUID
+         */
+        org_id: string;
+    };
+    query?: {
+        /**
+         * Q
+         */
+        q?: string | null;
+        /**
+         * Category Id
+         */
+        category_id?: string | null;
+        /**
+         * Site Id
+         */
+        site_id?: string | null;
+        /**
+         * Department Id
+         */
+        department_id?: string | null;
+        /**
+         * Criticality
+         */
+        criticality?: AssetCriticality | null;
+        /**
+         * Status
+         */
+        status?: AssetStatus | null;
+        /**
+         * Sort By
+         */
+        sort_by?: string;
+        /**
+         * Sort Dir
+         */
+        sort_dir?: string;
+        /**
+         * Skip
+         */
+        skip?: number;
+        /**
+         * Limit
+         */
+        limit?: number;
+    };
+    url: '/api/v1/organizations/{org_id}/assets';
+};
+
+export type assetsListAssetsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type assetsListAssetsError = assetsListAssetsErrors[keyof assetsListAssetsErrors];
+
+export type assetsListAssetsResponses = {
+    /**
+     * Successful Response
+     */
+    200: AssetsPublic;
+};
+
+export type assetsListAssetsResponse = assetsListAssetsResponses[keyof assetsListAssetsResponses];
+
+export type assetsCreateAssetData = {
+    body: AssetCreate;
+    path: {
+        /**
+         * Org Id
+         *
+         * Organization UUID
+         */
+        org_id: string;
+    };
+    query?: never;
+    url: '/api/v1/organizations/{org_id}/assets';
+};
+
+export type assetsCreateAssetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type assetsCreateAssetError = assetsCreateAssetErrors[keyof assetsCreateAssetErrors];
+
+export type assetsCreateAssetResponses = {
+    /**
+     * Successful Response
+     */
+    201: AssetPublic;
+};
+
+export type assetsCreateAssetResponse = assetsCreateAssetResponses[keyof assetsCreateAssetResponses];
+
+export type assetsGetAssetData = {
+    body?: never;
+    path: {
+        /**
+         * Asset Id
+         */
+        asset_id: string;
+        /**
+         * Org Id
+         *
+         * Organization UUID
+         */
+        org_id: string;
+    };
+    query?: never;
+    url: '/api/v1/organizations/{org_id}/assets/{asset_id}';
+};
+
+export type assetsGetAssetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type assetsGetAssetError = assetsGetAssetErrors[keyof assetsGetAssetErrors];
+
+export type assetsGetAssetResponses = {
+    /**
+     * Successful Response
+     */
+    200: AssetPublic;
+};
+
+export type assetsGetAssetResponse = assetsGetAssetResponses[keyof assetsGetAssetResponses];
+
+export type assetsUpdateAssetData = {
+    body: AssetUpdate;
+    path: {
+        /**
+         * Asset Id
+         */
+        asset_id: string;
+        /**
+         * Org Id
+         *
+         * Organization UUID
+         */
+        org_id: string;
+    };
+    query?: never;
+    url: '/api/v1/organizations/{org_id}/assets/{asset_id}';
+};
+
+export type assetsUpdateAssetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type assetsUpdateAssetError = assetsUpdateAssetErrors[keyof assetsUpdateAssetErrors];
+
+export type assetsUpdateAssetResponses = {
+    /**
+     * Successful Response
+     */
+    200: AssetPublic;
+};
+
+export type assetsUpdateAssetResponse = assetsUpdateAssetResponses[keyof assetsUpdateAssetResponses];
+
+export type assetsArchiveAssetData = {
+    body?: never;
+    path: {
+        /**
+         * Asset Id
+         */
+        asset_id: string;
+        /**
+         * Org Id
+         *
+         * Organization UUID
+         */
+        org_id: string;
+    };
+    query?: never;
+    url: '/api/v1/organizations/{org_id}/assets/{asset_id}/archive';
+};
+
+export type assetsArchiveAssetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type assetsArchiveAssetError = assetsArchiveAssetErrors[keyof assetsArchiveAssetErrors];
+
+export type assetsArchiveAssetResponses = {
+    /**
+     * Successful Response
+     */
+    200: AssetPublic;
+};
+
+export type assetsArchiveAssetResponse = assetsArchiveAssetResponses[keyof assetsArchiveAssetResponses];
+
+export type assetsListAssetEventsData = {
+    body?: never;
+    path: {
+        /**
+         * Asset Id
+         */
+        asset_id: string;
+        /**
+         * Org Id
+         *
+         * Organization UUID
+         */
+        org_id: string;
+    };
+    query?: never;
+    url: '/api/v1/organizations/{org_id}/assets/{asset_id}/events';
+};
+
+export type assetsListAssetEventsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type assetsListAssetEventsError = assetsListAssetEventsErrors[keyof assetsListAssetEventsErrors];
+
+export type assetsListAssetEventsResponses = {
+    /**
+     * Successful Response
+     */
+    200: AssetEventsPublic;
+};
+
+export type assetsListAssetEventsResponse = assetsListAssetEventsResponses[keyof assetsListAssetEventsResponses];
 
 export type privateCreateUserData = {
     body: PrivateUserCreate;

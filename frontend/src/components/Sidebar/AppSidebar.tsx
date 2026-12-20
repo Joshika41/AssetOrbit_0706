@@ -1,4 +1,4 @@
-import { Briefcase, Building2, Home, Users } from "lucide-react"
+import { Building2, Cpu, Home, Users } from "lucide-react"
 
 import { SidebarAppearance } from "@/components/Common/Appearance"
 import { Logo } from "@/components/Common/Logo"
@@ -8,6 +8,7 @@ import {
   SidebarContent,
   SidebarFooter,
   SidebarHeader,
+  SidebarRail,
   SidebarSeparator,
 } from "@/components/ui/sidebar"
 import useAuth from "@/hooks/useAuth"
@@ -16,8 +17,8 @@ import { User } from "./User"
 
 const baseItems: Item[] = [
   { icon: Home, title: "Overview", path: "/" },
+  { icon: Cpu, title: "Assets", path: "/assets" },
   { icon: Building2, title: "Organization", path: "/organizations" },
-  { icon: Briefcase, title: "Items", path: "/items" },
 ]
 
 export function AppSidebar() {
@@ -43,6 +44,7 @@ export function AppSidebar() {
         <SidebarAppearance />
         <User user={currentUser} />
       </SidebarFooter>
+      <SidebarRail />
     </Sidebar>
   )
 }

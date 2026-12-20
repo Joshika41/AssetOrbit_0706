@@ -2,7 +2,7 @@
 
 import { type Client, type Options as Options2, type TDataShape, urlSearchParamsBodySerializer } from './client';
 import { client } from './client.gen';
-import type { itemsCreateItemData, itemsCreateItemErrors, itemsCreateItemResponses, itemsDeleteItemData, itemsDeleteItemErrors, itemsDeleteItemResponses, itemsReadItemData, itemsReadItemErrors, itemsReadItemResponses, itemsReadItemsData, itemsReadItemsErrors, itemsReadItemsResponses, itemsUpdateItemData, itemsUpdateItemErrors, itemsUpdateItemResponses, loginLoginAccessTokenData, loginLoginAccessTokenErrors, loginLoginAccessTokenResponses, loginRecoverPasswordData, loginRecoverPasswordErrors, loginRecoverPasswordHtmlContentData, loginRecoverPasswordHtmlContentErrors, loginRecoverPasswordHtmlContentResponses, loginRecoverPasswordResponses, loginResetPasswordData, loginResetPasswordErrors, loginResetPasswordResponses, loginTestTokenData, loginTestTokenResponses, organizationsAddMemberData, organizationsAddMemberErrors, organizationsAddMemberResponses, organizationsCreateDepartmentData, organizationsCreateDepartmentErrors, organizationsCreateDepartmentResponses, organizationsCreateOrganizationData, organizationsCreateOrganizationErrors, organizationsCreateOrganizationResponses, organizationsCreateSiteData, organizationsCreateSiteErrors, organizationsCreateSiteResponses, organizationsDeleteDepartmentData, organizationsDeleteDepartmentErrors, organizationsDeleteDepartmentResponses, organizationsDeleteSiteData, organizationsDeleteSiteErrors, organizationsDeleteSiteResponses, organizationsGetOrganizationData, organizationsGetOrganizationErrors, organizationsGetOrganizationResponses, organizationsListDepartmentsData, organizationsListDepartmentsErrors, organizationsListDepartmentsResponses, organizationsListMembersData, organizationsListMembersErrors, organizationsListMembersResponses, organizationsListMyOrganizationsData, organizationsListMyOrganizationsResponses, organizationsListSitesData, organizationsListSitesErrors, organizationsListSitesResponses, organizationsRemoveMemberData, organizationsRemoveMemberErrors, organizationsRemoveMemberResponses, organizationsUpdateDepartmentData, organizationsUpdateDepartmentErrors, organizationsUpdateDepartmentResponses, organizationsUpdateMemberData, organizationsUpdateMemberErrors, organizationsUpdateMemberResponses, organizationsUpdateOrganizationData, organizationsUpdateOrganizationErrors, organizationsUpdateOrganizationResponses, organizationsUpdateSiteData, organizationsUpdateSiteErrors, organizationsUpdateSiteResponses, privateCreateUserData, privateCreateUserErrors, privateCreateUserResponses, usersCreateUserData, usersCreateUserErrors, usersCreateUserResponses, usersDeleteUserData, usersDeleteUserErrors, usersDeleteUserMeData, usersDeleteUserMeResponses, usersDeleteUserResponses, usersReadUserByIdData, usersReadUserByIdErrors, usersReadUserByIdResponses, usersReadUserMeData, usersReadUserMeResponses, usersReadUsersData, usersReadUsersErrors, usersReadUsersResponses, usersRegisterUserData, usersRegisterUserErrors, usersRegisterUserResponses, usersUpdatePasswordMeData, usersUpdatePasswordMeErrors, usersUpdatePasswordMeResponses, usersUpdateUserData, usersUpdateUserErrors, usersUpdateUserMeData, usersUpdateUserMeErrors, usersUpdateUserMeResponses, usersUpdateUserResponses, utilsHealthCheckData, utilsHealthCheckResponses, utilsTestEmailData, utilsTestEmailErrors, utilsTestEmailResponses } from './types.gen';
+import type { assetsArchiveAssetData, assetsArchiveAssetErrors, assetsArchiveAssetResponses, assetsCreateAssetCategoryData, assetsCreateAssetCategoryErrors, assetsCreateAssetCategoryResponses, assetsCreateAssetData, assetsCreateAssetErrors, assetsCreateAssetResponses, assetsGetAssetData, assetsGetAssetErrors, assetsGetAssetResponses, assetsListAssetCategoriesData, assetsListAssetCategoriesErrors, assetsListAssetCategoriesResponses, assetsListAssetEventsData, assetsListAssetEventsErrors, assetsListAssetEventsResponses, assetsListAssetsData, assetsListAssetsErrors, assetsListAssetsResponses, assetsUpdateAssetData, assetsUpdateAssetErrors, assetsUpdateAssetResponses, itemsCreateItemData, itemsCreateItemErrors, itemsCreateItemResponses, itemsDeleteItemData, itemsDeleteItemErrors, itemsDeleteItemResponses, itemsReadItemData, itemsReadItemErrors, itemsReadItemResponses, itemsReadItemsData, itemsReadItemsErrors, itemsReadItemsResponses, itemsUpdateItemData, itemsUpdateItemErrors, itemsUpdateItemResponses, loginLoginAccessTokenData, loginLoginAccessTokenErrors, loginLoginAccessTokenResponses, loginRecoverPasswordData, loginRecoverPasswordErrors, loginRecoverPasswordHtmlContentData, loginRecoverPasswordHtmlContentErrors, loginRecoverPasswordHtmlContentResponses, loginRecoverPasswordResponses, loginResetPasswordData, loginResetPasswordErrors, loginResetPasswordResponses, loginTestTokenData, loginTestTokenResponses, organizationsAddMemberData, organizationsAddMemberErrors, organizationsAddMemberResponses, organizationsCreateDepartmentData, organizationsCreateDepartmentErrors, organizationsCreateDepartmentResponses, organizationsCreateOrganizationData, organizationsCreateOrganizationErrors, organizationsCreateOrganizationResponses, organizationsCreateSiteData, organizationsCreateSiteErrors, organizationsCreateSiteResponses, organizationsDeleteDepartmentData, organizationsDeleteDepartmentErrors, organizationsDeleteDepartmentResponses, organizationsDeleteSiteData, organizationsDeleteSiteErrors, organizationsDeleteSiteResponses, organizationsGetOrganizationData, organizationsGetOrganizationErrors, organizationsGetOrganizationResponses, organizationsListDepartmentsData, organizationsListDepartmentsErrors, organizationsListDepartmentsResponses, organizationsListMembersData, organizationsListMembersErrors, organizationsListMembersResponses, organizationsListMyOrganizationsData, organizationsListMyOrganizationsResponses, organizationsListSitesData, organizationsListSitesErrors, organizationsListSitesResponses, organizationsRemoveMemberData, organizationsRemoveMemberErrors, organizationsRemoveMemberResponses, organizationsUpdateDepartmentData, organizationsUpdateDepartmentErrors, organizationsUpdateDepartmentResponses, organizationsUpdateMemberData, organizationsUpdateMemberErrors, organizationsUpdateMemberResponses, organizationsUpdateOrganizationData, organizationsUpdateOrganizationErrors, organizationsUpdateOrganizationResponses, organizationsUpdateSiteData, organizationsUpdateSiteErrors, organizationsUpdateSiteResponses, privateCreateUserData, privateCreateUserErrors, privateCreateUserResponses, usersCreateUserData, usersCreateUserErrors, usersCreateUserResponses, usersDeleteUserData, usersDeleteUserErrors, usersDeleteUserMeData, usersDeleteUserMeResponses, usersDeleteUserResponses, usersReadUserByIdData, usersReadUserByIdErrors, usersReadUserByIdResponses, usersReadUserMeData, usersReadUserMeResponses, usersReadUsersData, usersReadUsersErrors, usersReadUsersResponses, usersRegisterUserData, usersRegisterUserErrors, usersRegisterUserResponses, usersUpdatePasswordMeData, usersUpdatePasswordMeErrors, usersUpdatePasswordMeResponses, usersUpdateUserData, usersUpdateUserErrors, usersUpdateUserMeData, usersUpdateUserMeErrors, usersUpdateUserMeResponses, usersUpdateUserResponses, utilsHealthCheckData, utilsHealthCheckResponses, utilsTestEmailData, utilsTestEmailErrors, utilsTestEmailResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -618,6 +618,132 @@ export class OrganizationsService {
                 'Content-Type': 'application/json',
                 ...options.headers
             }
+        });
+    }
+}
+
+export class AssetsService {
+    /**
+     * List Asset Categories
+     *
+     * List asset categories scoped to the verified organization.
+     */
+    public static listAssetCategories<ThrowOnError extends boolean = true>(options: Options<assetsListAssetCategoriesData, ThrowOnError>) {
+        return (options.client ?? client).get<assetsListAssetCategoriesResponses, assetsListAssetCategoriesErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/organizations/{org_id}/asset-categories',
+            ...options
+        });
+    }
+    
+    /**
+     * Create Asset Category
+     *
+     * Create an asset category within the verified organization.
+     */
+    public static createAssetCategory<ThrowOnError extends boolean = true>(options: Options<assetsCreateAssetCategoryData, ThrowOnError>) {
+        return (options.client ?? client).post<assetsCreateAssetCategoryResponses, assetsCreateAssetCategoryErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/organizations/{org_id}/asset-categories',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
+    
+    /**
+     * List Assets
+     *
+     * List, search, filter, sort, and paginate organization-scoped assets.
+     */
+    public static listAssets<ThrowOnError extends boolean = true>(options: Options<assetsListAssetsData, ThrowOnError>) {
+        return (options.client ?? client).get<assetsListAssetsResponses, assetsListAssetsErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/organizations/{org_id}/assets',
+            ...options
+        });
+    }
+    
+    /**
+     * Create Asset
+     *
+     * Register a new asset and record its initial registration event.
+     */
+    public static createAsset<ThrowOnError extends boolean = true>(options: Options<assetsCreateAssetData, ThrowOnError>) {
+        return (options.client ?? client).post<assetsCreateAssetResponses, assetsCreateAssetErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/organizations/{org_id}/assets',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
+    
+    /**
+     * Get Asset
+     *
+     * Retrieve a single asset passport strictly within the verified organization.
+     */
+    public static getAsset<ThrowOnError extends boolean = true>(options: Options<assetsGetAssetData, ThrowOnError>) {
+        return (options.client ?? client).get<assetsGetAssetResponses, assetsGetAssetErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/organizations/{org_id}/assets/{asset_id}',
+            ...options
+        });
+    }
+    
+    /**
+     * Update Asset
+     *
+     * Update an asset within the verified organization and record an update event.
+     */
+    public static updateAsset<ThrowOnError extends boolean = true>(options: Options<assetsUpdateAssetData, ThrowOnError>) {
+        return (options.client ?? client).patch<assetsUpdateAssetResponses, assetsUpdateAssetErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/organizations/{org_id}/assets/{asset_id}',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
+    
+    /**
+     * Archive Asset
+     *
+     * Archive (retire) an asset without deleting its lifecycle history.
+     */
+    public static archiveAsset<ThrowOnError extends boolean = true>(options: Options<assetsArchiveAssetData, ThrowOnError>) {
+        return (options.client ?? client).post<assetsArchiveAssetResponses, assetsArchiveAssetErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/organizations/{org_id}/assets/{asset_id}/archive',
+            ...options
+        });
+    }
+    
+    /**
+     * List Asset Events
+     *
+     * List traceable lifecycle events for a permitted asset.
+     */
+    public static listAssetEvents<ThrowOnError extends boolean = true>(options: Options<assetsListAssetEventsData, ThrowOnError>) {
+        return (options.client ?? client).get<assetsListAssetEventsResponses, assetsListAssetEventsErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/organizations/{org_id}/assets/{asset_id}/events',
+            ...options
         });
     }
 }

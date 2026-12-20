@@ -48,6 +48,15 @@ const useAuth = () => {
   const loginMutation = useMutation({
     mutationFn: login,
     onSuccess: () => {
+      const params = new URLSearchParams(window.location.search)
+      const redirectTo = params.get("redirect")
+      if (
+        redirectTo?.startsWith("/") &&
+        !redirectTo.startsWith("//")
+      ) {
+        window.location.href = redirectTo
+        return
+      }
       navigate({ to: "/" })
     },
     onError: handleError.bind(showErrorToast),

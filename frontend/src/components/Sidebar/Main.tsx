@@ -53,7 +53,7 @@ export function Main({ items }: MainProps) {
                   isActive={isActive}
                   asChild
                   className={cn(
-                    "h-10 rounded-lg px-3 text-[0.875rem] font-medium transition-colors",
+                    "h-10 rounded-lg px-3 text-[0.875rem] font-medium transition-colors group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-2",
                     isActive
                       ? "bg-primary/14 text-primary hover:bg-primary/18 hover:text-primary dark:bg-primary/18 dark:text-[#C7D2FE]"
                       : "text-muted-foreground hover:bg-sidebar-accent hover:text-foreground",

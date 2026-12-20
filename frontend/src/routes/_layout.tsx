@@ -21,10 +21,11 @@ import { isLoggedIn } from "@/hooks/useAuth"
 
 export const Route = createFileRoute("/_layout")({
   component: Layout,
-  beforeLoad: async () => {
+  beforeLoad: async ({ location }) => {
     if (!isLoggedIn()) {
       throw redirect({
         to: "/login",
+        search: { redirect: location.href },
       })
     }
   },
@@ -32,9 +33,10 @@ export const Route = createFileRoute("/_layout")({
 
 const ROUTE_TITLES: Record<string, string> = {
   "/": "Overview",
+  "/assets": "Assets",
   "/items": "Items",
   "/organizations": "Organization",
-  "/admin": "Admin",
+  "/admin": "Platform Admin",
   "/settings": "Settings",
 }
 
@@ -42,7 +44,11 @@ function Layout() {
   const pathname = useRouterState({
     select: (state) => state.location.pathname,
   })
-  const currentTitle = ROUTE_TITLES[pathname] ?? "Workspace"
+  const isAssetPassport =
+    pathname.startsWith("/assets/") && pathname !== "/assets/"
+  const currentTitle = isAssetPassport
+    ? "Digital Asset Passport"
+    : (ROUTE_TITLES[pathname] ?? "Workspace")
   const isHome = pathname === "/"
 
   return (
