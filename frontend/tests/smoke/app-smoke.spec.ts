@@ -43,14 +43,15 @@ test.describe("AssetOrbit Non-Destructive Smoke Suite", () => {
     await expect(page.getByRole("heading", { name: "Overview" })).toBeVisible()
 
     // 5. Asset Registry & Digital Asset Passport
-    await page.goto("/assets")
+    await page.getByRole("link", { name: "Assets", exact: true }).click()
     await expect(
       page.getByRole("heading", { name: "Asset Registry" }),
     ).toBeVisible()
+    await page.waitForTimeout(1000)
     await page.screenshot({ path: `${SHOT_DIR}/smoke-assets-dark.png` })
 
-    // Click first asset row -> Digital Asset Passport
-    await page.locator("tbody tr").first().click()
+    // Click first asset -> Digital Asset Passport
+    await page.getByText(/AST-/).first().click()
     await expect(page).toHaveURL(/\/assets\/[0-9a-f-]+/)
     await expect(
       page.getByRole("heading", { name: "Digital Asset Passport" }),

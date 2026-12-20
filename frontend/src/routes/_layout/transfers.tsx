@@ -19,6 +19,7 @@ import {
   type SemanticStatus,
   StatusBadge,
 } from "@/components/Common/StatusBadge"
+import { Distribution, Panel } from "@/components/Orbital/Intelligence"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -178,6 +179,37 @@ function TransfersPage() {
         description={`Controlled site and custodian transfers for ${activeOrg.name}.`}
       />
 
+      {transfersQuery.data && (
+        <Panel
+          title="Transfer pipeline"
+          description="Status of returned transfer records."
+        >
+          <Distribution
+            segments={[
+              {
+                label: "Pending approval",
+                value: transfers.filter((t) => t.status === "pending").length,
+                tone: "attention",
+              },
+              {
+                label: "Approved",
+                value: transfers.filter((t) => t.status === "approved").length,
+                tone: "indigo",
+              },
+              {
+                label: "Completed",
+                value: transfers.filter((t) => t.status === "completed").length,
+                tone: "ready",
+              },
+              {
+                label: "Rejected",
+                value: transfers.filter((t) => t.status === "rejected").length,
+                tone: "critical",
+              },
+            ]}
+          />
+        </Panel>
+      )}
       {canApprove ? (
         <form
           onSubmit={(e) => {

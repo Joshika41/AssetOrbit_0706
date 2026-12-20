@@ -1,10 +1,11 @@
-import { MapPin, Package, User } from "lucide-react"
+import { MapPin, User } from "lucide-react"
 
 import {
   type SemanticStatus,
   StatusBadge,
 } from "@/components/Common/StatusBadge"
 import { cn } from "@/lib/utils"
+import { AssetVisual } from "./Intelligence"
 
 export interface AssetIdentityHeaderProps {
   name: string
@@ -12,6 +13,8 @@ export interface AssetIdentityHeaderProps {
   site?: string
   custodian?: string
   imageUrl?: string
+  assetId?: string
+  orgId?: string
   status: SemanticStatus
   statusLabel: string
   statusDetail?: string
@@ -30,6 +33,8 @@ export function AssetIdentityHeader({
   site,
   custodian,
   imageUrl,
+  assetId,
+  orgId,
   status,
   statusLabel,
   statusDetail,
@@ -41,30 +46,30 @@ export function AssetIdentityHeader({
     <section
       aria-label="Digital Asset Passport summary"
       className={cn(
-        "orbital-reveal grid gap-5 rounded-xl border border-border bg-card p-5 orbital-shadow-subtle lg:grid-cols-[260px_1fr_auto] lg:items-center",
+        "ao-passport orbital-reveal grid gap-5 rounded-xl border border-border bg-card p-5 lg:grid-cols-[minmax(160px,240px)_1fr_auto] lg:items-center",
         className,
       )}
     >
-      {/* Visual thumbnail */}
-      <div className="aspect-[16/10] w-full overflow-hidden rounded-lg border border-border bg-muted lg:aspect-auto lg:h-[152px]">
-        {imageUrl ? (
-          <img
-            src={imageUrl}
-            alt={name}
-            className="h-full w-full object-cover"
-          />
-        ) : (
-          <div className="flex h-full w-full items-center justify-center text-muted-foreground">
-            <Package className="size-8" aria-hidden="true" />
-          </div>
+      <div>
+        <AssetVisual
+          name={name}
+          photo={imageUrl}
+          assetId={assetId}
+          orgId={orgId}
+          illustrative
+          className="aspect-[16/10] w-full"
+        />
+        {!imageUrl && (
+          <p className="mt-1 text-xs text-muted-foreground">
+            No asset photo recorded
+          </p>
         )}
       </div>
-
       {/* Identity metadata */}
       <div className="min-w-0 space-y-3">
         <div className="space-y-1.5">
           <h2
-            className="truncate text-2xl font-bold tracking-[-0.02em] text-foreground"
+            className="text-3xl font-bold tracking-[-0.02em] text-foreground"
             style={{ fontFamily: "var(--font-display)" }}
           >
             {name}

@@ -34,27 +34,27 @@ export function OrgSwitcher() {
               <SidebarMenuButton
                 size="lg"
                 tooltip={activeOrg?.name ?? "Select Organization"}
-                className="rounded-lg border border-sidebar-border bg-card/60 px-2.5 hover:bg-sidebar-accent group-data-[collapsible=icon]:border-transparent group-data-[collapsible=icon]:bg-transparent"
+                className="rounded-lg border border-sidebar-border bg-sidebar-accent/60 px-2.5 hover:bg-sidebar-accent group-data-[collapsible=icon]:border-transparent group-data-[collapsible=icon]:bg-transparent"
               >
-                <span className="flex size-7 shrink-0 items-center justify-center rounded-md border border-border bg-muted text-primary">
+                <span className="flex size-7 shrink-0 items-center justify-center rounded-md border border-sidebar-border bg-sidebar text-[#a5b4fc]">
                   <Building2 className="size-3.5" aria-hidden="true" />
                 </span>
                 <div className="grid min-w-0 flex-1 text-left leading-tight group-data-[collapsible=icon]:hidden">
-                  <span className="truncate text-[0.8125rem] font-semibold text-foreground">
+                  <span className="truncate text-[0.8125rem] font-semibold text-sidebar-foreground">
                     {isLoading
                       ? "Loading..."
                       : activeOrg
                         ? activeOrg.name
                         : "No organization"}
                   </span>
-                  <span className="truncate text-[11px] text-muted-foreground">
+                  <span className="truncate text-[11px] text-slate-400">
                     {activeOrg
                       ? ROLE_LABELS[activeOrg.role]
                       : "Set up workspace"}
                   </span>
                 </div>
                 <ChevronsUpDown
-                  className="ml-auto size-3.5 shrink-0 text-muted-foreground group-data-[collapsible=icon]:hidden"
+                  className="ml-auto size-3.5 shrink-0 text-slate-400 group-data-[collapsible=icon]:hidden"
                   aria-hidden="true"
                 />
               </SidebarMenuButton>

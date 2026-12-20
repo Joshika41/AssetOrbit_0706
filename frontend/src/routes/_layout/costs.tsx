@@ -14,6 +14,11 @@ import {
   ErrorState,
   LoadingPanelSkeleton,
 } from "@/components/Common/StateFeedback"
+import {
+  ComparisonBars,
+  formatMoney,
+  Panel,
+} from "@/components/Orbital/Intelligence"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -40,7 +45,11 @@ function LifecycleCostsPage() {
   const { showSuccessToast, showErrorToast } = useCustomToast()
   const queryClient = useQueryClient()
 
-  const { data: summary, isLoading, isError } = useQuery({
+  const {
+    data: summary,
+    isLoading,
+    isError,
+  } = useQuery({
     queryKey: ["cost-summary", activeOrgId],
     queryFn: async () => {
       const res = await CostsService.getOrganizationCostSummary({
@@ -87,8 +96,7 @@ function LifecycleCostsPage() {
   const [comparison, setComparison] =
     useState<CostScenarioComparisonPublic | null>(null)
 
-  const effectiveAssetId =
-    selectedAssetId || assetsData?.data?.[0]?.id || ""
+  const effectiveAssetId = selectedAssetId || assetsData?.data?.[0]?.id || ""
 
   const compareMutation = useMutation({
     mutationFn: async () => {
@@ -182,7 +190,7 @@ function LifecycleCostsPage() {
                   <DollarSign className="h-4 w-4 text-primary" />
                 </div>
                 <p className="mt-2 font-mono text-2xl font-semibold">
-                  {ct.currency} {ct.total_recorded_ownership}
+                  {formatMoney(ct.total_recorded_ownership, ct.currency)}
                 </p>
                 <div className="mt-3 grid grid-cols-2 gap-2 text-xs text-muted-foreground">
                   <span>Acquisition: {ct.acquisition_total}</span>
@@ -208,6 +216,26 @@ function LifecycleCostsPage() {
             </div>
           </div>
 
+          {summary.currency_totals.map((ct) => (
+            <Panel
+              key={ct.currency}
+              title={"Recorded expenditure · " + ct.currency}
+              description="Currency-specific ownership cost components"
+            >
+              <ComparisonBars
+                currency={ct.currency}
+                entries={[
+                  {
+                    label: "Acquisition",
+                    amount: Number(ct.acquisition_total),
+                  },
+                  { label: "Preventive", amount: Number(ct.preventive_total) },
+                  { label: "Corrective", amount: Number(ct.corrective_total) },
+                  { label: "Other", amount: Number(ct.other_total) },
+                ]}
+              />
+            </Panel>
+          ))}
           {/* Repair-vs-Replace Calculator */}
           <div className="rounded-xl border border-border/70 bg-card p-6">
             <div className="flex items-center gap-2">
@@ -222,13 +250,13 @@ function LifecycleCostsPage() {
             </p>
 
             <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              <div className="space-y-1.5">
+              <div className="min-w-0 space-y-1.5">
                 <Label>Asset</Label>
                 <Select
                   value={effectiveAssetId}
                   onValueChange={setSelectedAssetId}
                 >
-                  <SelectTrigger>
+                  <SelectTrigger className="w-full min-w-0">
                     <SelectValue placeholder="Select asset" />
                   </SelectTrigger>
                   <SelectContent>
@@ -344,14 +372,30 @@ function LifecycleCostsPage() {
                     {comparison.policy_version}
                   </span>
                 </div>
-                <p className="mt-1 text-sm">{comparison.explanation}</p>
+                <p className="mt-1 mb-4 text-sm">{comparison.explanation}</p>
+                <ComparisonBars
+                  currency={comparison.currency}
+                  entries={[
+                    {
+                      label: "Retain & repair",
+                      amount: Number(comparison.retain_total_projected),
+                    },
+                    {
+                      label: "Replace",
+                      amount: Number(comparison.replace_total_projected),
+                    },
+                  ]}
+                />
                 <div className="mt-3 grid gap-3 sm:grid-cols-3 text-sm">
                   <div>
                     <span className="text-xs text-muted-foreground">
                       Retain & Repair
                     </span>
                     <p className="font-mono font-semibold">
-                      {comparison.currency} {comparison.retain_total_projected}
+                      {formatMoney(
+                        comparison.retain_total_projected,
+                        comparison.currency,
+                      )}
                     </p>
                   </div>
                   <div>
@@ -359,7 +403,10 @@ function LifecycleCostsPage() {
                       Replace
                     </span>
                     <p className="font-mono font-semibold">
-                      {comparison.currency} {comparison.replace_total_projected}
+                      {formatMoney(
+                        comparison.replace_total_projected,
+                        comparison.currency,
+                      )}
                     </p>
                   </div>
                   <div>
@@ -367,7 +414,10 @@ function LifecycleCostsPage() {
                       Difference
                     </span>
                     <p className="font-mono font-semibold">
-                      {comparison.currency} {comparison.projected_difference}
+                      {formatMoney(
+                        comparison.projected_difference,
+                        comparison.currency,
+                      )}
                     </p>
                   </div>
                 </div>
@@ -438,7 +488,9 @@ function LifecycleCostsPage() {
 
           {/* Saved Scenarios */}
           <div className="rounded-xl border border-border/70 bg-card p-6">
-            <h2 className="text-lg font-semibold">Saved Comparison Scenarios</h2>
+            <h2 className="text-lg font-semibold">
+              Saved Comparison Scenarios
+            </h2>
             {!scenarios || scenarios.length === 0 ? (
               <p className="mt-2 text-sm text-muted-foreground">
                 No saved scenarios yet.
@@ -453,9 +505,9 @@ function LifecycleCostsPage() {
                     <div>
                       <p className="font-medium">{s.name}</p>
                       <p className="text-xs text-muted-foreground">
-                        {s.analysis_period_years} yr(s) · Retain{" "}
-                        {s.currency} {s.retain_total_projected} vs Replace{" "}
-                        {s.currency} {s.replace_total_projected}
+                        {s.analysis_period_years} yr(s) · Retain {s.currency}{" "}
+                        {s.retain_total_projected} vs Replace {s.currency}{" "}
+                        {s.replace_total_projected}
                       </p>
                     </div>
                     <span className="rounded-md bg-muted px-2.5 py-1 font-mono text-xs uppercase">

@@ -19,6 +19,7 @@ import {
   type SemanticStatus,
   StatusBadge,
 } from "@/components/Common/StatusBadge"
+import { Distribution, Panel } from "@/components/Orbital/Intelligence"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -182,30 +183,31 @@ function CompliancePage() {
         description={`Deterministic compliance evaluation and verified evidence for ${activeOrg.name}.`}
       />
 
-      {summary ? (
-        <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-6">
-          {[
-            { label: "Valid", value: summary.valid },
-            { label: "Expiring Soon", value: summary.expiring_soon },
-            { label: "Expired", value: summary.expired },
-            { label: "Missing", value: summary.missing },
-            { label: "Pending Review", value: summary.pending_verification },
-            { label: "Rejected", value: summary.rejected },
-          ].map((stat) => (
-            <div
-              key={stat.label}
-              className="rounded-xl border border-border bg-card px-4 py-3 orbital-shadow-subtle"
-            >
-              <p className="text-xs font-medium text-muted-foreground">
-                {stat.label}
-              </p>
-              <p className="orbital-mono mt-1 text-2xl font-bold text-foreground">
-                {stat.value}
-              </p>
-            </div>
-          ))}
-        </div>
-      ) : null}
+      {summary && (
+        <Panel
+          title="Compliance evidence"
+          description="Current requirement status across registered assets."
+        >
+          <Distribution
+            segments={[
+              { label: "Valid", value: summary.valid, tone: "ready" },
+              {
+                label: "Expiring soon",
+                value: summary.expiring_soon,
+                tone: "attention",
+              },
+              { label: "Expired", value: summary.expired, tone: "critical" },
+              { label: "Missing", value: summary.missing, tone: "critical" },
+              {
+                label: "Pending review",
+                value: summary.pending_verification,
+                tone: "indigo",
+              },
+              { label: "Rejected", value: summary.rejected, tone: "neutral" },
+            ]}
+          />
+        </Panel>
+      )}
 
       {canManageStructure ? (
         <form

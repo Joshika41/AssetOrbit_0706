@@ -54,17 +54,14 @@ export function AppSidebar() {
     : governanceItems
 
   return (
-    <Sidebar
-      collapsible="icon"
-      className="border-r border-slate-800/80 bg-[#0B1221] text-slate-100 dark:bg-[#090E1A]"
-    >
-      <SidebarHeader className="gap-3 border-b border-slate-800/80 px-3 py-3 group-data-[collapsible=icon]:items-center group-data-[collapsible=icon]:px-0">
+    <Sidebar collapsible="icon" className="border-r border-sidebar-border">
+      <SidebarHeader className="gap-4 border-b border-sidebar-border px-3 py-4 group-data-[collapsible=icon]:items-center group-data-[collapsible=icon]:px-0">
         <div className="px-1 group-data-[collapsible=icon]:px-0">
-          <Logo variant="responsive" />
+          <Logo variant="responsive" tone="light" size="lg" />
         </div>
         <OrgSwitcher />
       </SidebarHeader>
-      <SidebarContent className="gap-1 py-2">
+      <SidebarContent className="gap-1 py-1">
         <Main items={intelligenceItems} label="Intelligence" />
         <Main items={operationsItems} label="Operations" />
         <Main items={govItems} label="Governance" />

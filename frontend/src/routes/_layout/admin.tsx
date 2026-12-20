@@ -7,6 +7,7 @@ import AddUser from "@/components/Admin/AddUser"
 import { columns, type UserTableData } from "@/components/Admin/columns"
 import { DataTable } from "@/components/Common/DataTable"
 import { PageHeader } from "@/components/Common/PageHeader"
+import { Metric } from "@/components/Orbital/Intelligence"
 import PendingUsers from "@/components/Pending/PendingUsers"
 import useAuth from "@/hooks/useAuth"
 
@@ -47,8 +48,23 @@ function UsersTableContent() {
   }))
 
   return (
-    <div className="rounded-xl border border-border bg-card p-4 orbital-shadow-subtle">
-      <DataTable columns={columns} data={tableData} />
+    <div className="space-y-4">
+      <div className="grid gap-3 sm:grid-cols-3">
+        <Metric label="Total accounts" value={users.count} />
+        <Metric
+          label="Active in returned page"
+          value={users.data.filter((u) => u.is_active).length}
+          tone="ready"
+        />
+        <Metric
+          label="Superusers in returned page"
+          value={users.data.filter((u) => u.is_superuser).length}
+          tone="indigo"
+        />
+      </div>
+      <div className="rounded-xl border border-border bg-card p-4 orbital-shadow-subtle">
+        <DataTable columns={columns} data={tableData} />
+      </div>
     </div>
   )
 }

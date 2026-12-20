@@ -9,7 +9,7 @@ export const Route = createRootRoute({
     <>
       <HeadContent />
       <Outlet />
-      {import.meta.env.DEV ? (
+      {import.meta.env.DEV && import.meta.env.VITE_SHOW_DEVTOOLS === "true" ? (
         <>
           <TanStackRouterDevtools position="bottom-right" />
           <ReactQueryDevtools initialIsOpen={false} />

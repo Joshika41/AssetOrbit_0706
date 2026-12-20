@@ -35,7 +35,7 @@ export function Main({ items, label = "Workspace" }: MainProps) {
   }
 
   return (
-    <SidebarGroup className="px-3 py-1.5">
+    <SidebarGroup className="px-2.5 py-1">
       <SidebarGroupLabel className="px-2.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-400">
         {label}
       </SidebarGroupLabel>
@@ -54,10 +54,10 @@ export function Main({ items, label = "Workspace" }: MainProps) {
                   isActive={isActive}
                   asChild
                   className={cn(
-                    "h-10 rounded-lg px-3 text-[0.875rem] font-medium transition-colors group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-2",
+                    "h-9 rounded-lg px-3 text-[0.875rem] font-medium transition-colors group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-2",
                     isActive
-                      ? "bg-primary/14 text-primary hover:bg-primary/18 hover:text-primary dark:bg-primary/18 dark:text-[#C7D2FE]"
-                      : "text-muted-foreground hover:bg-sidebar-accent hover:text-foreground",
+                      ? "ao-nav-active"
+                      : "text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
                   )}
                 >
                   <RouterLink
@@ -68,9 +68,7 @@ export function Main({ items, label = "Workspace" }: MainProps) {
                     <item.icon
                       className={cn(
                         "size-[18px] shrink-0",
-                        isActive
-                          ? "text-primary dark:text-[#A5B4FC]"
-                          : "text-muted-foreground",
+                        isActive ? "text-[#b9c6ff]" : "text-slate-400",
                       )}
                       aria-hidden="true"
                     />
