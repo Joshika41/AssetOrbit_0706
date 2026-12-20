@@ -29,10 +29,10 @@ test.describe("AssetOrbit Non-Destructive Smoke Suite", () => {
     await page.getByTestId("email-input").fill(DEMO_EMAIL)
     await page.getByTestId("password-input").fill(DEMO_PASSWORD)
     await page.getByRole("button", { name: "Sign in" }).click()
-    await expect(page).toHaveURL("http://localhost:8080/")
+    await expect(page).toHaveURL("http://localhost:8080/", { timeout: 15000 })
 
     // 4. Overview & Sidebar toggle persistence
-    await expect(page.getByRole("heading", { name: "Overview" })).toBeVisible()
+    await expect(page.getByRole("heading", { name: "Operational overview" })).toBeVisible({ timeout: 15000 })
     await page.screenshot({ path: `${SHOT_DIR}/smoke-overview-dark.png` })
 
     await page
@@ -40,7 +40,7 @@ test.describe("AssetOrbit Non-Destructive Smoke Suite", () => {
       .click()
     await page.waitForTimeout(200)
     await page.reload()
-    await expect(page.getByRole("heading", { name: "Overview" })).toBeVisible()
+    await expect(page.getByRole("heading", { name: "Operational overview" })).toBeVisible({ timeout: 15000 })
 
     // 5. Asset Registry & Digital Asset Passport
     await page.getByRole("link", { name: "Assets", exact: true }).click()

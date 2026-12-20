@@ -133,3 +133,84 @@ def get_asset_compliance_facts(
         expiring_soon_ids=expiring_soon,
         valid_verified_ids=valid_verified,
     )
+
+
+def get_organization_compliance_facts(
+    session: Session,
+    organization_id: uuid.UUID,
+    assets: list[Asset],
+    *,
+    now: datetime | None = None,
+) -> dict[uuid.UUID, AssetComplianceFacts]:
+    """Batch-fetch compliance requirements and documents for an organization in O(1) SQL queries."""
+    if not assets:
+        return {}
+    current = now or datetime.now(UTC)
+    asset_ids = {a.id for a in assets}
+
+    all_reqs = session.exec(
+        select(ComplianceRequirement).where(
+            ComplianceRequirement.organization_id == organization_id,
+            ComplianceRequirement.is_applicable.is_(True),  # type: ignore[attr-defined]
+        )
+    ).all()
+
+    all_docs = session.exec(
+        select(AssetDocument)
+        .where(
+            AssetDocument.organization_id == organization_id,
+            AssetDocument.is_archived.is_(False),  # type: ignore[attr-defined]
+        )
+        .order_by(AssetDocument.updated_at.desc())  # type: ignore[attr-defined]
+    ).all()
+
+    docs_by_asset: dict[uuid.UUID, dict[uuid.UUID, AssetDocument]] = {}
+    for d in all_docs:
+        if d.asset_id in asset_ids and d.requirement_id:
+            asset_docs = docs_by_asset.setdefault(d.asset_id, {})
+            if d.requirement_id not in asset_docs:
+                asset_docs[d.requirement_id] = d
+
+    facts_map: dict[uuid.UUID, AssetComplianceFacts] = {}
+    for asset in assets:
+        applicable_reqs = [
+            r
+            for r in all_reqs
+            if r.asset_id == asset.id
+            or (r.asset_id is None and r.category_id == asset.category_id)
+        ]
+        doc_by_req = docs_by_asset.get(asset.id, {})
+
+        missing_mandatory: list[uuid.UUID] = []
+        expired_mandatory: list[uuid.UUID] = []
+        unverified_mandatory: list[uuid.UUID] = []
+        expiring_soon: list[uuid.UUID] = []
+        valid_verified: list[uuid.UUID] = []
+
+        for req in applicable_reqs:
+            state = evaluate_requirement_state(req, doc_by_req.get(req.id), now=current)
+            if state == ComplianceState.missing and req.is_mandatory:
+                missing_mandatory.append(req.id)
+            elif state == ComplianceState.expired and req.is_mandatory:
+                expired_mandatory.append(req.id)
+            elif state in {
+                ComplianceState.pending_verification,
+                ComplianceState.rejected,
+            } and req.is_mandatory:
+                unverified_mandatory.append(req.id)
+            elif state == ComplianceState.expiring_soon:
+                expiring_soon.append(req.id)
+            elif state == ComplianceState.valid:
+                valid_verified.append(req.id)
+
+        facts_map[asset.id] = AssetComplianceFacts(
+            asset_id=asset.id,
+            missing_mandatory_ids=missing_mandatory,
+            expired_mandatory_ids=expired_mandatory,
+            unverified_or_rejected_mandatory_ids=unverified_mandatory,
+            expiring_soon_ids=expiring_soon,
+            valid_verified_ids=valid_verified,
+        )
+    return facts_map
+
+

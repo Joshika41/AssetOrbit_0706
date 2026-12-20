@@ -107,13 +107,102 @@ def compute_organization_cost_summary(
     organization_id: uuid.UUID,
     department_id: uuid.UUID | None = None,
 ) -> OrganizationCostSummaryPublic:
-    """Aggregate organization-scoped lifecycle costs without cross-currency mixing."""
+    """Aggregate organization-scoped lifecycle costs in O(1) SQL queries without cross-currency mixing."""
     stmt = select(Asset).where(Asset.organization_id == organization_id)
     if department_id is not None:
         stmt = stmt.where(Asset.department_id == department_id)
     assets = session.exec(stmt).all()
+    asset_ids = {a.id for a in assets}
 
-    breakdowns = [compute_asset_cost_breakdown(session, organization_id, a) for a in assets]
+    all_mrs = (
+        session.exec(
+            select(MaintenanceRecord).where(
+                MaintenanceRecord.organization_id == organization_id
+            )
+        ).all()
+        if asset_ids
+        else []
+    )
+    all_wos = (
+        session.exec(
+            select(WorkOrder).where(WorkOrder.organization_id == organization_id)
+        ).all()
+        if asset_ids
+        else []
+    )
+    all_exps = (
+        session.exec(
+            select(AssetExpense).where(
+                AssetExpense.organization_id == organization_id
+            )
+        ).all()
+        if asset_ids
+        else []
+    )
+
+    mrs_by_asset: dict[uuid.UUID, list[MaintenanceRecord]] = defaultdict(list)
+    for mr in all_mrs:
+        if mr.asset_id in asset_ids:
+            mrs_by_asset[mr.asset_id].append(mr)
+
+    wos_by_asset: dict[uuid.UUID, list[WorkOrder]] = defaultdict(list)
+    for wo in all_wos:
+        if wo.asset_id in asset_ids:
+            wos_by_asset[wo.asset_id].append(wo)
+
+    exps_by_asset: dict[uuid.UUID, list[AssetExpense]] = defaultdict(list)
+    for exp in all_exps:
+        if exp.asset_id in asset_ids:
+            exps_by_asset[exp.asset_id].append(exp)
+
+    breakdowns: list[AssetCostBreakdownPublic] = []
+    for a in assets:
+        currency = (a.currency or "USD").upper()
+        acquisition: Decimal | None = (
+            _to_decimal(a.purchase_cost) if a.purchase_cost is not None else None
+        )
+        preventive_total = sum(
+            (_to_decimal(r.expense_amount) for r in mrs_by_asset[a.id]),
+            start=ZERO,
+        )
+        a_wos = wos_by_asset[a.id]
+        corrective_total = sum(
+            (_to_decimal(wo.expense_amount) for wo in a_wos),
+            start=ZERO,
+        )
+        other_total = sum(
+            (_to_decimal(e.amount) for e in exps_by_asset[a.id] if e.currency.upper() == currency),
+            start=ZERO,
+        )
+        has_missing = acquisition is None
+        total_recorded: Decimal | None = (
+            (acquisition + preventive_total + corrective_total + other_total).quantize(
+                Decimal("0.01")
+            )
+            if acquisition is not None
+            else (
+                (preventive_total + corrective_total + other_total).quantize(
+                    Decimal("0.01")
+                )
+                if (preventive_total > ZERO or corrective_total > ZERO or other_total > ZERO)
+                else None
+            )
+        )
+        breakdowns.append(
+            AssetCostBreakdownPublic(
+                asset_id=a.id,
+                asset_code=a.asset_code,
+                asset_name=a.name,
+                currency=currency,
+                acquisition_cost=acquisition,
+                preventive_maintenance_cost=preventive_total.quantize(Decimal("0.01")),
+                corrective_repair_cost=corrective_total.quantize(Decimal("0.01")),
+                other_expense_cost=other_total.quantize(Decimal("0.01")),
+                total_recorded_ownership_cost=total_recorded,
+                repair_frequency=len(a_wos),
+                has_missing_cost_data=has_missing,
+            )
+        )
 
     currency_map: dict[str, dict[str, Decimal]] = defaultdict(
         lambda: {
@@ -150,39 +239,29 @@ def compute_organization_cost_summary(
 
     # Monthly expenditure across MaintenanceRecord, WorkOrder, AssetExpense
     asset_currency = {a.id: (a.currency or "USD").upper() for a in assets}
-    asset_ids = set(asset_currency.keys())
     monthly_map: dict[tuple[str, str], dict[str, Decimal]] = defaultdict(
         lambda: {"preventive": ZERO, "corrective": ZERO, "other": ZERO}
     )
 
-    if asset_ids:
-        for mr in session.exec(
-            select(MaintenanceRecord).where(
-                MaintenanceRecord.organization_id == organization_id
-            )
-        ).all():
-            if mr.asset_id in asset_ids and mr.expense_amount is not None:
-                dt_mr = mr.completed_at or mr.created_at
-                month_key = dt_mr.strftime("%Y-%m")
-                curr = asset_currency[mr.asset_id]
-                monthly_map[(month_key, curr)]["preventive"] += _to_decimal(mr.expense_amount)
+    for mr in all_mrs:
+        if mr.asset_id in asset_ids and mr.expense_amount is not None:
+            dt_mr = mr.completed_at or mr.created_at
+            month_key = dt_mr.strftime("%Y-%m")
+            curr = asset_currency[mr.asset_id]
+            monthly_map[(month_key, curr)]["preventive"] += _to_decimal(mr.expense_amount)
 
-        for wo in session.exec(
-            select(WorkOrder).where(WorkOrder.organization_id == organization_id)
-        ).all():
-            if wo.asset_id in asset_ids and wo.expense_amount is not None:
-                dt = wo.resolved_at or wo.created_at
-                month_key = dt.strftime("%Y-%m")
-                curr = asset_currency[wo.asset_id]
-                monthly_map[(month_key, curr)]["corrective"] += _to_decimal(wo.expense_amount)
+    for wo in all_wos:
+        if wo.asset_id in asset_ids and wo.expense_amount is not None:
+            dt = wo.resolved_at or wo.created_at
+            month_key = dt.strftime("%Y-%m")
+            curr = asset_currency[wo.asset_id]
+            monthly_map[(month_key, curr)]["corrective"] += _to_decimal(wo.expense_amount)
 
-        for exp in session.exec(
-            select(AssetExpense).where(AssetExpense.organization_id == organization_id)
-        ).all():
-            if exp.asset_id in asset_ids:
-                month_key = exp.incurred_at.strftime("%Y-%m")
-                curr = exp.currency.upper()
-                monthly_map[(month_key, curr)]["other"] += _to_decimal(exp.amount)
+    for exp in all_exps:
+        if exp.asset_id in asset_ids:
+            month_key = exp.incurred_at.strftime("%Y-%m")
+            curr = exp.currency.upper()
+            monthly_map[(month_key, curr)]["other"] += _to_decimal(exp.amount)
 
     monthly_expenditure = [
         MonthlyExpenditurePublic(

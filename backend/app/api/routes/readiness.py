@@ -20,6 +20,7 @@ from app.models import (
 from app.services.readiness import (
     READINESS_POLICY_VERSION,
     evaluate_asset_readiness,
+    evaluate_organization_readiness,
 )
 
 router = APIRouter(prefix="/organizations/{org_id}", tags=["readiness"])
@@ -52,10 +53,9 @@ def get_organization_readiness(
     """Evaluate deterministic readiness across all permitted organization assets."""
     now = datetime.now(UTC)
     assets = _scoped_assets(session, ctx)
-    results = [
-        evaluate_asset_readiness(session, ctx.organization.id, a, now=now)
-        for a in assets
-    ]
+    results = evaluate_organization_readiness(
+        session, ctx.organization.id, assets, now=now
+    )
     counts: dict[ReadinessState, int] = dict.fromkeys(ReadinessState, 0)
     for r in results:
         counts[r.state] += 1
