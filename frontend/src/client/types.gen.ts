@@ -35,6 +35,98 @@ export type Body_login_login_access_token = {
 };
 
 /**
+ * DepartmentCreate
+ */
+export type DepartmentCreate = {
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Code
+     */
+    code: string;
+    /**
+     * Site Id
+     */
+    site_id?: string | null;
+};
+
+/**
+ * DepartmentPublic
+ */
+export type DepartmentPublic = {
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Code
+     */
+    code: string;
+    /**
+     * Site Id
+     */
+    site_id?: string | null;
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Organization Id
+     */
+    organization_id: string;
+    /**
+     * Is Active
+     */
+    is_active: boolean;
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * Updated At
+     */
+    updated_at: string;
+};
+
+/**
+ * DepartmentUpdate
+ */
+export type DepartmentUpdate = {
+    /**
+     * Name
+     */
+    name?: string | null;
+    /**
+     * Code
+     */
+    code?: string | null;
+    /**
+     * Site Id
+     */
+    site_id?: string | null;
+    /**
+     * Is Active
+     */
+    is_active?: boolean | null;
+};
+
+/**
+ * DepartmentsPublic
+ */
+export type DepartmentsPublic = {
+    /**
+     * Data
+     */
+    data: Array<DepartmentPublic>;
+    /**
+     * Count
+     */
+    count: number;
+};
+
+/**
  * HTTPValidationError
  */
 export type HTTPValidationError = {
@@ -137,6 +229,233 @@ export type NewPassword = {
 };
 
 /**
+ * OrganizationCreate
+ */
+export type OrganizationCreate = {
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Slug
+     */
+    slug: string;
+    /**
+     * Description
+     */
+    description?: string | null;
+};
+
+/**
+ * OrganizationMemberCreate
+ */
+export type OrganizationMemberCreate = {
+    /**
+     * Email
+     */
+    email: string;
+    role?: OrganizationRole;
+    /**
+     * Department Id
+     */
+    department_id?: string | null;
+};
+
+/**
+ * OrganizationMemberPublic
+ */
+export type OrganizationMemberPublic = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Organization Id
+     */
+    organization_id: string;
+    /**
+     * User Id
+     */
+    user_id: string;
+    /**
+     * Email
+     */
+    email: string;
+    /**
+     * Full Name
+     */
+    full_name?: string | null;
+    role: OrganizationRole;
+    /**
+     * Department Id
+     */
+    department_id?: string | null;
+    /**
+     * Is Active
+     */
+    is_active: boolean;
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * Updated At
+     */
+    updated_at: string;
+};
+
+/**
+ * OrganizationMemberUpdate
+ */
+export type OrganizationMemberUpdate = {
+    role?: OrganizationRole | null;
+    /**
+     * Department Id
+     */
+    department_id?: string | null;
+    /**
+     * Is Active
+     */
+    is_active?: boolean | null;
+};
+
+/**
+ * OrganizationMembersPublic
+ */
+export type OrganizationMembersPublic = {
+    /**
+     * Data
+     */
+    data: Array<OrganizationMemberPublic>;
+    /**
+     * Count
+     */
+    count: number;
+};
+
+/**
+ * OrganizationPublic
+ */
+export type OrganizationPublic = {
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Slug
+     */
+    slug: string;
+    /**
+     * Description
+     */
+    description?: string | null;
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Is Active
+     */
+    is_active: boolean;
+    /**
+     * Created By User Id
+     */
+    created_by_user_id: string;
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * Updated At
+     */
+    updated_at: string;
+};
+
+/**
+ * OrganizationRole
+ */
+export type OrganizationRole = 'admin' | 'asset_manager' | 'technician' | 'department_manager' | 'auditor';
+
+/**
+ * OrganizationUpdate
+ */
+export type OrganizationUpdate = {
+    /**
+     * Name
+     */
+    name?: string | null;
+    /**
+     * Description
+     */
+    description?: string | null;
+    /**
+     * Is Active
+     */
+    is_active?: boolean | null;
+};
+
+/**
+ * OrganizationWithRolePublic
+ */
+export type OrganizationWithRolePublic = {
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Slug
+     */
+    slug: string;
+    /**
+     * Description
+     */
+    description?: string | null;
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Is Active
+     */
+    is_active: boolean;
+    /**
+     * Created By User Id
+     */
+    created_by_user_id: string;
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * Updated At
+     */
+    updated_at: string;
+    role: OrganizationRole;
+    /**
+     * Department Id
+     */
+    department_id?: string | null;
+    /**
+     * Membership Id
+     */
+    membership_id: string;
+};
+
+/**
+ * OrganizationsWithRolePublic
+ */
+export type OrganizationsWithRolePublic = {
+    /**
+     * Data
+     */
+    data: Array<OrganizationWithRolePublic>;
+    /**
+     * Count
+     */
+    count: number;
+};
+
+/**
  * PrivateUserCreate
  */
 export type PrivateUserCreate = {
@@ -156,6 +475,98 @@ export type PrivateUserCreate = {
      * Is Verified
      */
     is_verified?: boolean;
+};
+
+/**
+ * SiteCreate
+ */
+export type SiteCreate = {
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Code
+     */
+    code: string;
+    /**
+     * Address
+     */
+    address?: string | null;
+};
+
+/**
+ * SitePublic
+ */
+export type SitePublic = {
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Code
+     */
+    code: string;
+    /**
+     * Address
+     */
+    address?: string | null;
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Organization Id
+     */
+    organization_id: string;
+    /**
+     * Is Active
+     */
+    is_active: boolean;
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * Updated At
+     */
+    updated_at: string;
+};
+
+/**
+ * SiteUpdate
+ */
+export type SiteUpdate = {
+    /**
+     * Name
+     */
+    name?: string | null;
+    /**
+     * Code
+     */
+    code?: string | null;
+    /**
+     * Address
+     */
+    address?: string | null;
+    /**
+     * Is Active
+     */
+    is_active?: boolean | null;
+};
+
+/**
+ * SitesPublic
+ */
+export type SitesPublic = {
+    /**
+     * Data
+     */
+    data: Array<SitePublic>;
+    /**
+     * Count
+     */
+    count: number;
 };
 
 /**
@@ -920,6 +1331,519 @@ export type itemsUpdateItemResponses = {
 };
 
 export type itemsUpdateItemResponse = itemsUpdateItemResponses[keyof itemsUpdateItemResponses];
+
+export type organizationsListMyOrganizationsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/organizations/';
+};
+
+export type organizationsListMyOrganizationsResponses = {
+    /**
+     * Successful Response
+     */
+    200: OrganizationsWithRolePublic;
+};
+
+export type organizationsListMyOrganizationsResponse = organizationsListMyOrganizationsResponses[keyof organizationsListMyOrganizationsResponses];
+
+export type organizationsCreateOrganizationData = {
+    body: OrganizationCreate;
+    path?: never;
+    query?: never;
+    url: '/api/v1/organizations/';
+};
+
+export type organizationsCreateOrganizationErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type organizationsCreateOrganizationError = organizationsCreateOrganizationErrors[keyof organizationsCreateOrganizationErrors];
+
+export type organizationsCreateOrganizationResponses = {
+    /**
+     * Successful Response
+     */
+    201: OrganizationWithRolePublic;
+};
+
+export type organizationsCreateOrganizationResponse = organizationsCreateOrganizationResponses[keyof organizationsCreateOrganizationResponses];
+
+export type organizationsGetOrganizationData = {
+    body?: never;
+    path: {
+        /**
+         * Org Id
+         *
+         * Organization UUID
+         */
+        org_id: string;
+    };
+    query?: never;
+    url: '/api/v1/organizations/{org_id}';
+};
+
+export type organizationsGetOrganizationErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type organizationsGetOrganizationError = organizationsGetOrganizationErrors[keyof organizationsGetOrganizationErrors];
+
+export type organizationsGetOrganizationResponses = {
+    /**
+     * Successful Response
+     */
+    200: OrganizationWithRolePublic;
+};
+
+export type organizationsGetOrganizationResponse = organizationsGetOrganizationResponses[keyof organizationsGetOrganizationResponses];
+
+export type organizationsUpdateOrganizationData = {
+    body: OrganizationUpdate;
+    path: {
+        /**
+         * Org Id
+         *
+         * Organization UUID
+         */
+        org_id: string;
+    };
+    query?: never;
+    url: '/api/v1/organizations/{org_id}';
+};
+
+export type organizationsUpdateOrganizationErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type organizationsUpdateOrganizationError = organizationsUpdateOrganizationErrors[keyof organizationsUpdateOrganizationErrors];
+
+export type organizationsUpdateOrganizationResponses = {
+    /**
+     * Successful Response
+     */
+    200: OrganizationPublic;
+};
+
+export type organizationsUpdateOrganizationResponse = organizationsUpdateOrganizationResponses[keyof organizationsUpdateOrganizationResponses];
+
+export type organizationsListSitesData = {
+    body?: never;
+    path: {
+        /**
+         * Org Id
+         *
+         * Organization UUID
+         */
+        org_id: string;
+    };
+    query?: never;
+    url: '/api/v1/organizations/{org_id}/sites';
+};
+
+export type organizationsListSitesErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type organizationsListSitesError = organizationsListSitesErrors[keyof organizationsListSitesErrors];
+
+export type organizationsListSitesResponses = {
+    /**
+     * Successful Response
+     */
+    200: SitesPublic;
+};
+
+export type organizationsListSitesResponse = organizationsListSitesResponses[keyof organizationsListSitesResponses];
+
+export type organizationsCreateSiteData = {
+    body: SiteCreate;
+    path: {
+        /**
+         * Org Id
+         *
+         * Organization UUID
+         */
+        org_id: string;
+    };
+    query?: never;
+    url: '/api/v1/organizations/{org_id}/sites';
+};
+
+export type organizationsCreateSiteErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type organizationsCreateSiteError = organizationsCreateSiteErrors[keyof organizationsCreateSiteErrors];
+
+export type organizationsCreateSiteResponses = {
+    /**
+     * Successful Response
+     */
+    201: SitePublic;
+};
+
+export type organizationsCreateSiteResponse = organizationsCreateSiteResponses[keyof organizationsCreateSiteResponses];
+
+export type organizationsDeleteSiteData = {
+    body?: never;
+    path: {
+        /**
+         * Site Id
+         */
+        site_id: string;
+        /**
+         * Org Id
+         *
+         * Organization UUID
+         */
+        org_id: string;
+    };
+    query?: never;
+    url: '/api/v1/organizations/{org_id}/sites/{site_id}';
+};
+
+export type organizationsDeleteSiteErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type organizationsDeleteSiteError = organizationsDeleteSiteErrors[keyof organizationsDeleteSiteErrors];
+
+export type organizationsDeleteSiteResponses = {
+    /**
+     * Successful Response
+     */
+    200: Message;
+};
+
+export type organizationsDeleteSiteResponse = organizationsDeleteSiteResponses[keyof organizationsDeleteSiteResponses];
+
+export type organizationsUpdateSiteData = {
+    body: SiteUpdate;
+    path: {
+        /**
+         * Site Id
+         */
+        site_id: string;
+        /**
+         * Org Id
+         *
+         * Organization UUID
+         */
+        org_id: string;
+    };
+    query?: never;
+    url: '/api/v1/organizations/{org_id}/sites/{site_id}';
+};
+
+export type organizationsUpdateSiteErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type organizationsUpdateSiteError = organizationsUpdateSiteErrors[keyof organizationsUpdateSiteErrors];
+
+export type organizationsUpdateSiteResponses = {
+    /**
+     * Successful Response
+     */
+    200: SitePublic;
+};
+
+export type organizationsUpdateSiteResponse = organizationsUpdateSiteResponses[keyof organizationsUpdateSiteResponses];
+
+export type organizationsListDepartmentsData = {
+    body?: never;
+    path: {
+        /**
+         * Org Id
+         *
+         * Organization UUID
+         */
+        org_id: string;
+    };
+    query?: never;
+    url: '/api/v1/organizations/{org_id}/departments';
+};
+
+export type organizationsListDepartmentsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type organizationsListDepartmentsError = organizationsListDepartmentsErrors[keyof organizationsListDepartmentsErrors];
+
+export type organizationsListDepartmentsResponses = {
+    /**
+     * Successful Response
+     */
+    200: DepartmentsPublic;
+};
+
+export type organizationsListDepartmentsResponse = organizationsListDepartmentsResponses[keyof organizationsListDepartmentsResponses];
+
+export type organizationsCreateDepartmentData = {
+    body: DepartmentCreate;
+    path: {
+        /**
+         * Org Id
+         *
+         * Organization UUID
+         */
+        org_id: string;
+    };
+    query?: never;
+    url: '/api/v1/organizations/{org_id}/departments';
+};
+
+export type organizationsCreateDepartmentErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type organizationsCreateDepartmentError = organizationsCreateDepartmentErrors[keyof organizationsCreateDepartmentErrors];
+
+export type organizationsCreateDepartmentResponses = {
+    /**
+     * Successful Response
+     */
+    201: DepartmentPublic;
+};
+
+export type organizationsCreateDepartmentResponse = organizationsCreateDepartmentResponses[keyof organizationsCreateDepartmentResponses];
+
+export type organizationsDeleteDepartmentData = {
+    body?: never;
+    path: {
+        /**
+         * Department Id
+         */
+        department_id: string;
+        /**
+         * Org Id
+         *
+         * Organization UUID
+         */
+        org_id: string;
+    };
+    query?: never;
+    url: '/api/v1/organizations/{org_id}/departments/{department_id}';
+};
+
+export type organizationsDeleteDepartmentErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type organizationsDeleteDepartmentError = organizationsDeleteDepartmentErrors[keyof organizationsDeleteDepartmentErrors];
+
+export type organizationsDeleteDepartmentResponses = {
+    /**
+     * Successful Response
+     */
+    200: Message;
+};
+
+export type organizationsDeleteDepartmentResponse = organizationsDeleteDepartmentResponses[keyof organizationsDeleteDepartmentResponses];
+
+export type organizationsUpdateDepartmentData = {
+    body: DepartmentUpdate;
+    path: {
+        /**
+         * Department Id
+         */
+        department_id: string;
+        /**
+         * Org Id
+         *
+         * Organization UUID
+         */
+        org_id: string;
+    };
+    query?: never;
+    url: '/api/v1/organizations/{org_id}/departments/{department_id}';
+};
+
+export type organizationsUpdateDepartmentErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type organizationsUpdateDepartmentError = organizationsUpdateDepartmentErrors[keyof organizationsUpdateDepartmentErrors];
+
+export type organizationsUpdateDepartmentResponses = {
+    /**
+     * Successful Response
+     */
+    200: DepartmentPublic;
+};
+
+export type organizationsUpdateDepartmentResponse = organizationsUpdateDepartmentResponses[keyof organizationsUpdateDepartmentResponses];
+
+export type organizationsListMembersData = {
+    body?: never;
+    path: {
+        /**
+         * Org Id
+         *
+         * Organization UUID
+         */
+        org_id: string;
+    };
+    query?: never;
+    url: '/api/v1/organizations/{org_id}/members';
+};
+
+export type organizationsListMembersErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type organizationsListMembersError = organizationsListMembersErrors[keyof organizationsListMembersErrors];
+
+export type organizationsListMembersResponses = {
+    /**
+     * Successful Response
+     */
+    200: OrganizationMembersPublic;
+};
+
+export type organizationsListMembersResponse = organizationsListMembersResponses[keyof organizationsListMembersResponses];
+
+export type organizationsAddMemberData = {
+    body: OrganizationMemberCreate;
+    path: {
+        /**
+         * Org Id
+         *
+         * Organization UUID
+         */
+        org_id: string;
+    };
+    query?: never;
+    url: '/api/v1/organizations/{org_id}/members';
+};
+
+export type organizationsAddMemberErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type organizationsAddMemberError = organizationsAddMemberErrors[keyof organizationsAddMemberErrors];
+
+export type organizationsAddMemberResponses = {
+    /**
+     * Successful Response
+     */
+    201: OrganizationMemberPublic;
+};
+
+export type organizationsAddMemberResponse = organizationsAddMemberResponses[keyof organizationsAddMemberResponses];
+
+export type organizationsRemoveMemberData = {
+    body?: never;
+    path: {
+        /**
+         * Member Id
+         */
+        member_id: string;
+        /**
+         * Org Id
+         *
+         * Organization UUID
+         */
+        org_id: string;
+    };
+    query?: never;
+    url: '/api/v1/organizations/{org_id}/members/{member_id}';
+};
+
+export type organizationsRemoveMemberErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type organizationsRemoveMemberError = organizationsRemoveMemberErrors[keyof organizationsRemoveMemberErrors];
+
+export type organizationsRemoveMemberResponses = {
+    /**
+     * Successful Response
+     */
+    200: Message;
+};
+
+export type organizationsRemoveMemberResponse = organizationsRemoveMemberResponses[keyof organizationsRemoveMemberResponses];
+
+export type organizationsUpdateMemberData = {
+    body: OrganizationMemberUpdate;
+    path: {
+        /**
+         * Member Id
+         */
+        member_id: string;
+        /**
+         * Org Id
+         *
+         * Organization UUID
+         */
+        org_id: string;
+    };
+    query?: never;
+    url: '/api/v1/organizations/{org_id}/members/{member_id}';
+};
+
+export type organizationsUpdateMemberErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type organizationsUpdateMemberError = organizationsUpdateMemberErrors[keyof organizationsUpdateMemberErrors];
+
+export type organizationsUpdateMemberResponses = {
+    /**
+     * Successful Response
+     */
+    200: OrganizationMemberPublic;
+};
+
+export type organizationsUpdateMemberResponse = organizationsUpdateMemberResponses[keyof organizationsUpdateMemberResponses];
 
 export type privateCreateUserData = {
     body: PrivateUserCreate;

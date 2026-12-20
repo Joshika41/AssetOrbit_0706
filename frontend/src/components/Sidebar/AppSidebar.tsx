@@ -1,7 +1,8 @@
-import { Briefcase, Home, Users } from "lucide-react"
+import { Briefcase, Building2, Home, Users } from "lucide-react"
 
 import { SidebarAppearance } from "@/components/Common/Appearance"
 import { Logo } from "@/components/Common/Logo"
+import { OrgSwitcher } from "@/components/Organizations/OrgSwitcher"
 import {
   Sidebar,
   SidebarContent,
@@ -15,6 +16,7 @@ import { User } from "./User"
 
 const baseItems: Item[] = [
   { icon: Home, title: "Overview", path: "/" },
+  { icon: Building2, title: "Organization", path: "/organizations" },
   { icon: Briefcase, title: "Items", path: "/items" },
 ]
 
@@ -27,8 +29,11 @@ export function AppSidebar() {
 
   return (
     <Sidebar collapsible="icon" className="border-r border-sidebar-border">
-      <SidebarHeader className="flex h-14 justify-center border-b border-sidebar-border px-4 group-data-[collapsible=icon]:items-center group-data-[collapsible=icon]:px-0">
-        <Logo variant="responsive" />
+      <SidebarHeader className="gap-3 border-b border-sidebar-border px-3 py-3 group-data-[collapsible=icon]:items-center group-data-[collapsible=icon]:px-0">
+        <div className="px-1 group-data-[collapsible=icon]:px-0">
+          <Logo variant="responsive" />
+        </div>
+        <OrgSwitcher />
       </SidebarHeader>
       <SidebarContent className="py-2">
         <Main items={items} />

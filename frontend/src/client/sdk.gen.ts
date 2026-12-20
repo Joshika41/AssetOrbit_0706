@@ -2,7 +2,7 @@
 
 import { type Client, type Options as Options2, type TDataShape, urlSearchParamsBodySerializer } from './client';
 import { client } from './client.gen';
-import type { itemsCreateItemData, itemsCreateItemErrors, itemsCreateItemResponses, itemsDeleteItemData, itemsDeleteItemErrors, itemsDeleteItemResponses, itemsReadItemData, itemsReadItemErrors, itemsReadItemResponses, itemsReadItemsData, itemsReadItemsErrors, itemsReadItemsResponses, itemsUpdateItemData, itemsUpdateItemErrors, itemsUpdateItemResponses, loginLoginAccessTokenData, loginLoginAccessTokenErrors, loginLoginAccessTokenResponses, loginRecoverPasswordData, loginRecoverPasswordErrors, loginRecoverPasswordHtmlContentData, loginRecoverPasswordHtmlContentErrors, loginRecoverPasswordHtmlContentResponses, loginRecoverPasswordResponses, loginResetPasswordData, loginResetPasswordErrors, loginResetPasswordResponses, loginTestTokenData, loginTestTokenResponses, privateCreateUserData, privateCreateUserErrors, privateCreateUserResponses, usersCreateUserData, usersCreateUserErrors, usersCreateUserResponses, usersDeleteUserData, usersDeleteUserErrors, usersDeleteUserMeData, usersDeleteUserMeResponses, usersDeleteUserResponses, usersReadUserByIdData, usersReadUserByIdErrors, usersReadUserByIdResponses, usersReadUserMeData, usersReadUserMeResponses, usersReadUsersData, usersReadUsersErrors, usersReadUsersResponses, usersRegisterUserData, usersRegisterUserErrors, usersRegisterUserResponses, usersUpdatePasswordMeData, usersUpdatePasswordMeErrors, usersUpdatePasswordMeResponses, usersUpdateUserData, usersUpdateUserErrors, usersUpdateUserMeData, usersUpdateUserMeErrors, usersUpdateUserMeResponses, usersUpdateUserResponses, utilsHealthCheckData, utilsHealthCheckResponses, utilsTestEmailData, utilsTestEmailErrors, utilsTestEmailResponses } from './types.gen';
+import type { itemsCreateItemData, itemsCreateItemErrors, itemsCreateItemResponses, itemsDeleteItemData, itemsDeleteItemErrors, itemsDeleteItemResponses, itemsReadItemData, itemsReadItemErrors, itemsReadItemResponses, itemsReadItemsData, itemsReadItemsErrors, itemsReadItemsResponses, itemsUpdateItemData, itemsUpdateItemErrors, itemsUpdateItemResponses, loginLoginAccessTokenData, loginLoginAccessTokenErrors, loginLoginAccessTokenResponses, loginRecoverPasswordData, loginRecoverPasswordErrors, loginRecoverPasswordHtmlContentData, loginRecoverPasswordHtmlContentErrors, loginRecoverPasswordHtmlContentResponses, loginRecoverPasswordResponses, loginResetPasswordData, loginResetPasswordErrors, loginResetPasswordResponses, loginTestTokenData, loginTestTokenResponses, organizationsAddMemberData, organizationsAddMemberErrors, organizationsAddMemberResponses, organizationsCreateDepartmentData, organizationsCreateDepartmentErrors, organizationsCreateDepartmentResponses, organizationsCreateOrganizationData, organizationsCreateOrganizationErrors, organizationsCreateOrganizationResponses, organizationsCreateSiteData, organizationsCreateSiteErrors, organizationsCreateSiteResponses, organizationsDeleteDepartmentData, organizationsDeleteDepartmentErrors, organizationsDeleteDepartmentResponses, organizationsDeleteSiteData, organizationsDeleteSiteErrors, organizationsDeleteSiteResponses, organizationsGetOrganizationData, organizationsGetOrganizationErrors, organizationsGetOrganizationResponses, organizationsListDepartmentsData, organizationsListDepartmentsErrors, organizationsListDepartmentsResponses, organizationsListMembersData, organizationsListMembersErrors, organizationsListMembersResponses, organizationsListMyOrganizationsData, organizationsListMyOrganizationsResponses, organizationsListSitesData, organizationsListSitesErrors, organizationsListSitesResponses, organizationsRemoveMemberData, organizationsRemoveMemberErrors, organizationsRemoveMemberResponses, organizationsUpdateDepartmentData, organizationsUpdateDepartmentErrors, organizationsUpdateDepartmentResponses, organizationsUpdateMemberData, organizationsUpdateMemberErrors, organizationsUpdateMemberResponses, organizationsUpdateOrganizationData, organizationsUpdateOrganizationErrors, organizationsUpdateOrganizationResponses, organizationsUpdateSiteData, organizationsUpdateSiteErrors, organizationsUpdateSiteResponses, privateCreateUserData, privateCreateUserErrors, privateCreateUserResponses, usersCreateUserData, usersCreateUserErrors, usersCreateUserResponses, usersDeleteUserData, usersDeleteUserErrors, usersDeleteUserMeData, usersDeleteUserMeResponses, usersDeleteUserResponses, usersReadUserByIdData, usersReadUserByIdErrors, usersReadUserByIdResponses, usersReadUserMeData, usersReadUserMeResponses, usersReadUsersData, usersReadUsersErrors, usersReadUsersResponses, usersRegisterUserData, usersRegisterUserErrors, usersRegisterUserResponses, usersUpdatePasswordMeData, usersUpdatePasswordMeErrors, usersUpdatePasswordMeResponses, usersUpdateUserData, usersUpdateUserErrors, usersUpdateUserMeData, usersUpdateUserMeErrors, usersUpdateUserMeResponses, usersUpdateUserResponses, utilsHealthCheckData, utilsHealthCheckResponses, utilsTestEmailData, utilsTestEmailErrors, utilsTestEmailResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -355,6 +355,264 @@ export class ItemsService {
             responseType: 'json',
             security: [{ scheme: 'bearer', type: 'http' }],
             url: '/api/v1/items/{id}',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
+}
+
+export class OrganizationsService {
+    /**
+     * List My Organizations
+     *
+     * List organizations where the authenticated user holds an active membership.
+     */
+    public static listMyOrganizations<ThrowOnError extends boolean = true>(options?: Options<organizationsListMyOrganizationsData, ThrowOnError>) {
+        return (options?.client ?? client).get<organizationsListMyOrganizationsResponses, unknown, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/organizations/',
+            ...options
+        });
+    }
+    
+    /**
+     * Create Organization
+     *
+     * Onboard a new organization; creator is provisioned as Organization Admin.
+     */
+    public static createOrganization<ThrowOnError extends boolean = true>(options: Options<organizationsCreateOrganizationData, ThrowOnError>) {
+        return (options.client ?? client).post<organizationsCreateOrganizationResponses, organizationsCreateOrganizationErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/organizations/',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
+    
+    /**
+     * Get Organization
+     *
+     * Get details for an organization the caller belongs to.
+     */
+    public static getOrganization<ThrowOnError extends boolean = true>(options: Options<organizationsGetOrganizationData, ThrowOnError>) {
+        return (options.client ?? client).get<organizationsGetOrganizationResponses, organizationsGetOrganizationErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/organizations/{org_id}',
+            ...options
+        });
+    }
+    
+    /**
+     * Update Organization
+     *
+     * Update organization settings (Organization Admin only).
+     */
+    public static updateOrganization<ThrowOnError extends boolean = true>(options: Options<organizationsUpdateOrganizationData, ThrowOnError>) {
+        return (options.client ?? client).patch<organizationsUpdateOrganizationResponses, organizationsUpdateOrganizationErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/organizations/{org_id}',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
+    
+    /**
+     * List Sites
+     *
+     * List sites belonging to the verified organization.
+     */
+    public static listSites<ThrowOnError extends boolean = true>(options: Options<organizationsListSitesData, ThrowOnError>) {
+        return (options.client ?? client).get<organizationsListSitesResponses, organizationsListSitesErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/organizations/{org_id}/sites',
+            ...options
+        });
+    }
+    
+    /**
+     * Create Site
+     *
+     * Create a site within the verified organization (Admin or Asset Manager).
+     */
+    public static createSite<ThrowOnError extends boolean = true>(options: Options<organizationsCreateSiteData, ThrowOnError>) {
+        return (options.client ?? client).post<organizationsCreateSiteResponses, organizationsCreateSiteErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/organizations/{org_id}/sites',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
+    
+    /**
+     * Delete Site
+     *
+     * Delete a site strictly within the verified organization.
+     */
+    public static deleteSite<ThrowOnError extends boolean = true>(options: Options<organizationsDeleteSiteData, ThrowOnError>) {
+        return (options.client ?? client).delete<organizationsDeleteSiteResponses, organizationsDeleteSiteErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/organizations/{org_id}/sites/{site_id}',
+            ...options
+        });
+    }
+    
+    /**
+     * Update Site
+     *
+     * Update a site strictly within the verified organization.
+     */
+    public static updateSite<ThrowOnError extends boolean = true>(options: Options<organizationsUpdateSiteData, ThrowOnError>) {
+        return (options.client ?? client).patch<organizationsUpdateSiteResponses, organizationsUpdateSiteErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/organizations/{org_id}/sites/{site_id}',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
+    
+    /**
+     * List Departments
+     *
+     * List departments scoped to the organization (and own dept for scoped Dept Managers).
+     */
+    public static listDepartments<ThrowOnError extends boolean = true>(options: Options<organizationsListDepartmentsData, ThrowOnError>) {
+        return (options.client ?? client).get<organizationsListDepartmentsResponses, organizationsListDepartmentsErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/organizations/{org_id}/departments',
+            ...options
+        });
+    }
+    
+    /**
+     * Create Department
+     *
+     * Create a department within the verified organization (validates site ownership).
+     */
+    public static createDepartment<ThrowOnError extends boolean = true>(options: Options<organizationsCreateDepartmentData, ThrowOnError>) {
+        return (options.client ?? client).post<organizationsCreateDepartmentResponses, organizationsCreateDepartmentErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/organizations/{org_id}/departments',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
+    
+    /**
+     * Delete Department
+     *
+     * Delete a department strictly within the verified organization.
+     */
+    public static deleteDepartment<ThrowOnError extends boolean = true>(options: Options<organizationsDeleteDepartmentData, ThrowOnError>) {
+        return (options.client ?? client).delete<organizationsDeleteDepartmentResponses, organizationsDeleteDepartmentErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/organizations/{org_id}/departments/{department_id}',
+            ...options
+        });
+    }
+    
+    /**
+     * Update Department
+     *
+     * Update a department strictly within the verified organization.
+     */
+    public static updateDepartment<ThrowOnError extends boolean = true>(options: Options<organizationsUpdateDepartmentData, ThrowOnError>) {
+        return (options.client ?? client).patch<organizationsUpdateDepartmentResponses, organizationsUpdateDepartmentErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/organizations/{org_id}/departments/{department_id}',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
+    
+    /**
+     * List Members
+     *
+     * List organization members (department managers see only their own department).
+     */
+    public static listMembers<ThrowOnError extends boolean = true>(options: Options<organizationsListMembersData, ThrowOnError>) {
+        return (options.client ?? client).get<organizationsListMembersResponses, organizationsListMembersErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/organizations/{org_id}/members',
+            ...options
+        });
+    }
+    
+    /**
+     * Add Member
+     *
+     * Add an existing user to the organization with a validated role (Admin only).
+     */
+    public static addMember<ThrowOnError extends boolean = true>(options: Options<organizationsAddMemberData, ThrowOnError>) {
+        return (options.client ?? client).post<organizationsAddMemberResponses, organizationsAddMemberErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/organizations/{org_id}/members',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
+    
+    /**
+     * Remove Member
+     *
+     * Remove a member from the organization (Admin only; protects last admin).
+     */
+    public static removeMember<ThrowOnError extends boolean = true>(options: Options<organizationsRemoveMemberData, ThrowOnError>) {
+        return (options.client ?? client).delete<organizationsRemoveMemberResponses, organizationsRemoveMemberErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/organizations/{org_id}/members/{member_id}',
+            ...options
+        });
+    }
+    
+    /**
+     * Update Member
+     *
+     * Update member role, department, or active state (Admin only; protects last admin).
+     */
+    public static updateMember<ThrowOnError extends boolean = true>(options: Options<organizationsUpdateMemberData, ThrowOnError>) {
+        return (options.client ?? client).patch<organizationsUpdateMemberResponses, organizationsUpdateMemberErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/organizations/{org_id}/members/{member_id}',
             ...options,
             headers: {
                 'Content-Type': 'application/json',

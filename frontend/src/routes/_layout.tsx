@@ -16,6 +16,7 @@ import {
   SidebarProvider,
   SidebarTrigger,
 } from "@/components/ui/sidebar"
+import { OrganizationProvider } from "@/contexts/OrganizationContext"
 import { isLoggedIn } from "@/hooks/useAuth"
 
 export const Route = createFileRoute("/_layout")({
@@ -32,6 +33,7 @@ export const Route = createFileRoute("/_layout")({
 const ROUTE_TITLES: Record<string, string> = {
   "/": "Overview",
   "/items": "Items",
+  "/organizations": "Organization",
   "/admin": "Admin",
   "/settings": "Settings",
 }
@@ -44,55 +46,59 @@ function Layout() {
   const isHome = pathname === "/"
 
   return (
-    <SidebarProvider>
-      <AppSidebar />
-      <SidebarInset className="min-w-0 bg-background">
-        <header className="orbital-glass sticky top-0 z-20 flex h-14 shrink-0 items-center justify-between gap-3 border-b border-border px-4 md:px-6">
-          <div className="flex min-w-0 items-center gap-2">
-            <SidebarTrigger
-              className="-ml-1 text-muted-foreground hover:text-foreground"
-              aria-label="Toggle navigation sidebar"
-            />
-            <Separator orientation="vertical" className="h-4" />
-            <nav
-              aria-label="Breadcrumb"
-              className="flex min-w-0 items-center gap-1.5 text-sm"
-            >
-              {isHome ? (
-                <span className="font-semibold text-foreground">Overview</span>
-              ) : (
-                <>
-                  <RouterLink
-                    to="/"
-                    className="text-muted-foreground transition-colors hover:text-foreground"
-                  >
+    <OrganizationProvider>
+      <SidebarProvider>
+        <AppSidebar />
+        <SidebarInset className="min-w-0 bg-background">
+          <header className="orbital-glass sticky top-0 z-20 flex h-14 shrink-0 items-center justify-between gap-3 border-b border-border px-4 md:px-6">
+            <div className="flex min-w-0 items-center gap-2">
+              <SidebarTrigger
+                className="-ml-1 text-muted-foreground hover:text-foreground"
+                aria-label="Toggle navigation sidebar"
+              />
+              <Separator orientation="vertical" className="h-4" />
+              <nav
+                aria-label="Breadcrumb"
+                className="flex min-w-0 items-center gap-1.5 text-sm"
+              >
+                {isHome ? (
+                  <span className="font-semibold text-foreground">
                     Overview
-                  </RouterLink>
-                  <ChevronRight
-                    className="size-3.5 shrink-0 text-muted-foreground/70"
-                    aria-hidden="true"
-                  />
-                  <span className="truncate font-semibold text-foreground">
-                    {currentTitle}
                   </span>
-                </>
-              )}
-            </nav>
-          </div>
+                ) : (
+                  <>
+                    <RouterLink
+                      to="/"
+                      className="text-muted-foreground transition-colors hover:text-foreground"
+                    >
+                      Overview
+                    </RouterLink>
+                    <ChevronRight
+                      className="size-3.5 shrink-0 text-muted-foreground/70"
+                      aria-hidden="true"
+                    />
+                    <span className="truncate font-semibold text-foreground">
+                      {currentTitle}
+                    </span>
+                  </>
+                )}
+              </nav>
+            </div>
 
-          <div className="flex items-center gap-2.5">
-            <Appearance />
-          </div>
-        </header>
+            <div className="flex items-center gap-2.5">
+              <Appearance />
+            </div>
+          </header>
 
-        <main className="flex-1 p-4 sm:p-6 lg:p-8">
-          <div className="orbital-reveal mx-auto max-w-[1440px]">
-            <Outlet />
-          </div>
-        </main>
+          <main className="flex-1 p-4 sm:p-6 lg:p-8">
+            <div className="orbital-reveal mx-auto max-w-[1440px]">
+              <Outlet />
+            </div>
+          </main>
 
-        <Footer />
-      </SidebarInset>
-    </SidebarProvider>
+          <Footer />
+        </SidebarInset>
+      </SidebarProvider>
+    </OrganizationProvider>
   )
 }

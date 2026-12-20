@@ -1,17 +1,25 @@
-from collections.abc import Generator
+import uuid
+from collections.abc import Callable, Generator
+from dataclasses import dataclass
 from typing import Annotated
 
 import jwt
-from fastapi import Depends, HTTPException, status
+from fastapi import Depends, HTTPException, Path, status
 from fastapi.security import OAuth2PasswordBearer
 from jwt.exceptions import InvalidTokenError
 from pydantic import ValidationError
-from sqlmodel import Session
+from sqlmodel import Session, select
 
 from app.core import security
 from app.core.config import settings
 from app.core.db import engine
-from app.models import TokenPayload, User
+from app.models import (
+    Organization,
+    OrganizationMember,
+    OrganizationRole,
+    TokenPayload,
+    User,
+)
 
 reusable_oauth2 = OAuth2PasswordBearer(
     tokenUrl=f"{settings.API_V1_STR}/login/access-token"
@@ -55,3 +63,72 @@ def get_current_active_superuser(current_user: CurrentUser) -> User:
             status_code=403, detail="The user doesn't have enough privileges"
         )
     return current_user
+
+
+@dataclass(frozen=True)
+class OrgContext:
+    """Verified organization context derived strictly from authenticated membership."""
+
+    organization: Organization
+    membership: OrganizationMember
+    role: OrganizationRole
+    user: User
+
+
+def get_verified_org_context(
+    org_id: Annotated[uuid.UUID, Path(description="Organization UUID")],
+    session: SessionDep,
+    current_user: CurrentUser,
+) -> OrgContext:
+    """Resolve and verify active membership in the requested organization.
+
+    Returns 404 when the organization does not exist, is inactive, or the
+    caller is not an active member so tenant existence is never leaked.
+    """
+    org = session.get(Organization, org_id)
+    if not org or not org.is_active:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Organization not found",
+        )
+
+    membership = session.exec(
+        select(OrganizationMember).where(
+            OrganizationMember.organization_id == org_id,
+            OrganizationMember.user_id == current_user.id,
+            OrganizationMember.is_active.is_(True),  # type: ignore[attr-defined]
+        )
+    ).first()
+
+    if not membership:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Organization not found",
+        )
+
+    return OrgContext(
+        organization=org,
+        membership=membership,
+        role=OrganizationRole(membership.role),
+        user=current_user,
+    )
+
+
+VerifiedOrgContext = Annotated[OrgContext, Depends(get_verified_org_context)]
+
+
+def require_org_roles(
+    *allowed_roles: OrganizationRole,
+) -> Callable[[VerifiedOrgContext], OrgContext]:
+    """Dependency factory enforcing organization-scoped RBAC on the backend."""
+    allowed = set(allowed_roles)
+
+    def _checker(ctx: VerifiedOrgContext) -> OrgContext:
+        if ctx.role not in allowed:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Insufficient organization permissions",
+            )
+        return ctx
+
+    return _checker
