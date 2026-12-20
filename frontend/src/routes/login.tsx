@@ -44,7 +44,7 @@ export const Route = createFileRoute("/login")({
   head: () => ({
     meta: [
       {
-        title: "Log In - FastAPI Template",
+        title: "Sign In — AssetOrbit",
       },
     ],
   }),
@@ -74,8 +74,16 @@ function Login() {
           onSubmit={form.handleSubmit(onSubmit)}
           className="flex flex-col gap-6"
         >
-          <div className="flex flex-col items-center gap-2 text-center">
-            <h1 className="text-2xl font-bold">Login to your account</h1>
+          <div className="flex flex-col gap-1.5 text-left">
+            <h1
+              className="text-2xl font-bold tracking-[-0.02em] text-foreground"
+              style={{ fontFamily: "var(--font-display)" }}
+            >
+              Sign in to AssetOrbit
+            </h1>
+            <p className="text-sm text-muted-foreground">
+              Enter your workspace credentials to continue.
+            </p>
           </div>
 
           <div className="grid gap-4">
@@ -88,8 +96,9 @@ function Login() {
                   <FormControl>
                     <Input
                       data-testid="email-input"
-                      placeholder="user@example.com"
+                      placeholder="name@organization.com"
                       type="email"
+                      autoComplete="email"
                       {...field}
                     />
                   </FormControl>
@@ -107,15 +116,16 @@ function Login() {
                     <FormLabel>Password</FormLabel>
                     <RouterLink
                       to="/recover-password"
-                      className="ml-auto text-sm underline-offset-4 hover:underline"
+                      className="ml-auto text-xs font-medium text-primary underline-offset-4 hover:underline"
                     >
-                      Forgot your password?
+                      Forgot password?
                     </RouterLink>
                   </div>
                   <FormControl>
                     <PasswordInput
                       data-testid="password-input"
-                      placeholder="Password"
+                      placeholder="Enter your password"
+                      autoComplete="current-password"
                       {...field}
                     />
                   </FormControl>
@@ -124,14 +134,21 @@ function Login() {
               )}
             />
 
-            <LoadingButton type="submit" loading={loginMutation.isPending}>
-              Log In
+            <LoadingButton
+              type="submit"
+              loading={loginMutation.isPending}
+              className="mt-1 h-10 w-full font-semibold"
+            >
+              Sign In
             </LoadingButton>
           </div>
 
-          <div className="text-center text-sm">
+          <div className="text-center text-sm text-muted-foreground">
             Don't have an account yet?{" "}
-            <RouterLink to="/signup" className="underline underline-offset-4">
+            <RouterLink
+              to="/signup"
+              className="font-medium text-primary underline-offset-4 hover:underline"
+            >
               Sign up
             </RouterLink>
           </div>

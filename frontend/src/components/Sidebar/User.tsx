@@ -20,27 +20,37 @@ import useAuth from "@/hooks/useAuth"
 import { getInitials } from "@/utils"
 
 interface UserInfoProps {
-  fullName?: string
-  email?: string
+  fullName?: string | null
+  email?: string | null
 }
 
 function UserInfo({ fullName, email }: UserInfoProps) {
   return (
-    <div className="flex items-center gap-2.5 w-full min-w-0">
-      <Avatar className="size-8">
-        <AvatarFallback className="bg-zinc-600 text-white">
-          {getInitials(fullName || "User")}
+    <div className="flex w-full min-w-0 items-center gap-2.5">
+      <Avatar className="size-8 rounded-md border border-border">
+        <AvatarFallback className="rounded-md bg-primary/15 text-xs font-semibold text-primary">
+          {getInitials(fullName || email || "User")}
         </AvatarFallback>
       </Avatar>
-      <div className="flex flex-col items-start min-w-0">
-        <p className="text-sm font-medium truncate w-full">{fullName}</p>
-        <p className="text-xs text-muted-foreground truncate w-full">{email}</p>
+      <div className="flex min-w-0 flex-col items-start">
+        <p className="w-full truncate text-sm font-medium text-foreground">
+          {fullName || "Account User"}
+        </p>
+        <p className="w-full truncate text-xs text-muted-foreground">{email}</p>
       </div>
     </div>
   )
 }
 
-export function User({ user }: { user: any }) {
+export function User({
+  user,
+}: {
+  user?: {
+    full_name?: string | null
+    email?: string | null
+    is_superuser?: boolean
+  } | null
+}) {
   const { logout } = useAuth()
   const { isMobile, setOpenMobile } = useSidebar()
 
@@ -62,31 +72,37 @@ export function User({ user }: { user: any }) {
           <DropdownMenuTrigger asChild>
             <SidebarMenuButton
               size="lg"
-              className="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
+              className="rounded-md border border-transparent hover:border-sidebar-border data-[state=open]:border-sidebar-border data-[state=open]:bg-sidebar-accent"
               data-testid="user-menu"
             >
-              <UserInfo fullName={user?.full_name} email={user?.email} />
-              <ChevronsUpDown className="ml-auto size-4 text-muted-foreground" />
+              <UserInfo fullName={user.full_name} email={user.email} />
+              <ChevronsUpDown
+                className="ml-auto size-4 shrink-0 text-muted-foreground"
+                aria-hidden="true"
+              />
             </SidebarMenuButton>
           </DropdownMenuTrigger>
           <DropdownMenuContent
-            className="w-(--radix-dropdown-menu-trigger-width) min-w-56 rounded-lg"
+            className="w-(--radix-dropdown-menu-trigger-width) min-w-56 rounded-lg orbital-shadow-overlay"
             side={isMobile ? "bottom" : "right"}
             align="end"
-            sideOffset={4}
+            sideOffset={6}
           >
-            <DropdownMenuLabel className="p-0 font-normal">
-              <UserInfo fullName={user?.full_name} email={user?.email} />
+            <DropdownMenuLabel className="p-2 font-normal">
+              <UserInfo fullName={user.full_name} email={user.email} />
             </DropdownMenuLabel>
             <DropdownMenuSeparator />
             <RouterLink to="/settings" onClick={handleMenuClick}>
-              <DropdownMenuItem>
-                <Settings />
+              <DropdownMenuItem className="cursor-pointer">
+                <Settings className="size-4" aria-hidden="true" />
                 User Settings
               </DropdownMenuItem>
             </RouterLink>
-            <DropdownMenuItem onClick={handleLogout}>
-              <LogOut />
+            <DropdownMenuItem
+              onClick={handleLogout}
+              className="cursor-pointer text-critical focus:text-critical"
+            >
+              <LogOut className="size-4" aria-hidden="true" />
               Log Out
             </DropdownMenuItem>
           </DropdownMenuContent>
