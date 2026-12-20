@@ -3,8 +3,7 @@ import { expect, test } from "@playwright/test"
 const DEMO_EMAIL = process.env.SMOKE_EMAIL ?? "marcus.chen@assetorbit.demo"
 const DEMO_PASSWORD = process.env.SMOKE_PASSWORD ?? "DemoUser123!"
 const SHOT_DIR =
-  process.env.SMOKE_SCREENSHOT_DIR ??
-  "C:/Users/Dhana/.gemini/antigravity/brain/b9be7005-eb45-4faf-b746-69f2e147f31e/scratch"
+  process.env.SMOKE_SCREENSHOT_DIR ?? "qa-screenshots"
 
 test.describe("AssetOrbit Non-Destructive Smoke Suite", () => {
   test("protected route redirects to /login and authenticates cleanly", async ({

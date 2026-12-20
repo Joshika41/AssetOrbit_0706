@@ -20,9 +20,10 @@ export type Item = {
 
 interface MainProps {
   items: Item[]
+  label?: string
 }
 
-export function Main({ items }: MainProps) {
+export function Main({ items, label = "Workspace" }: MainProps) {
   const { isMobile, setOpenMobile } = useSidebar()
   const router = useRouterState()
   const currentPath = router.location.pathname
@@ -34,9 +35,9 @@ export function Main({ items }: MainProps) {
   }
 
   return (
-    <SidebarGroup className="px-3 py-2">
-      <SidebarGroupLabel className="px-2.5 text-[11px] font-semibold uppercase tracking-[0.07em] text-muted-foreground/80">
-        Workspace
+    <SidebarGroup className="px-3 py-1.5">
+      <SidebarGroupLabel className="px-2.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-400">
+        {label}
       </SidebarGroupLabel>
       <SidebarGroupContent>
         <SidebarMenu className="gap-1">
