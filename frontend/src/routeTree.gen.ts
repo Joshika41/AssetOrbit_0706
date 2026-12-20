@@ -16,12 +16,14 @@ import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as SignupRouteImport } from './routes/signup'
 import { Route as LayoutIndexRouteImport } from './routes/_layout/index'
 import { Route as LayoutAdminRouteImport } from './routes/_layout/admin'
+import { Route as LayoutAuditRouteImport } from './routes/_layout/audit'
 import { Route as LayoutComplianceRouteImport } from './routes/_layout/compliance'
 import { Route as LayoutCostsRouteImport } from './routes/_layout/costs'
 import { Route as LayoutItemsRouteImport } from './routes/_layout/items'
 import { Route as LayoutMaintenanceRouteImport } from './routes/_layout/maintenance'
 import { Route as LayoutOrganizationsRouteImport } from './routes/_layout/organizations'
 import { Route as LayoutReadinessRouteImport } from './routes/_layout/readiness'
+import { Route as LayoutReportsRouteImport } from './routes/_layout/reports'
 import { Route as LayoutSettingsRouteImport } from './routes/_layout/settings'
 import { Route as LayoutTransfersRouteImport } from './routes/_layout/transfers'
 import { Route as LayoutAssetsIndexRouteImport } from './routes/_layout/assets/index'
@@ -61,6 +63,11 @@ const LayoutAdminRoute = LayoutAdminRouteImport.update({
   path: '/admin',
   getParentRoute: () => LayoutRoute,
 } as any)
+const LayoutAuditRoute = LayoutAuditRouteImport.update({
+  id: '/audit',
+  path: '/audit',
+  getParentRoute: () => LayoutRoute,
+} as any)
 const LayoutComplianceRoute = LayoutComplianceRouteImport.update({
   id: '/compliance',
   path: '/compliance',
@@ -91,6 +98,11 @@ const LayoutReadinessRoute = LayoutReadinessRouteImport.update({
   path: '/readiness',
   getParentRoute: () => LayoutRoute,
 } as any)
+const LayoutReportsRoute = LayoutReportsRouteImport.update({
+  id: '/reports',
+  path: '/reports',
+  getParentRoute: () => LayoutRoute,
+} as any)
 const LayoutSettingsRoute = LayoutSettingsRouteImport.update({
   id: '/settings',
   path: '/settings',
@@ -119,12 +131,14 @@ export interface FileRoutesByFullPath {
   '/reset-password': typeof ResetPasswordRoute
   '/signup': typeof SignupRoute
   '/admin': typeof LayoutAdminRoute
+  '/audit': typeof LayoutAuditRoute
   '/compliance': typeof LayoutComplianceRoute
   '/costs': typeof LayoutCostsRoute
   '/items': typeof LayoutItemsRoute
   '/maintenance': typeof LayoutMaintenanceRoute
   '/organizations': typeof LayoutOrganizationsRoute
   '/readiness': typeof LayoutReadinessRoute
+  '/reports': typeof LayoutReportsRoute
   '/settings': typeof LayoutSettingsRoute
   '/transfers': typeof LayoutTransfersRoute
   '/assets/$assetId': typeof LayoutAssetsAssetIdRoute
@@ -136,12 +150,14 @@ export interface FileRoutesByTo {
   '/reset-password': typeof ResetPasswordRoute
   '/signup': typeof SignupRoute
   '/admin': typeof LayoutAdminRoute
+  '/audit': typeof LayoutAuditRoute
   '/compliance': typeof LayoutComplianceRoute
   '/costs': typeof LayoutCostsRoute
   '/items': typeof LayoutItemsRoute
   '/maintenance': typeof LayoutMaintenanceRoute
   '/organizations': typeof LayoutOrganizationsRoute
   '/readiness': typeof LayoutReadinessRoute
+  '/reports': typeof LayoutReportsRoute
   '/settings': typeof LayoutSettingsRoute
   '/transfers': typeof LayoutTransfersRoute
   '/': typeof LayoutIndexRoute
@@ -156,12 +172,14 @@ export interface FileRoutesById {
   '/reset-password': typeof ResetPasswordRoute
   '/signup': typeof SignupRoute
   '/_layout/admin': typeof LayoutAdminRoute
+  '/_layout/audit': typeof LayoutAuditRoute
   '/_layout/compliance': typeof LayoutComplianceRoute
   '/_layout/costs': typeof LayoutCostsRoute
   '/_layout/items': typeof LayoutItemsRoute
   '/_layout/maintenance': typeof LayoutMaintenanceRoute
   '/_layout/organizations': typeof LayoutOrganizationsRoute
   '/_layout/readiness': typeof LayoutReadinessRoute
+  '/_layout/reports': typeof LayoutReportsRoute
   '/_layout/settings': typeof LayoutSettingsRoute
   '/_layout/transfers': typeof LayoutTransfersRoute
   '/_layout/': typeof LayoutIndexRoute
@@ -177,12 +195,14 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/signup'
     | '/admin'
+    | '/audit'
     | '/compliance'
     | '/costs'
     | '/items'
     | '/maintenance'
     | '/organizations'
     | '/readiness'
+    | '/reports'
     | '/settings'
     | '/transfers'
     | '/assets/$assetId'
@@ -194,12 +214,14 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/signup'
     | '/admin'
+    | '/audit'
     | '/compliance'
     | '/costs'
     | '/items'
     | '/maintenance'
     | '/organizations'
     | '/readiness'
+    | '/reports'
     | '/settings'
     | '/transfers'
     | '/'
@@ -213,12 +235,14 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/signup'
     | '/_layout/admin'
+    | '/_layout/audit'
     | '/_layout/compliance'
     | '/_layout/costs'
     | '/_layout/items'
     | '/_layout/maintenance'
     | '/_layout/organizations'
     | '/_layout/readiness'
+    | '/_layout/reports'
     | '/_layout/settings'
     | '/_layout/transfers'
     | '/_layout/'
@@ -285,6 +309,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LayoutAdminRouteImport
       parentRoute: typeof LayoutRoute
     }
+    '/_layout/audit': {
+      id: '/_layout/audit'
+      path: '/audit'
+      fullPath: '/audit'
+      preLoaderRoute: typeof LayoutAuditRouteImport
+      parentRoute: typeof LayoutRoute
+    }
     '/_layout/compliance': {
       id: '/_layout/compliance'
       path: '/compliance'
@@ -327,6 +358,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LayoutReadinessRouteImport
       parentRoute: typeof LayoutRoute
     }
+    '/_layout/reports': {
+      id: '/_layout/reports'
+      path: '/reports'
+      fullPath: '/reports'
+      preLoaderRoute: typeof LayoutReportsRouteImport
+      parentRoute: typeof LayoutRoute
+    }
     '/_layout/settings': {
       id: '/_layout/settings'
       path: '/settings'
@@ -360,12 +398,14 @@ declare module '@tanstack/react-router' {
 
 interface LayoutRouteChildren {
   LayoutAdminRoute: typeof LayoutAdminRoute
+  LayoutAuditRoute: typeof LayoutAuditRoute
   LayoutComplianceRoute: typeof LayoutComplianceRoute
   LayoutCostsRoute: typeof LayoutCostsRoute
   LayoutItemsRoute: typeof LayoutItemsRoute
   LayoutMaintenanceRoute: typeof LayoutMaintenanceRoute
   LayoutOrganizationsRoute: typeof LayoutOrganizationsRoute
   LayoutReadinessRoute: typeof LayoutReadinessRoute
+  LayoutReportsRoute: typeof LayoutReportsRoute
   LayoutSettingsRoute: typeof LayoutSettingsRoute
   LayoutTransfersRoute: typeof LayoutTransfersRoute
   LayoutIndexRoute: typeof LayoutIndexRoute
@@ -375,12 +415,14 @@ interface LayoutRouteChildren {
 
 const LayoutRouteChildren: LayoutRouteChildren = {
   LayoutAdminRoute: LayoutAdminRoute,
+  LayoutAuditRoute: LayoutAuditRoute,
   LayoutComplianceRoute: LayoutComplianceRoute,
   LayoutCostsRoute: LayoutCostsRoute,
   LayoutItemsRoute: LayoutItemsRoute,
   LayoutMaintenanceRoute: LayoutMaintenanceRoute,
   LayoutOrganizationsRoute: LayoutOrganizationsRoute,
   LayoutReadinessRoute: LayoutReadinessRoute,
+  LayoutReportsRoute: LayoutReportsRoute,
   LayoutSettingsRoute: LayoutSettingsRoute,
   LayoutTransfersRoute: LayoutTransfersRoute,
   LayoutIndexRoute: LayoutIndexRoute,

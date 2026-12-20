@@ -3,7 +3,7 @@ import { createFileRoute, Link as RouterLink } from "@tanstack/react-router"
 import { Archive, ArrowLeft, Pencil } from "lucide-react"
 import { useState } from "react"
 
-import { type AssetStatus, AssetsService, CostsService, OrganizationsService, ReadinessService } from "@/client"
+import { type AssetStatus, AssetsService, CostsService, type OrbitBriefPublic, OrganizationsService, ReadinessService, ReportingService } from "@/client"
 import { AssetFormDialog } from "@/components/Assets/AssetFormDialog"
 import { AssetQrCode } from "@/components/Assets/AssetQrCode"
 import { PageHeader } from "@/components/Common/PageHeader"
@@ -421,6 +421,65 @@ function PassportReadinessSection({
               <li key={item}>{item}</li>
             ))}
           </ul>
+        </div>
+      )}
+
+      <OrbitBriefPanel orgId={orgId} assetId={assetId} />
+    </div>
+  )
+}
+
+function OrbitBriefPanel({
+  orgId,
+  assetId,
+}: {
+  orgId: string
+  assetId: string
+}) {
+  const [brief, setBrief] = useState<OrbitBriefPublic | null>(null)
+  const { showErrorToast } = useCustomToast()
+  const briefMutation = useMutation({
+    mutationFn: async () => {
+      const res = await ReportingService.createAssetOrbitBrief({
+        path: { org_id: orgId, asset_id: assetId },
+      })
+      return res.data
+    },
+    onSuccess: (d) => setBrief(d),
+    onError: (err) =>
+      showErrorToast(err instanceof Error ? err.message : "Unable to generate OrbitBrief"),
+  })
+
+  return (
+    <div className="rounded-lg border border-border/70 bg-card p-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h4 className="text-sm font-semibold">OrbitBrief Advisory</h4>
+          <p className="text-xs text-muted-foreground">
+            Synthesizes allowlisted readiness and cost evidence (uses Gemini if enabled, otherwise rule-based fallback).
+          </p>
+        </div>
+        <Button
+          size="sm"
+          variant="outline"
+          onClick={() => briefMutation.mutate()}
+          disabled={briefMutation.isPending}
+        >
+          {briefMutation.isPending ? "Generating..." : "Generate OrbitBrief"}
+        </Button>
+      </div>
+      {brief && (
+        <div className="mt-3 space-y-2 rounded-md border border-border/60 bg-muted/30 p-3 text-sm">
+          <div className="flex items-center justify-between text-xs">
+            <span className="rounded bg-primary/10 px-2 py-0.5 font-mono uppercase text-primary">
+              {brief.mode === "gemini" ? `AI-Generated (${brief.model})` : "Rule-Based Fallback"}
+            </span>
+            <span className="text-muted-foreground">
+              {new Date(brief.generated_at).toLocaleString()}
+            </span>
+          </div>
+          <p>{brief.summary}</p>
+          <p className="text-xs text-muted-foreground">{brief.disclaimer}</p>
         </div>
       )}
     </div>

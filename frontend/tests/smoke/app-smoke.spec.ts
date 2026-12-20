@@ -91,6 +91,18 @@ test.describe("AssetOrbit Non-Destructive Smoke Suite", () => {
     await expect(page.getByText(/Outcome:/)).toBeVisible()
     await page.screenshot({ path: `${SHOT_DIR}/smoke-costs-dark.png` })
 
+    await page.goto("/reports")
+    await expect(
+      page.getByRole("heading", { name: "Reports & Exports" }),
+    ).toBeVisible()
+    await page.screenshot({ path: `${SHOT_DIR}/smoke-reports-dark.png` })
+
+    await page.goto("/audit")
+    await expect(
+      page.getByRole("heading", { name: "Audit Centre" }),
+    ).toBeVisible()
+    await page.screenshot({ path: `${SHOT_DIR}/smoke-audit-dark.png` })
+
     // 7. Mobile viewport check
     await page.setViewportSize({ width: 390, height: 844 })
     await page.goto("/assets")
