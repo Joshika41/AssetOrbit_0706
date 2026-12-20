@@ -1,7 +1,9 @@
 import {
+  Activity,
   ArrowLeftRight,
   Building2,
   Cpu,
+  DollarSign,
   Home,
   ShieldCheck,
   Users,
@@ -26,6 +28,8 @@ import { User } from "./User"
 const baseItems: Item[] = [
   { icon: Home, title: "Overview", path: "/" },
   { icon: Cpu, title: "Assets", path: "/assets" },
+  { icon: Activity, title: "Readiness", path: "/readiness" },
+  { icon: DollarSign, title: "Costs", path: "/costs" },
   { icon: Wrench, title: "Maintenance", path: "/maintenance" },
   { icon: ShieldCheck, title: "Compliance", path: "/compliance" },
   { icon: ArrowLeftRight, title: "Transfers", path: "/transfers" },

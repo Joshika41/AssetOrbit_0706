@@ -34,6 +34,8 @@ export const Route = createFileRoute("/_layout")({
 const ROUTE_TITLES: Record<string, string> = {
   "/": "Overview",
   "/assets": "Assets",
+  "/readiness": "Readiness Intelligence",
+  "/costs": "Lifecycle Costs",
   "/maintenance": "Maintenance",
   "/compliance": "Compliance",
   "/transfers": "Transfers",

@@ -3,11 +3,13 @@ from fastapi import APIRouter
 from app.api.routes import (
     assets,
     compliance,
+    costs,
     items,
     lifecycle,
     login,
     organizations,
     private,
+    readiness,
     users,
     utils,
 )
@@ -22,7 +24,8 @@ api_router.include_router(organizations.router)
 api_router.include_router(assets.router)
 api_router.include_router(lifecycle.router)
 api_router.include_router(compliance.router)
-
+api_router.include_router(readiness.router)
+api_router.include_router(costs.router)
 
 if settings.FASTAPI_ENV == "development":
     api_router.include_router(private.router)

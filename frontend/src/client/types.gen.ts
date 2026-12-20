@@ -5,6 +5,32 @@ export type ClientOptions = {
 };
 
 /**
+ * ActionCentrePublic
+ */
+export type ActionCentrePublic = {
+    /**
+     * Evaluated At
+     */
+    evaluated_at: string;
+    /**
+     * Policy Version
+     */
+    policy_version: string;
+    /**
+     * Blocker Count
+     */
+    blocker_count: number;
+    /**
+     * Warning Count
+     */
+    warning_count: number;
+    /**
+     * Items
+     */
+    items: Array<ReadinessFinding>;
+};
+
+/**
  * AssetCategoriesPublic
  */
 export type AssetCategoriesPublic = {
@@ -68,6 +94,56 @@ export type AssetCategoryPublic = {
      * Updated At
      */
     updated_at: string;
+};
+
+/**
+ * AssetCostBreakdownPublic
+ */
+export type AssetCostBreakdownPublic = {
+    /**
+     * Asset Id
+     */
+    asset_id: string;
+    /**
+     * Asset Code
+     */
+    asset_code: string;
+    /**
+     * Asset Name
+     */
+    asset_name: string;
+    /**
+     * Currency
+     */
+    currency: string;
+    /**
+     * Acquisition Cost
+     */
+    acquisition_cost: string | null;
+    /**
+     * Preventive Maintenance Cost
+     */
+    preventive_maintenance_cost: string;
+    /**
+     * Corrective Repair Cost
+     */
+    corrective_repair_cost: string;
+    /**
+     * Other Expense Cost
+     */
+    other_expense_cost: string;
+    /**
+     * Total Recorded Ownership Cost
+     */
+    total_recorded_ownership_cost: string | null;
+    /**
+     * Repair Frequency
+     */
+    repair_frequency: number;
+    /**
+     * Has Missing Cost Data
+     */
+    has_missing_cost_data: boolean;
 };
 
 /**
@@ -285,6 +361,82 @@ export type AssetEventsPublic = {
 };
 
 /**
+ * AssetExpenseCreate
+ */
+export type AssetExpenseCreate = {
+    /**
+     * Asset Id
+     */
+    asset_id: string;
+    /**
+     * Expense Type
+     */
+    expense_type?: string;
+    /**
+     * Description
+     */
+    description: string;
+    /**
+     * Amount
+     */
+    amount: number | string;
+    /**
+     * Currency
+     */
+    currency?: string;
+    /**
+     * Incurred At
+     */
+    incurred_at?: string | null;
+};
+
+/**
+ * AssetExpensePublic
+ */
+export type AssetExpensePublic = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Organization Id
+     */
+    organization_id: string;
+    /**
+     * Asset Id
+     */
+    asset_id: string;
+    /**
+     * Expense Type
+     */
+    expense_type: string;
+    /**
+     * Description
+     */
+    description: string;
+    /**
+     * Amount
+     */
+    amount: string;
+    /**
+     * Currency
+     */
+    currency: string;
+    /**
+     * Incurred At
+     */
+    incurred_at: string;
+    /**
+     * Created By User Id
+     */
+    created_by_user_id: string;
+    /**
+     * Created At
+     */
+    created_at: string;
+};
+
+/**
  * AssetPublic
  */
 export type AssetPublic = {
@@ -374,6 +526,51 @@ export type AssetPublic = {
      * Updated At
      */
     updated_at: string;
+};
+
+/**
+ * AssetReadinessPublic
+ */
+export type AssetReadinessPublic = {
+    /**
+     * Asset Id
+     */
+    asset_id: string;
+    /**
+     * Asset Code
+     */
+    asset_code: string;
+    /**
+     * Asset Name
+     */
+    asset_name: string;
+    lifecycle_status: AssetStatus;
+    criticality: AssetCriticality;
+    state: ReadinessState;
+    /**
+     * Evaluated At
+     */
+    evaluated_at: string;
+    /**
+     * Policy Version
+     */
+    policy_version: string;
+    /**
+     * Blockers
+     */
+    blockers: Array<ReadinessFinding>;
+    /**
+     * Warnings
+     */
+    warnings: Array<ReadinessFinding>;
+    /**
+     * Supporting Evidence
+     */
+    supporting_evidence: Array<string>;
+    /**
+     * Explanation
+     */
+    explanation: string;
 };
 
 /**
@@ -893,6 +1090,258 @@ export type ComplianceSummaryPublic = {
 };
 
 /**
+ * CostScenarioCompareRequest
+ */
+export type CostScenarioCompareRequest = {
+    /**
+     * Asset Id
+     */
+    asset_id: string;
+    /**
+     * Name
+     */
+    name?: string;
+    /**
+     * Currency
+     */
+    currency?: string | null;
+    /**
+     * Analysis Period Years
+     */
+    analysis_period_years: number;
+    /**
+     * Immediate Repair Estimate
+     */
+    immediate_repair_estimate: number | string;
+    /**
+     * Existing Annual Maintenance
+     */
+    existing_annual_maintenance: number | string;
+    /**
+     * Replacement Quotation
+     */
+    replacement_quotation: number | string;
+    /**
+     * Replacement Annual Maintenance
+     */
+    replacement_annual_maintenance: number | string;
+    /**
+     * Installation Cost
+     */
+    installation_cost?: number | string;
+    /**
+     * Disposal Proceeds
+     */
+    disposal_proceeds?: number | string;
+    /**
+     * Existing Downtime Cost
+     */
+    existing_downtime_cost?: number | string;
+    /**
+     * Replacement Downtime Cost
+     */
+    replacement_downtime_cost?: number | string;
+    /**
+     * Notes
+     */
+    notes?: string | null;
+};
+
+/**
+ * CostScenarioComparisonPublic
+ */
+export type CostScenarioComparisonPublic = {
+    /**
+     * Asset Id
+     */
+    asset_id: string;
+    /**
+     * Asset Code
+     */
+    asset_code: string;
+    /**
+     * Asset Name
+     */
+    asset_name: string;
+    /**
+     * Currency
+     */
+    currency: string;
+    /**
+     * Analysis Period Years
+     */
+    analysis_period_years: number;
+    /**
+     * Retain Total Projected
+     */
+    retain_total_projected: string;
+    /**
+     * Replace Total Projected
+     */
+    replace_total_projected: string;
+    /**
+     * Projected Difference
+     */
+    projected_difference: string;
+    /**
+     * Favorable Option
+     */
+    favorable_option: string;
+    /**
+     * Policy Version
+     */
+    policy_version: string;
+    /**
+     * Assumptions
+     */
+    assumptions: Array<string>;
+    /**
+     * Limitations
+     */
+    limitations: Array<string>;
+    /**
+     * Explanation
+     */
+    explanation: string;
+    /**
+     * Asset Age Years
+     */
+    asset_age_years: number | null;
+    /**
+     * Historical Repair Count
+     */
+    historical_repair_count: number;
+    /**
+     * Historical Total Recorded
+     */
+    historical_total_recorded: string | null;
+};
+
+/**
+ * CostScenarioPublic
+ */
+export type CostScenarioPublic = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Organization Id
+     */
+    organization_id: string;
+    /**
+     * Asset Id
+     */
+    asset_id: string;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Currency
+     */
+    currency: string;
+    /**
+     * Analysis Period Years
+     */
+    analysis_period_years: number;
+    /**
+     * Immediate Repair Estimate
+     */
+    immediate_repair_estimate: string;
+    /**
+     * Existing Annual Maintenance
+     */
+    existing_annual_maintenance: string;
+    /**
+     * Replacement Quotation
+     */
+    replacement_quotation: string;
+    /**
+     * Replacement Annual Maintenance
+     */
+    replacement_annual_maintenance: string;
+    /**
+     * Installation Cost
+     */
+    installation_cost: string;
+    /**
+     * Disposal Proceeds
+     */
+    disposal_proceeds: string;
+    /**
+     * Existing Downtime Cost
+     */
+    existing_downtime_cost: string;
+    /**
+     * Replacement Downtime Cost
+     */
+    replacement_downtime_cost: string;
+    /**
+     * Retain Total Projected
+     */
+    retain_total_projected: string;
+    /**
+     * Replace Total Projected
+     */
+    replace_total_projected: string;
+    /**
+     * Projected Difference
+     */
+    projected_difference: string;
+    /**
+     * Favorable Option
+     */
+    favorable_option: string;
+    /**
+     * Policy Version
+     */
+    policy_version: string;
+    /**
+     * Notes
+     */
+    notes: string | null;
+    /**
+     * Created By User Id
+     */
+    created_by_user_id: string;
+    /**
+     * Created At
+     */
+    created_at: string;
+};
+
+/**
+ * CurrencyTotalsPublic
+ */
+export type CurrencyTotalsPublic = {
+    /**
+     * Currency
+     */
+    currency: string;
+    /**
+     * Acquisition Total
+     */
+    acquisition_total: string;
+    /**
+     * Preventive Total
+     */
+    preventive_total: string;
+    /**
+     * Corrective Total
+     */
+    corrective_total: string;
+    /**
+     * Other Total
+     */
+    other_total: string;
+    /**
+     * Total Recorded Ownership
+     */
+    total_recorded_ownership: string;
+};
+
+/**
  * DepartmentCreate
  */
 export type DepartmentCreate = {
@@ -1330,6 +1779,36 @@ export type Message = {
 };
 
 /**
+ * MonthlyExpenditurePublic
+ */
+export type MonthlyExpenditurePublic = {
+    /**
+     * Month
+     */
+    month: string;
+    /**
+     * Currency
+     */
+    currency: string;
+    /**
+     * Preventive Cost
+     */
+    preventive_cost: string;
+    /**
+     * Corrective Cost
+     */
+    corrective_cost: string;
+    /**
+     * Other Cost
+     */
+    other_cost: string;
+    /**
+     * Total Cost
+     */
+    total_cost: string;
+};
+
+/**
  * NewPassword
  */
 export type NewPassword = {
@@ -1341,6 +1820,28 @@ export type NewPassword = {
      * New Password
      */
     new_password: string;
+};
+
+/**
+ * OrganizationCostSummaryPublic
+ */
+export type OrganizationCostSummaryPublic = {
+    /**
+     * Currency Totals
+     */
+    currency_totals: Array<CurrencyTotalsPublic>;
+    /**
+     * Monthly Expenditure
+     */
+    monthly_expenditure: Array<MonthlyExpenditurePublic>;
+    /**
+     * Highest Cost Assets
+     */
+    highest_cost_assets: Array<AssetCostBreakdownPublic>;
+    /**
+     * Assets With Missing Costs
+     */
+    assets_with_missing_costs: number;
 };
 
 /**
@@ -1484,6 +1985,25 @@ export type OrganizationPublic = {
      * Updated At
      */
     updated_at: string;
+};
+
+/**
+ * OrganizationReadinessPublic
+ */
+export type OrganizationReadinessPublic = {
+    /**
+     * Evaluated At
+     */
+    evaluated_at: string;
+    /**
+     * Policy Version
+     */
+    policy_version: string;
+    summary: ReadinessSummaryPublic;
+    /**
+     * Assets
+     */
+    assets: Array<AssetReadinessPublic>;
 };
 
 /**
@@ -1721,6 +2241,88 @@ export type PrivateUserCreate = {
      * Is Verified
      */
     is_verified?: boolean;
+};
+
+/**
+ * ReadinessFinding
+ */
+export type ReadinessFinding = {
+    /**
+     * Record Type
+     */
+    record_type: string;
+    /**
+     * Record Id
+     */
+    record_id: string;
+    /**
+     * Asset Id
+     */
+    asset_id: string;
+    /**
+     * Asset Code
+     */
+    asset_code: string;
+    /**
+     * Asset Name
+     */
+    asset_name: string;
+    asset_criticality: AssetCriticality;
+    /**
+     * Severity
+     */
+    severity: string;
+    /**
+     * Title
+     */
+    title: string;
+    /**
+     * Detail
+     */
+    detail: string;
+    /**
+     * Due Date
+     */
+    due_date?: string | null;
+    /**
+     * Recommended Action
+     */
+    recommended_action: string;
+    /**
+     * Destination Route
+     */
+    destination_route: string;
+};
+
+/**
+ * ReadinessState
+ */
+export type ReadinessState = 'ready' | 'attention_required' | 'not_ready' | 'insufficient_evidence' | 'not_applicable';
+
+/**
+ * ReadinessSummaryPublic
+ */
+export type ReadinessSummaryPublic = {
+    /**
+     * Ready
+     */
+    ready: number;
+    /**
+     * Attention Required
+     */
+    attention_required: number;
+    /**
+     * Not Ready
+     */
+    not_ready: number;
+    /**
+     * Insufficient Evidence
+     */
+    insufficient_evidence: number;
+    /**
+     * Not Applicable
+     */
+    not_applicable: number;
 };
 
 /**
@@ -4548,6 +5150,309 @@ export type complianceUploadAssetPhotoResponses = {
 };
 
 export type complianceUploadAssetPhotoResponse = complianceUploadAssetPhotoResponses[keyof complianceUploadAssetPhotoResponses];
+
+export type readinessGetOrganizationReadinessData = {
+    body?: never;
+    path: {
+        /**
+         * Org Id
+         *
+         * Organization UUID
+         */
+        org_id: string;
+    };
+    query?: never;
+    url: '/api/v1/organizations/{org_id}/readiness';
+};
+
+export type readinessGetOrganizationReadinessErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type readinessGetOrganizationReadinessError = readinessGetOrganizationReadinessErrors[keyof readinessGetOrganizationReadinessErrors];
+
+export type readinessGetOrganizationReadinessResponses = {
+    /**
+     * Successful Response
+     */
+    200: OrganizationReadinessPublic;
+};
+
+export type readinessGetOrganizationReadinessResponse = readinessGetOrganizationReadinessResponses[keyof readinessGetOrganizationReadinessResponses];
+
+export type readinessGetAssetReadinessData = {
+    body?: never;
+    path: {
+        /**
+         * Asset Id
+         */
+        asset_id: string;
+        /**
+         * Org Id
+         *
+         * Organization UUID
+         */
+        org_id: string;
+    };
+    query?: never;
+    url: '/api/v1/organizations/{org_id}/assets/{asset_id}/readiness';
+};
+
+export type readinessGetAssetReadinessErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type readinessGetAssetReadinessError = readinessGetAssetReadinessErrors[keyof readinessGetAssetReadinessErrors];
+
+export type readinessGetAssetReadinessResponses = {
+    /**
+     * Successful Response
+     */
+    200: AssetReadinessPublic;
+};
+
+export type readinessGetAssetReadinessResponse = readinessGetAssetReadinessResponses[keyof readinessGetAssetReadinessResponses];
+
+export type readinessGetActionCentreData = {
+    body?: never;
+    path: {
+        /**
+         * Org Id
+         *
+         * Organization UUID
+         */
+        org_id: string;
+    };
+    query?: never;
+    url: '/api/v1/organizations/{org_id}/actions';
+};
+
+export type readinessGetActionCentreErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type readinessGetActionCentreError = readinessGetActionCentreErrors[keyof readinessGetActionCentreErrors];
+
+export type readinessGetActionCentreResponses = {
+    /**
+     * Successful Response
+     */
+    200: ActionCentrePublic;
+};
+
+export type readinessGetActionCentreResponse = readinessGetActionCentreResponses[keyof readinessGetActionCentreResponses];
+
+export type costsGetOrganizationCostSummaryData = {
+    body?: never;
+    path: {
+        /**
+         * Org Id
+         *
+         * Organization UUID
+         */
+        org_id: string;
+    };
+    query?: never;
+    url: '/api/v1/organizations/{org_id}/costs/summary';
+};
+
+export type costsGetOrganizationCostSummaryErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type costsGetOrganizationCostSummaryError = costsGetOrganizationCostSummaryErrors[keyof costsGetOrganizationCostSummaryErrors];
+
+export type costsGetOrganizationCostSummaryResponses = {
+    /**
+     * Successful Response
+     */
+    200: OrganizationCostSummaryPublic;
+};
+
+export type costsGetOrganizationCostSummaryResponse = costsGetOrganizationCostSummaryResponses[keyof costsGetOrganizationCostSummaryResponses];
+
+export type costsGetAssetCostBreakdownData = {
+    body?: never;
+    path: {
+        /**
+         * Asset Id
+         */
+        asset_id: string;
+        /**
+         * Org Id
+         *
+         * Organization UUID
+         */
+        org_id: string;
+    };
+    query?: never;
+    url: '/api/v1/organizations/{org_id}/assets/{asset_id}/costs';
+};
+
+export type costsGetAssetCostBreakdownErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type costsGetAssetCostBreakdownError = costsGetAssetCostBreakdownErrors[keyof costsGetAssetCostBreakdownErrors];
+
+export type costsGetAssetCostBreakdownResponses = {
+    /**
+     * Successful Response
+     */
+    200: AssetCostBreakdownPublic;
+};
+
+export type costsGetAssetCostBreakdownResponse = costsGetAssetCostBreakdownResponses[keyof costsGetAssetCostBreakdownResponses];
+
+export type costsCreateAssetExpenseData = {
+    body: AssetExpenseCreate;
+    path: {
+        /**
+         * Org Id
+         *
+         * Organization UUID
+         */
+        org_id: string;
+    };
+    query?: never;
+    url: '/api/v1/organizations/{org_id}/costs/expenses';
+};
+
+export type costsCreateAssetExpenseErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type costsCreateAssetExpenseError = costsCreateAssetExpenseErrors[keyof costsCreateAssetExpenseErrors];
+
+export type costsCreateAssetExpenseResponses = {
+    /**
+     * Successful Response
+     */
+    201: AssetExpensePublic;
+};
+
+export type costsCreateAssetExpenseResponse = costsCreateAssetExpenseResponses[keyof costsCreateAssetExpenseResponses];
+
+export type costsCompareCostScenarioData = {
+    body: CostScenarioCompareRequest;
+    path: {
+        /**
+         * Org Id
+         *
+         * Organization UUID
+         */
+        org_id: string;
+    };
+    query?: never;
+    url: '/api/v1/organizations/{org_id}/costs/scenarios/compare';
+};
+
+export type costsCompareCostScenarioErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type costsCompareCostScenarioError = costsCompareCostScenarioErrors[keyof costsCompareCostScenarioErrors];
+
+export type costsCompareCostScenarioResponses = {
+    /**
+     * Successful Response
+     */
+    200: CostScenarioComparisonPublic;
+};
+
+export type costsCompareCostScenarioResponse = costsCompareCostScenarioResponses[keyof costsCompareCostScenarioResponses];
+
+export type costsListCostScenariosData = {
+    body?: never;
+    path: {
+        /**
+         * Org Id
+         *
+         * Organization UUID
+         */
+        org_id: string;
+    };
+    query?: {
+        /**
+         * Asset Id
+         */
+        asset_id?: string | null;
+    };
+    url: '/api/v1/organizations/{org_id}/costs/scenarios';
+};
+
+export type costsListCostScenariosErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type costsListCostScenariosError = costsListCostScenariosErrors[keyof costsListCostScenariosErrors];
+
+export type costsListCostScenariosResponses = {
+    /**
+     * Response Costs-List Cost Scenarios
+     *
+     * Successful Response
+     */
+    200: Array<CostScenarioPublic>;
+};
+
+export type costsListCostScenariosResponse = costsListCostScenariosResponses[keyof costsListCostScenariosResponses];
+
+export type costsSaveCostScenarioData = {
+    body: CostScenarioCompareRequest;
+    path: {
+        /**
+         * Org Id
+         *
+         * Organization UUID
+         */
+        org_id: string;
+    };
+    query?: never;
+    url: '/api/v1/organizations/{org_id}/costs/scenarios';
+};
+
+export type costsSaveCostScenarioErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type costsSaveCostScenarioError = costsSaveCostScenarioErrors[keyof costsSaveCostScenarioErrors];
+
+export type costsSaveCostScenarioResponses = {
+    /**
+     * Successful Response
+     */
+    201: CostScenarioPublic;
+};
+
+export type costsSaveCostScenarioResponse = costsSaveCostScenarioResponses[keyof costsSaveCostScenarioResponses];
 
 export type privateCreateUserData = {
     body: PrivateUserCreate;

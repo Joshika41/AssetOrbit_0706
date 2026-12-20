@@ -36,7 +36,9 @@ test.describe("AssetOrbit Non-Destructive Smoke Suite", () => {
     await expect(page.getByRole("heading", { name: "Overview" })).toBeVisible()
     await page.screenshot({ path: `${SHOT_DIR}/smoke-overview-dark.png` })
 
-    await page.getByRole("button", { name: "Toggle navigation sidebar" }).click()
+    await page
+      .getByRole("button", { name: "Toggle navigation sidebar" })
+      .click()
     await page.waitForTimeout(200)
     await page.reload()
     await expect(page.getByRole("heading", { name: "Overview" })).toBeVisible()
@@ -72,6 +74,22 @@ test.describe("AssetOrbit Non-Destructive Smoke Suite", () => {
       page.getByRole("heading", { name: "Compliance & Document Vault" }),
     ).toBeVisible()
     await page.screenshot({ path: `${SHOT_DIR}/smoke-compliance-dark.png` })
+
+    await page.goto("/readiness")
+    await expect(
+      page.getByRole("heading", {
+        name: "Readiness Intelligence & Action Centre",
+      }),
+    ).toBeVisible()
+    await page.screenshot({ path: `${SHOT_DIR}/smoke-readiness-dark.png` })
+
+    await page.goto("/costs")
+    await expect(
+      page.getByRole("heading", { name: "Lifecycle Cost Intelligence" }),
+    ).toBeVisible()
+    await page.getByRole("button", { name: "Run Comparison" }).click()
+    await expect(page.getByText(/Outcome:/)).toBeVisible()
+    await page.screenshot({ path: `${SHOT_DIR}/smoke-costs-dark.png` })
 
     // 7. Mobile viewport check
     await page.setViewportSize({ width: 390, height: 844 })

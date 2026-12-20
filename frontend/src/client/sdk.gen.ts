@@ -2,7 +2,7 @@
 
 import { type Client, formDataBodySerializer, type Options as Options2, type TDataShape, urlSearchParamsBodySerializer } from './client';
 import { client } from './client.gen';
-import type { assetsArchiveAssetData, assetsArchiveAssetErrors, assetsArchiveAssetResponses, assetsCreateAssetCategoryData, assetsCreateAssetCategoryErrors, assetsCreateAssetCategoryResponses, assetsCreateAssetData, assetsCreateAssetErrors, assetsCreateAssetResponses, assetsGetAssetData, assetsGetAssetErrors, assetsGetAssetResponses, assetsListAssetCategoriesData, assetsListAssetCategoriesErrors, assetsListAssetCategoriesResponses, assetsListAssetEventsData, assetsListAssetEventsErrors, assetsListAssetEventsResponses, assetsListAssetsData, assetsListAssetsErrors, assetsListAssetsResponses, assetsUpdateAssetData, assetsUpdateAssetErrors, assetsUpdateAssetResponses, complianceCreateComplianceRequirementData, complianceCreateComplianceRequirementErrors, complianceCreateComplianceRequirementResponses, complianceDownloadDocumentData, complianceDownloadDocumentErrors, complianceDownloadDocumentResponses, complianceGetAssetPhotoData, complianceGetAssetPhotoErrors, complianceGetAssetPhotoResponses, complianceGetComplianceOverviewData, complianceGetComplianceOverviewErrors, complianceGetComplianceOverviewResponses, complianceListAssetDocumentsData, complianceListAssetDocumentsErrors, complianceListAssetDocumentsResponses, complianceListComplianceRequirementsData, complianceListComplianceRequirementsErrors, complianceListComplianceRequirementsResponses, complianceListDocumentVersionsData, complianceListDocumentVersionsErrors, complianceListDocumentVersionsResponses, complianceRenewAssetDocumentData, complianceRenewAssetDocumentErrors, complianceRenewAssetDocumentResponses, complianceUploadAssetDocumentData, complianceUploadAssetDocumentErrors, complianceUploadAssetDocumentResponses, complianceUploadAssetPhotoData, complianceUploadAssetPhotoErrors, complianceUploadAssetPhotoResponses, complianceVerifyAssetDocumentData, complianceVerifyAssetDocumentErrors, complianceVerifyAssetDocumentResponses, itemsCreateItemData, itemsCreateItemErrors, itemsCreateItemResponses, itemsDeleteItemData, itemsDeleteItemErrors, itemsDeleteItemResponses, itemsReadItemData, itemsReadItemErrors, itemsReadItemResponses, itemsReadItemsData, itemsReadItemsErrors, itemsReadItemsResponses, itemsUpdateItemData, itemsUpdateItemErrors, itemsUpdateItemResponses, lifecycleApproveTransferData, lifecycleApproveTransferErrors, lifecycleApproveTransferResponses, lifecycleCompleteInspectionData, lifecycleCompleteInspectionErrors, lifecycleCompleteInspectionResponses, lifecycleCompletePreventiveScheduleData, lifecycleCompletePreventiveScheduleErrors, lifecycleCompletePreventiveScheduleResponses, lifecycleConvertFailedInspectionToWorkOrderData, lifecycleConvertFailedInspectionToWorkOrderErrors, lifecycleConvertFailedInspectionToWorkOrderResponses, lifecycleCreateInspectionData, lifecycleCreateInspectionErrors, lifecycleCreateInspectionResponses, lifecycleCreatePreventiveScheduleData, lifecycleCreatePreventiveScheduleErrors, lifecycleCreatePreventiveScheduleResponses, lifecycleCreateWorkOrderData, lifecycleCreateWorkOrderErrors, lifecycleCreateWorkOrderResponses, lifecycleListInspectionsData, lifecycleListInspectionsErrors, lifecycleListInspectionsResponses, lifecycleListMaintenanceRecordsData, lifecycleListMaintenanceRecordsErrors, lifecycleListMaintenanceRecordsResponses, lifecycleListPreventiveSchedulesData, lifecycleListPreventiveSchedulesErrors, lifecycleListPreventiveSchedulesResponses, lifecycleListTransfersData, lifecycleListTransfersErrors, lifecycleListTransfersResponses, lifecycleListWorkOrdersData, lifecycleListWorkOrdersErrors, lifecycleListWorkOrdersResponses, lifecycleReceiveTransferData, lifecycleReceiveTransferErrors, lifecycleReceiveTransferResponses, lifecycleRejectTransferData, lifecycleRejectTransferErrors, lifecycleRejectTransferResponses, lifecycleRequestTransferData, lifecycleRequestTransferErrors, lifecycleRequestTransferResponses, lifecycleUpdateWorkOrderData, lifecycleUpdateWorkOrderErrors, lifecycleUpdateWorkOrderResponses, loginLoginAccessTokenData, loginLoginAccessTokenErrors, loginLoginAccessTokenResponses, loginRecoverPasswordData, loginRecoverPasswordErrors, loginRecoverPasswordHtmlContentData, loginRecoverPasswordHtmlContentErrors, loginRecoverPasswordHtmlContentResponses, loginRecoverPasswordResponses, loginResetPasswordData, loginResetPasswordErrors, loginResetPasswordResponses, loginTestTokenData, loginTestTokenResponses, organizationsAddMemberData, organizationsAddMemberErrors, organizationsAddMemberResponses, organizationsCreateDepartmentData, organizationsCreateDepartmentErrors, organizationsCreateDepartmentResponses, organizationsCreateOrganizationData, organizationsCreateOrganizationErrors, organizationsCreateOrganizationResponses, organizationsCreateSiteData, organizationsCreateSiteErrors, organizationsCreateSiteResponses, organizationsDeleteDepartmentData, organizationsDeleteDepartmentErrors, organizationsDeleteDepartmentResponses, organizationsDeleteSiteData, organizationsDeleteSiteErrors, organizationsDeleteSiteResponses, organizationsGetOrganizationData, organizationsGetOrganizationErrors, organizationsGetOrganizationResponses, organizationsListDepartmentsData, organizationsListDepartmentsErrors, organizationsListDepartmentsResponses, organizationsListMembersData, organizationsListMembersErrors, organizationsListMembersResponses, organizationsListMyOrganizationsData, organizationsListMyOrganizationsResponses, organizationsListSitesData, organizationsListSitesErrors, organizationsListSitesResponses, organizationsRemoveMemberData, organizationsRemoveMemberErrors, organizationsRemoveMemberResponses, organizationsUpdateDepartmentData, organizationsUpdateDepartmentErrors, organizationsUpdateDepartmentResponses, organizationsUpdateMemberData, organizationsUpdateMemberErrors, organizationsUpdateMemberResponses, organizationsUpdateOrganizationData, organizationsUpdateOrganizationErrors, organizationsUpdateOrganizationResponses, organizationsUpdateSiteData, organizationsUpdateSiteErrors, organizationsUpdateSiteResponses, privateCreateUserData, privateCreateUserErrors, privateCreateUserResponses, usersCreateUserData, usersCreateUserErrors, usersCreateUserResponses, usersDeleteUserData, usersDeleteUserErrors, usersDeleteUserMeData, usersDeleteUserMeResponses, usersDeleteUserResponses, usersReadUserByIdData, usersReadUserByIdErrors, usersReadUserByIdResponses, usersReadUserMeData, usersReadUserMeResponses, usersReadUsersData, usersReadUsersErrors, usersReadUsersResponses, usersRegisterUserData, usersRegisterUserErrors, usersRegisterUserResponses, usersUpdatePasswordMeData, usersUpdatePasswordMeErrors, usersUpdatePasswordMeResponses, usersUpdateUserData, usersUpdateUserErrors, usersUpdateUserMeData, usersUpdateUserMeErrors, usersUpdateUserMeResponses, usersUpdateUserResponses, utilsHealthCheckData, utilsHealthCheckResponses, utilsTestEmailData, utilsTestEmailErrors, utilsTestEmailResponses } from './types.gen';
+import type { assetsArchiveAssetData, assetsArchiveAssetErrors, assetsArchiveAssetResponses, assetsCreateAssetCategoryData, assetsCreateAssetCategoryErrors, assetsCreateAssetCategoryResponses, assetsCreateAssetData, assetsCreateAssetErrors, assetsCreateAssetResponses, assetsGetAssetData, assetsGetAssetErrors, assetsGetAssetResponses, assetsListAssetCategoriesData, assetsListAssetCategoriesErrors, assetsListAssetCategoriesResponses, assetsListAssetEventsData, assetsListAssetEventsErrors, assetsListAssetEventsResponses, assetsListAssetsData, assetsListAssetsErrors, assetsListAssetsResponses, assetsUpdateAssetData, assetsUpdateAssetErrors, assetsUpdateAssetResponses, complianceCreateComplianceRequirementData, complianceCreateComplianceRequirementErrors, complianceCreateComplianceRequirementResponses, complianceDownloadDocumentData, complianceDownloadDocumentErrors, complianceDownloadDocumentResponses, complianceGetAssetPhotoData, complianceGetAssetPhotoErrors, complianceGetAssetPhotoResponses, complianceGetComplianceOverviewData, complianceGetComplianceOverviewErrors, complianceGetComplianceOverviewResponses, complianceListAssetDocumentsData, complianceListAssetDocumentsErrors, complianceListAssetDocumentsResponses, complianceListComplianceRequirementsData, complianceListComplianceRequirementsErrors, complianceListComplianceRequirementsResponses, complianceListDocumentVersionsData, complianceListDocumentVersionsErrors, complianceListDocumentVersionsResponses, complianceRenewAssetDocumentData, complianceRenewAssetDocumentErrors, complianceRenewAssetDocumentResponses, complianceUploadAssetDocumentData, complianceUploadAssetDocumentErrors, complianceUploadAssetDocumentResponses, complianceUploadAssetPhotoData, complianceUploadAssetPhotoErrors, complianceUploadAssetPhotoResponses, complianceVerifyAssetDocumentData, complianceVerifyAssetDocumentErrors, complianceVerifyAssetDocumentResponses, costsCompareCostScenarioData, costsCompareCostScenarioErrors, costsCompareCostScenarioResponses, costsCreateAssetExpenseData, costsCreateAssetExpenseErrors, costsCreateAssetExpenseResponses, costsGetAssetCostBreakdownData, costsGetAssetCostBreakdownErrors, costsGetAssetCostBreakdownResponses, costsGetOrganizationCostSummaryData, costsGetOrganizationCostSummaryErrors, costsGetOrganizationCostSummaryResponses, costsListCostScenariosData, costsListCostScenariosErrors, costsListCostScenariosResponses, costsSaveCostScenarioData, costsSaveCostScenarioErrors, costsSaveCostScenarioResponses, itemsCreateItemData, itemsCreateItemErrors, itemsCreateItemResponses, itemsDeleteItemData, itemsDeleteItemErrors, itemsDeleteItemResponses, itemsReadItemData, itemsReadItemErrors, itemsReadItemResponses, itemsReadItemsData, itemsReadItemsErrors, itemsReadItemsResponses, itemsUpdateItemData, itemsUpdateItemErrors, itemsUpdateItemResponses, lifecycleApproveTransferData, lifecycleApproveTransferErrors, lifecycleApproveTransferResponses, lifecycleCompleteInspectionData, lifecycleCompleteInspectionErrors, lifecycleCompleteInspectionResponses, lifecycleCompletePreventiveScheduleData, lifecycleCompletePreventiveScheduleErrors, lifecycleCompletePreventiveScheduleResponses, lifecycleConvertFailedInspectionToWorkOrderData, lifecycleConvertFailedInspectionToWorkOrderErrors, lifecycleConvertFailedInspectionToWorkOrderResponses, lifecycleCreateInspectionData, lifecycleCreateInspectionErrors, lifecycleCreateInspectionResponses, lifecycleCreatePreventiveScheduleData, lifecycleCreatePreventiveScheduleErrors, lifecycleCreatePreventiveScheduleResponses, lifecycleCreateWorkOrderData, lifecycleCreateWorkOrderErrors, lifecycleCreateWorkOrderResponses, lifecycleListInspectionsData, lifecycleListInspectionsErrors, lifecycleListInspectionsResponses, lifecycleListMaintenanceRecordsData, lifecycleListMaintenanceRecordsErrors, lifecycleListMaintenanceRecordsResponses, lifecycleListPreventiveSchedulesData, lifecycleListPreventiveSchedulesErrors, lifecycleListPreventiveSchedulesResponses, lifecycleListTransfersData, lifecycleListTransfersErrors, lifecycleListTransfersResponses, lifecycleListWorkOrdersData, lifecycleListWorkOrdersErrors, lifecycleListWorkOrdersResponses, lifecycleReceiveTransferData, lifecycleReceiveTransferErrors, lifecycleReceiveTransferResponses, lifecycleRejectTransferData, lifecycleRejectTransferErrors, lifecycleRejectTransferResponses, lifecycleRequestTransferData, lifecycleRequestTransferErrors, lifecycleRequestTransferResponses, lifecycleUpdateWorkOrderData, lifecycleUpdateWorkOrderErrors, lifecycleUpdateWorkOrderResponses, loginLoginAccessTokenData, loginLoginAccessTokenErrors, loginLoginAccessTokenResponses, loginRecoverPasswordData, loginRecoverPasswordErrors, loginRecoverPasswordHtmlContentData, loginRecoverPasswordHtmlContentErrors, loginRecoverPasswordHtmlContentResponses, loginRecoverPasswordResponses, loginResetPasswordData, loginResetPasswordErrors, loginResetPasswordResponses, loginTestTokenData, loginTestTokenResponses, organizationsAddMemberData, organizationsAddMemberErrors, organizationsAddMemberResponses, organizationsCreateDepartmentData, organizationsCreateDepartmentErrors, organizationsCreateDepartmentResponses, organizationsCreateOrganizationData, organizationsCreateOrganizationErrors, organizationsCreateOrganizationResponses, organizationsCreateSiteData, organizationsCreateSiteErrors, organizationsCreateSiteResponses, organizationsDeleteDepartmentData, organizationsDeleteDepartmentErrors, organizationsDeleteDepartmentResponses, organizationsDeleteSiteData, organizationsDeleteSiteErrors, organizationsDeleteSiteResponses, organizationsGetOrganizationData, organizationsGetOrganizationErrors, organizationsGetOrganizationResponses, organizationsListDepartmentsData, organizationsListDepartmentsErrors, organizationsListDepartmentsResponses, organizationsListMembersData, organizationsListMembersErrors, organizationsListMembersResponses, organizationsListMyOrganizationsData, organizationsListMyOrganizationsResponses, organizationsListSitesData, organizationsListSitesErrors, organizationsListSitesResponses, organizationsRemoveMemberData, organizationsRemoveMemberErrors, organizationsRemoveMemberResponses, organizationsUpdateDepartmentData, organizationsUpdateDepartmentErrors, organizationsUpdateDepartmentResponses, organizationsUpdateMemberData, organizationsUpdateMemberErrors, organizationsUpdateMemberResponses, organizationsUpdateOrganizationData, organizationsUpdateOrganizationErrors, organizationsUpdateOrganizationResponses, organizationsUpdateSiteData, organizationsUpdateSiteErrors, organizationsUpdateSiteResponses, privateCreateUserData, privateCreateUserErrors, privateCreateUserResponses, readinessGetActionCentreData, readinessGetActionCentreErrors, readinessGetActionCentreResponses, readinessGetAssetReadinessData, readinessGetAssetReadinessErrors, readinessGetAssetReadinessResponses, readinessGetOrganizationReadinessData, readinessGetOrganizationReadinessErrors, readinessGetOrganizationReadinessResponses, usersCreateUserData, usersCreateUserErrors, usersCreateUserResponses, usersDeleteUserData, usersDeleteUserErrors, usersDeleteUserMeData, usersDeleteUserMeResponses, usersDeleteUserResponses, usersReadUserByIdData, usersReadUserByIdErrors, usersReadUserByIdResponses, usersReadUserMeData, usersReadUserMeResponses, usersReadUsersData, usersReadUsersErrors, usersReadUsersResponses, usersRegisterUserData, usersRegisterUserErrors, usersRegisterUserResponses, usersUpdatePasswordMeData, usersUpdatePasswordMeErrors, usersUpdatePasswordMeResponses, usersUpdateUserData, usersUpdateUserErrors, usersUpdateUserMeData, usersUpdateUserMeErrors, usersUpdateUserMeResponses, usersUpdateUserResponses, utilsHealthCheckData, utilsHealthCheckResponses, utilsTestEmailData, utilsTestEmailErrors, utilsTestEmailResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -1125,6 +1125,136 @@ export class ComplianceService {
             ...options,
             headers: {
                 'Content-Type': null,
+                ...options.headers
+            }
+        });
+    }
+}
+
+export class ReadinessService {
+    /**
+     * Get Organization Readiness
+     *
+     * Evaluate deterministic readiness across all permitted organization assets.
+     */
+    public static getOrganizationReadiness<ThrowOnError extends boolean = true>(options: Options<readinessGetOrganizationReadinessData, ThrowOnError>) {
+        return (options.client ?? client).get<readinessGetOrganizationReadinessResponses, readinessGetOrganizationReadinessErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/organizations/{org_id}/readiness',
+            ...options
+        });
+    }
+    
+    /**
+     * Get Asset Readiness
+     *
+     * Evaluate deterministic readiness for a single permitted asset.
+     */
+    public static getAssetReadiness<ThrowOnError extends boolean = true>(options: Options<readinessGetAssetReadinessData, ThrowOnError>) {
+        return (options.client ?? client).get<readinessGetAssetReadinessResponses, readinessGetAssetReadinessErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/organizations/{org_id}/assets/{asset_id}/readiness',
+            ...options
+        });
+    }
+    
+    /**
+     * Get Action Centre
+     *
+     * Return deduplicated, prioritized operational actions from live readiness.
+     */
+    public static getActionCentre<ThrowOnError extends boolean = true>(options: Options<readinessGetActionCentreData, ThrowOnError>) {
+        return (options.client ?? client).get<readinessGetActionCentreResponses, readinessGetActionCentreErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/organizations/{org_id}/actions',
+            ...options
+        });
+    }
+}
+
+export class CostsService {
+    /**
+     * Get Organization Cost Summary
+     */
+    public static getOrganizationCostSummary<ThrowOnError extends boolean = true>(options: Options<costsGetOrganizationCostSummaryData, ThrowOnError>) {
+        return (options.client ?? client).get<costsGetOrganizationCostSummaryResponses, costsGetOrganizationCostSummaryErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/organizations/{org_id}/costs/summary',
+            ...options
+        });
+    }
+    
+    /**
+     * Get Asset Cost Breakdown
+     */
+    public static getAssetCostBreakdown<ThrowOnError extends boolean = true>(options: Options<costsGetAssetCostBreakdownData, ThrowOnError>) {
+        return (options.client ?? client).get<costsGetAssetCostBreakdownResponses, costsGetAssetCostBreakdownErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/organizations/{org_id}/assets/{asset_id}/costs',
+            ...options
+        });
+    }
+    
+    /**
+     * Create Asset Expense
+     */
+    public static createAssetExpense<ThrowOnError extends boolean = true>(options: Options<costsCreateAssetExpenseData, ThrowOnError>) {
+        return (options.client ?? client).post<costsCreateAssetExpenseResponses, costsCreateAssetExpenseErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/organizations/{org_id}/costs/expenses',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
+    
+    /**
+     * Compare Cost Scenario
+     */
+    public static compareCostScenario<ThrowOnError extends boolean = true>(options: Options<costsCompareCostScenarioData, ThrowOnError>) {
+        return (options.client ?? client).post<costsCompareCostScenarioResponses, costsCompareCostScenarioErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/organizations/{org_id}/costs/scenarios/compare',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
+    
+    /**
+     * List Cost Scenarios
+     */
+    public static listCostScenarios<ThrowOnError extends boolean = true>(options: Options<costsListCostScenariosData, ThrowOnError>) {
+        return (options.client ?? client).get<costsListCostScenariosResponses, costsListCostScenariosErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/organizations/{org_id}/costs/scenarios',
+            ...options
+        });
+    }
+    
+    /**
+     * Save Cost Scenario
+     */
+    public static saveCostScenario<ThrowOnError extends boolean = true>(options: Options<costsSaveCostScenarioData, ThrowOnError>) {
+        return (options.client ?? client).post<costsSaveCostScenarioResponses, costsSaveCostScenarioErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/organizations/{org_id}/costs/scenarios',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
                 ...options.headers
             }
         });

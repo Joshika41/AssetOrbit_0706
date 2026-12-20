@@ -3,7 +3,7 @@ import { createFileRoute, Link as RouterLink } from "@tanstack/react-router"
 import { Archive, ArrowLeft, Pencil } from "lucide-react"
 import { useState } from "react"
 
-import { type AssetStatus, AssetsService, OrganizationsService, ReadinessService } from "@/client"
+import { type AssetStatus, AssetsService, CostsService, OrganizationsService, ReadinessService } from "@/client"
 import { AssetFormDialog } from "@/components/Assets/AssetFormDialog"
 import { AssetQrCode } from "@/components/Assets/AssetQrCode"
 import { PageHeader } from "@/components/Common/PageHeader"
@@ -315,10 +315,7 @@ function DigitalAssetPassportPage() {
             </TabsContent>
 
             <TabsContent value="costs">
-              <EmptyState
-                title="Cost intelligence not yet enabled"
-                description="Total cost of ownership and repair-vs-replace analytics will appear here once Lifecycle Cost Intelligence is activated."
-              />
+              <PassportCostsSection orgId={orgId} assetId={assetId} />
             </TabsContent>
         </Tabs>
       </div>
@@ -426,6 +423,78 @@ function PassportReadinessSection({
           </ul>
         </div>
       )}
+    </div>
+  )
+}
+
+function PassportCostsSection({
+  orgId,
+  assetId,
+}: {
+  orgId: string
+  assetId: string
+}) {
+  const { data, isLoading, isError } = useQuery({
+    queryKey: ["asset-costs", orgId, assetId],
+    queryFn: async () => {
+      const res = await CostsService.getAssetCostBreakdown({
+        path: { org_id: orgId, asset_id: assetId },
+      })
+      return res.data
+    },
+    enabled: Boolean(orgId && assetId),
+  })
+
+  if (isLoading) return <LoadingPanelSkeleton rows={3} />
+  if (isError || !data) {
+    return (
+      <ErrorState
+        title="Unable to load asset cost breakdown"
+        description="Check your permissions or try again."
+      />
+    )
+  }
+
+  return (
+    <div className="space-y-4">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="rounded-lg border border-border/70 bg-card p-4">
+          <p className="text-xs text-muted-foreground">Acquisition</p>
+          <p className="mt-1 font-mono text-lg font-semibold">
+            {data.acquisition_cost !== null
+              ? `${data.currency} ${data.acquisition_cost}`
+              : "Unrecorded"}
+          </p>
+        </div>
+        <div className="rounded-lg border border-border/70 bg-card p-4">
+          <p className="text-xs text-muted-foreground">Preventive Maint.</p>
+          <p className="mt-1 font-mono text-lg font-semibold">
+            {data.currency} {data.preventive_maintenance_cost}
+          </p>
+        </div>
+        <div className="rounded-lg border border-border/70 bg-card p-4">
+          <p className="text-xs text-muted-foreground">Corrective Repairs</p>
+          <p className="mt-1 font-mono text-lg font-semibold">
+            {data.currency} {data.corrective_repair_cost}
+          </p>
+        </div>
+        <div className="rounded-lg border border-border/70 bg-card p-4">
+          <p className="text-xs text-muted-foreground">Total Recorded</p>
+          <p className="mt-1 font-mono text-lg font-semibold">
+            {data.total_recorded_ownership_cost !== null
+              ? `${data.currency} ${data.total_recorded_ownership_cost}`
+              : "—"}
+          </p>
+        </div>
+      </div>
+      <div className="flex items-center justify-between rounded-lg border border-border/70 bg-card p-4 text-sm">
+        <span className="text-muted-foreground">
+          Recorded corrective work orders: {data.repair_frequency}
+        </span>
+        <RouterLink to="/costs" className="font-medium text-primary hover:underline">
+          Open Repair-vs-Replace Calculator →
+        </RouterLink>
+      </div>
     </div>
   )
 }
