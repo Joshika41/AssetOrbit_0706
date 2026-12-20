@@ -1,0 +1,323 @@
+"""Deterministic, explainable Readiness Intelligence Engine (Phase 5)."""
+
+import uuid
+from datetime import UTC, datetime, timedelta
+
+from sqlmodel import Session, select
+
+from app.models import (
+    Asset,
+    AssetCriticality,
+    AssetReadinessPublic,
+    AssetStatus,
+    Inspection,
+    InspectionOutcome,
+    PreventiveSchedule,
+    ReadinessFinding,
+    ReadinessState,
+    WorkOrder,
+    WorkOrderPriority,
+    WorkOrderStatus,
+)
+from app.services.compliance import get_asset_compliance_facts
+
+READINESS_POLICY_VERSION = "readiness-policy-v1"
+UPCOMING_MAINTENANCE_WINDOW_DAYS = 14
+
+
+def evaluate_asset_readiness(
+    session: Session,
+    organization_id: uuid.UUID,
+    asset: Asset,
+    *,
+    now: datetime | None = None,
+) -> AssetReadinessPublic:
+    """Evaluate deterministic operational readiness for a single asset."""
+    current = now or datetime.now(UTC)
+    criticality = AssetCriticality(asset.criticality)
+    lifecycle = AssetStatus(asset.status)
+
+    if lifecycle == AssetStatus.retired:
+        return AssetReadinessPublic(
+            asset_id=asset.id,
+            asset_code=asset.asset_code,
+            asset_name=asset.name,
+            lifecycle_status=lifecycle,
+            criticality=criticality,
+            state=ReadinessState.not_applicable,
+            evaluated_at=current,
+            policy_version=READINESS_POLICY_VERSION,
+            blockers=[],
+            warnings=[],
+            supporting_evidence=["Asset lifecycle status is Retired."],
+            explanation="Retired assets are excluded from operational readiness.",
+        )
+
+    blockers: list[ReadinessFinding] = []
+    warnings: list[ReadinessFinding] = []
+    evidence: list[str] = []
+
+    # 1. Work Orders
+    open_wos = session.exec(
+        select(WorkOrder).where(
+            WorkOrder.organization_id == organization_id,
+            WorkOrder.asset_id == asset.id,
+            WorkOrder.status.in_(  # type: ignore[attr-defined]
+                [
+                    WorkOrderStatus.open.value,
+                    WorkOrderStatus.in_progress.value,
+                    WorkOrderStatus.on_hold.value,
+                ]
+            ),
+        )
+    ).all()
+    for wo in open_wos:
+        is_blocker = (
+            wo.priority == WorkOrderPriority.critical.value
+            or lifecycle == AssetStatus.in_maintenance
+        )
+        finding = ReadinessFinding(
+            record_type="work_order",
+            record_id=wo.id,
+            asset_id=asset.id,
+            asset_code=asset.asset_code,
+            asset_name=asset.name,
+            asset_criticality=criticality,
+            severity="blocker" if is_blocker else "warning",
+            title=f"{wo.wo_number}: {wo.title}",
+            detail=f"Priority {wo.priority} · Status {wo.status}",
+            due_date=wo.due_date,
+            recommended_action="Resolve and verify corrective work order",
+            destination_route="/maintenance",
+        )
+        if is_blocker:
+            blockers.append(finding)
+        else:
+            warnings.append(finding)
+
+    # 1b. Asset in_maintenance without an active work order
+    if lifecycle == AssetStatus.in_maintenance and len(open_wos) == 0:
+        blockers.append(
+            ReadinessFinding(
+                record_type="asset",
+                record_id=asset.id,
+                asset_id=asset.id,
+                asset_code=asset.asset_code,
+                asset_name=asset.name,
+                asset_criticality=criticality,
+                severity="blocker",
+                title="Asset in maintenance without an active work order",
+                detail="Lifecycle status is in_maintenance but no open corrective work order is linked.",
+                recommended_action="Create or verify a work order before returning asset to active service",
+                destination_route="/maintenance",
+            )
+        )
+
+    # 2. Failed inspections (unlinked OR linked to an unverified work order)
+    failed_insps = session.exec(
+        select(Inspection).where(
+            Inspection.organization_id == organization_id,
+            Inspection.asset_id == asset.id,
+            Inspection.outcome == InspectionOutcome.fail.value,
+        )
+    ).all()
+    for insp in failed_insps:
+        is_cleared = False
+        if insp.linked_work_order_id is not None:
+            linked_wo = session.get(WorkOrder, insp.linked_work_order_id)
+            if linked_wo is not None and linked_wo.status == WorkOrderStatus.verified.value:
+                is_cleared = True
+        if is_cleared:
+            continue
+        blockers.append(
+            ReadinessFinding(
+                record_type="inspection",
+                record_id=insp.id,
+                asset_id=asset.id,
+                asset_code=asset.asset_code,
+                asset_name=asset.name,
+                asset_criticality=criticality,
+                severity="blocker",
+                title=f"Failed inspection: {insp.title}",
+                detail=insp.findings or "Unresolved failed inspection (linked work order not yet verified)",
+                due_date=insp.completed_at,
+                recommended_action="Convert failed inspection to work order and verify closure",
+                destination_route="/maintenance",
+            )
+        )
+
+    # 3. Preventive Maintenance Schedules
+    schedules = session.exec(
+        select(PreventiveSchedule).where(
+            PreventiveSchedule.organization_id == organization_id,
+            PreventiveSchedule.asset_id == asset.id,
+            PreventiveSchedule.is_active.is_(True),  # type: ignore[attr-defined]
+        )
+    ).all()
+    for sched in schedules:
+        due = (
+            sched.next_due_date.replace(tzinfo=UTC)
+            if sched.next_due_date.tzinfo is None
+            else sched.next_due_date
+        )
+        if due < current:
+            is_crit = criticality == AssetCriticality.critical
+            finding = ReadinessFinding(
+                record_type="preventive_schedule",
+                record_id=sched.id,
+                asset_id=asset.id,
+                asset_code=asset.asset_code,
+                asset_name=asset.name,
+                asset_criticality=criticality,
+                severity="blocker" if is_crit else "warning",
+                title=f"Overdue maintenance: {sched.title}",
+                detail=f"Due {due.date().isoformat()}",
+                due_date=due,
+                recommended_action="Complete preventive maintenance occurrence",
+                destination_route="/maintenance",
+            )
+            if is_crit:
+                blockers.append(finding)
+            else:
+                warnings.append(finding)
+        elif due <= current + timedelta(days=UPCOMING_MAINTENANCE_WINDOW_DAYS):
+            warnings.append(
+                ReadinessFinding(
+                    record_type="preventive_schedule",
+                    record_id=sched.id,
+                    asset_id=asset.id,
+                    asset_code=asset.asset_code,
+                    asset_name=asset.name,
+                    asset_criticality=criticality,
+                    severity="warning",
+                    title=f"Upcoming maintenance: {sched.title}",
+                    detail=f"Due {due.date().isoformat()}",
+                    due_date=due,
+                    recommended_action="Schedule and complete preventive maintenance",
+                    destination_route="/maintenance",
+                )
+            )
+        else:
+            evidence.append(f"Schedule '{sched.title}' current until {due.date().isoformat()}.")
+
+    # 4. Compliance Facts (reusing Phase 4 AssetComplianceFacts contract)
+    comp = get_asset_compliance_facts(session, organization_id, asset)
+    for req_id in comp.missing_mandatory_ids:
+        blockers.append(
+            ReadinessFinding(
+                record_type="compliance_requirement",
+                record_id=req_id,
+                asset_id=asset.id,
+                asset_code=asset.asset_code,
+                asset_name=asset.name,
+                asset_criticality=criticality,
+                severity="blocker",
+                title="Missing mandatory compliance evidence",
+                detail="No supporting document uploaded for mandatory requirement",
+                recommended_action="Upload and verify compliance document",
+                destination_route=f"/assets/{asset.id}",
+            )
+        )
+    for req_id in comp.expired_mandatory_ids:
+        blockers.append(
+            ReadinessFinding(
+                record_type="compliance_requirement",
+                record_id=req_id,
+                asset_id=asset.id,
+                asset_code=asset.asset_code,
+                asset_name=asset.name,
+                asset_criticality=criticality,
+                severity="blocker",
+                title="Expired mandatory compliance certificate",
+                detail="Mandatory compliance evidence has passed its expiry date",
+                recommended_action="Renew and verify expired certificate",
+                destination_route="/compliance",
+            )
+        )
+    for req_id in comp.unverified_or_rejected_mandatory_ids:
+        blockers.append(
+            ReadinessFinding(
+                record_type="compliance_requirement",
+                record_id=req_id,
+                asset_id=asset.id,
+                asset_code=asset.asset_code,
+                asset_name=asset.name,
+                asset_criticality=criticality,
+                severity="blocker",
+                title="Unverified or rejected mandatory evidence",
+                detail="Mandatory document requires authorized verification",
+                recommended_action="Review and verify compliance document",
+                destination_route="/compliance",
+            )
+        )
+    for req_id in comp.expiring_soon_ids:
+        warnings.append(
+            ReadinessFinding(
+                record_type="compliance_requirement",
+                record_id=req_id,
+                asset_id=asset.id,
+                asset_code=asset.asset_code,
+                asset_name=asset.name,
+                asset_criticality=criticality,
+                severity="warning",
+                title="Compliance certificate expiring soon",
+                detail="Certificate is within configured expiry warning window",
+                recommended_action="Prepare renewal document",
+                destination_route="/compliance",
+            )
+        )
+    if comp.valid_verified_ids:
+        evidence.append(
+            f"{len(comp.valid_verified_ids)} verified compliance requirement(s) valid."
+        )
+
+    # 5. Determine overall state
+    completed_inspections = session.exec(
+        select(Inspection).where(
+            Inspection.organization_id == organization_id,
+            Inspection.asset_id == asset.id,
+            Inspection.outcome == InspectionOutcome.pass_.value,
+        )
+    ).all()
+    if completed_inspections:
+        evidence.append(
+            f"{len(completed_inspections)} passed inspection(s) recorded."
+        )
+
+    has_assessment_data = bool(
+        lifecycle != AssetStatus.draft
+        and (
+            schedules
+            or comp.valid_verified_ids
+            or comp.expiring_soon_ids
+            or completed_inspections
+        )
+    )
+
+    if blockers:
+        state = ReadinessState.not_ready
+        explanation = f"{len(blockers)} blocker(s) prevent operational readiness."
+    elif warnings:
+        state = ReadinessState.attention_required
+        explanation = f"{len(warnings)} warning(s) require attention."
+    elif not has_assessment_data:
+        state = ReadinessState.insufficient_evidence
+        explanation = "No preventive schedules, inspections, or compliance requirements recorded yet."
+    else:
+        state = ReadinessState.ready
+        explanation = "All assessed maintenance, inspection, and compliance checks are satisfied."
+
+    return AssetReadinessPublic(
+        asset_id=asset.id,
+        asset_code=asset.asset_code,
+        asset_name=asset.name,
+        lifecycle_status=lifecycle,
+        criticality=criticality,
+        state=state,
+        evaluated_at=current,
+        policy_version=READINESS_POLICY_VERSION,
+        blockers=blockers,
+        warnings=warnings,
+        supporting_evidence=evidence,
+        explanation=explanation,
+    )
