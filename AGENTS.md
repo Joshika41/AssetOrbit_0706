@@ -31,3 +31,18 @@ Authoritative engineering instructions for all AssetOrbit development.
 
 17. **Focused Checkpoints**: Keep changes focused, review Git diffs, and establish recoverable checkpoints after verified milestones. Never force-push.
 18. **Honest Reporting**: Report blockers honestly. Do not conceal errors, disable failing tests merely to obtain passing results, or claim unverified functionality.
+
+
+## Evidence-Driven Tool Usage Protocol
+
+For all future phases:
+
+1. **Inspect First:** Read relevant existing files, models, routes, and contracts before modifying code.
+2. **Authoritative Docs:** Use configured MCP documentation tools when authoritative framework/platform docs are needed.
+3. **Impeccable UI Discipline:** Apply Impeccable Operate-mode guidance (`DESIGN.md` + `.agent/skills/impeccable/`) for significant UI changes.
+4. **Reuse Architecture:** Extend existing modular-monolith services, `OrgContext`, and Orbital Intelligence components rather than duplicating logic.
+5. **Static & Unit Checks:** Run `uv run --directory backend ruff check`, `uv run --directory backend mypy`, `uv run --directory backend pytest tests/unit/`, `bunx --cwd frontend biome check`, `bunx --cwd frontend tsc -p tsconfig.build.json --noEmit`, and `bunx --cwd frontend vite build`.
+6. **Browser Smoke Tests:** Run standalone Playwright smoke tests (`bunx --cwd frontend playwright test --config=playwright.smoke.config.ts`) against `http://localhost:8080`.
+7. **Visual Review:** Inspect rendered screenshots for hierarchy, contrast, light/dark parity, and responsive layout.
+8. **Fix Before Checkpoint:** Resolve regressions before committing or merging to `main`.
+9. **Honest Reporting:** Report actual tool invocations, results, artifacts, and limitations without fabricating unrun checks.

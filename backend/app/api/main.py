@@ -2,6 +2,7 @@ from fastapi import APIRouter
 
 from app.api.routes import (
     assets,
+    compliance,
     items,
     lifecycle,
     login,
@@ -20,6 +21,7 @@ api_router.include_router(items.router)
 api_router.include_router(organizations.router)
 api_router.include_router(assets.router)
 api_router.include_router(lifecycle.router)
+api_router.include_router(compliance.router)
 
 
 if settings.FASTAPI_ENV == "development":

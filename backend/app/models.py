@@ -432,6 +432,11 @@ class AssetEventType(StrEnum):
     transfer_approved = "transfer_approved"
     transfer_rejected = "transfer_rejected"
     transfer_completed = "transfer_completed"
+    document_uploaded = "document_uploaded"
+    document_renewed = "document_renewed"
+    document_verified = "document_verified"
+    document_rejected = "document_rejected"
+    photo_updated = "photo_updated"
 
 
 class AssetCategoryBase(SQLModel):
@@ -1209,3 +1214,270 @@ class AssetTransferPublic(SQLModel):
 class AssetTransfersPublic(SQLModel):
     data: list[AssetTransferPublic]
     count: int
+
+
+# ---------------------------------------------------------------------------
+# Phase 4 — Compliance Management & Secure Document Vault
+# ---------------------------------------------------------------------------
+
+
+class RequirementType(StrEnum):
+    safety_inspection = "safety_inspection"
+    calibration = "calibration"
+    operating_permit = "operating_permit"
+    warranty = "warranty"
+    insurance = "insurance"
+    service_agreement = "service_agreement"
+    commissioning = "commissioning"
+    other = "other"
+
+
+class ComplianceState(StrEnum):
+    valid = "valid"
+    expiring_soon = "expiring_soon"
+    expired = "expired"
+    missing = "missing"
+    pending_verification = "pending_verification"
+    rejected = "rejected"
+    not_applicable = "not_applicable"
+
+
+class DocumentVerificationStatus(StrEnum):
+    pending = "pending"
+    verified = "verified"
+    rejected = "rejected"
+
+
+class ComplianceRequirement(SQLModel, table=True):
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+    organization_id: uuid.UUID = Field(
+        foreign_key="organization.id",
+        nullable=False,
+        index=True,
+        ondelete="CASCADE",
+    )
+    asset_id: uuid.UUID | None = Field(
+        default=None,
+        foreign_key="asset.id",
+        nullable=True,
+        index=True,
+        ondelete="CASCADE",
+    )
+    category_id: uuid.UUID | None = Field(
+        default=None,
+        foreign_key="assetcategory.id",
+        nullable=True,
+        index=True,
+        ondelete="CASCADE",
+    )
+    requirement_type: str = Field(
+        default=RequirementType.other.value, max_length=40
+    )
+    title: str = Field(min_length=2, max_length=160)
+    description: str | None = Field(default=None, max_length=500)
+    is_mandatory: bool = Field(default=True, nullable=False)
+    is_applicable: bool = Field(default=True, nullable=False)
+    warning_days: int = Field(default=30, ge=1, le=365)
+    created_by_user_id: uuid.UUID = Field(
+        foreign_key="user.id", nullable=False, ondelete="RESTRICT"
+    )
+    created_at: datetime = Field(
+        default_factory=get_datetime_utc,
+        sa_column=Column(DateTime(timezone=True), nullable=False),
+    )
+    updated_at: datetime = Field(
+        default_factory=get_datetime_utc,
+        sa_column=Column(DateTime(timezone=True), nullable=False),
+    )
+
+
+class ComplianceRequirementCreate(SQLModel):
+    asset_id: uuid.UUID | None = None
+    category_id: uuid.UUID | None = None
+    requirement_type: RequirementType = RequirementType.other
+    title: str = Field(min_length=2, max_length=160)
+    description: str | None = Field(default=None, max_length=500)
+    is_mandatory: bool = True
+    is_applicable: bool = True
+    warning_days: int = Field(default=30, ge=1, le=365)
+
+
+class ComplianceRequirementPublic(SQLModel):
+    id: uuid.UUID
+    organization_id: uuid.UUID
+    asset_id: uuid.UUID | None = None
+    category_id: uuid.UUID | None = None
+    requirement_type: RequirementType
+    title: str
+    description: str | None = None
+    is_mandatory: bool
+    is_applicable: bool
+    warning_days: int
+    created_at: datetime
+    updated_at: datetime
+
+
+class ComplianceRequirementsPublic(SQLModel):
+    data: list[ComplianceRequirementPublic]
+    count: int
+
+
+class AssetDocument(SQLModel, table=True):
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+    organization_id: uuid.UUID = Field(
+        foreign_key="organization.id",
+        nullable=False,
+        index=True,
+        ondelete="CASCADE",
+    )
+    asset_id: uuid.UUID = Field(
+        foreign_key="asset.id",
+        nullable=False,
+        index=True,
+        ondelete="CASCADE",
+    )
+    requirement_id: uuid.UUID | None = Field(
+        default=None,
+        foreign_key="compliancerequirement.id",
+        nullable=True,
+        index=True,
+        ondelete="SET NULL",
+    )
+    title: str = Field(min_length=2, max_length=160)
+    document_type: str = Field(
+        default=RequirementType.other.value, max_length=40
+    )
+    description: str | None = Field(default=None, max_length=500)
+    issuing_authority: str | None = Field(default=None, max_length=160)
+    reference_number: str | None = Field(default=None, max_length=120)
+    issue_date: datetime | None = Field(
+        default=None,
+        sa_column=Column(DateTime(timezone=True), nullable=True),
+    )
+    expiry_date: datetime | None = Field(
+        default=None,
+        sa_column=Column(DateTime(timezone=True), nullable=True),
+    )
+    verification_status: str = Field(
+        default=DocumentVerificationStatus.pending.value, max_length=24
+    )
+    verification_notes: str | None = Field(default=None, max_length=500)
+    verified_by_user_id: uuid.UUID | None = Field(
+        default=None, foreign_key="user.id", nullable=True, ondelete="SET NULL"
+    )
+    verified_at: datetime | None = Field(
+        default=None,
+        sa_column=Column(DateTime(timezone=True), nullable=True),
+    )
+    current_version: int = Field(default=1, ge=1)
+    is_archived: bool = Field(default=False, nullable=False)
+    created_by_user_id: uuid.UUID = Field(
+        foreign_key="user.id", nullable=False, ondelete="RESTRICT"
+    )
+    created_at: datetime = Field(
+        default_factory=get_datetime_utc,
+        sa_column=Column(DateTime(timezone=True), nullable=False),
+    )
+    updated_at: datetime = Field(
+        default_factory=get_datetime_utc,
+        sa_column=Column(DateTime(timezone=True), nullable=False),
+    )
+
+
+class DocumentVersion(SQLModel, table=True):
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+    organization_id: uuid.UUID = Field(
+        foreign_key="organization.id",
+        nullable=False,
+        index=True,
+        ondelete="CASCADE",
+    )
+    document_id: uuid.UUID = Field(
+        foreign_key="assetdocument.id",
+        nullable=False,
+        index=True,
+        ondelete="CASCADE",
+    )
+    version_number: int = Field(ge=1)
+    storage_key: str = Field(max_length=500, nullable=False)
+    original_filename: str = Field(max_length=255, nullable=False)
+    mime_type: str = Field(max_length=120, nullable=False)
+    size_bytes: int = Field(ge=0)
+    uploaded_by_user_id: uuid.UUID = Field(
+        foreign_key="user.id", nullable=False, ondelete="RESTRICT"
+    )
+    created_at: datetime = Field(
+        default_factory=get_datetime_utc,
+        sa_column=Column(DateTime(timezone=True), nullable=False),
+    )
+
+
+class DocumentVersionPublic(SQLModel):
+    id: uuid.UUID
+    document_id: uuid.UUID
+    version_number: int
+    original_filename: str
+    mime_type: str
+    size_bytes: int
+    uploaded_by_user_id: uuid.UUID
+    created_at: datetime
+
+
+class AssetDocumentPublic(SQLModel):
+    id: uuid.UUID
+    organization_id: uuid.UUID
+    asset_id: uuid.UUID
+    requirement_id: uuid.UUID | None = None
+    title: str
+    document_type: RequirementType
+    description: str | None = None
+    issuing_authority: str | None = None
+    reference_number: str | None = None
+    issue_date: datetime | None = None
+    expiry_date: datetime | None = None
+    verification_status: DocumentVerificationStatus
+    verification_notes: str | None = None
+    verified_by_user_id: uuid.UUID | None = None
+    verified_at: datetime | None = None
+    current_version: int
+    computed_state: ComplianceState
+    created_at: datetime
+    updated_at: datetime
+
+
+class AssetDocumentsPublic(SQLModel):
+    data: list[AssetDocumentPublic]
+    count: int
+
+
+class DocumentVerifyRequest(SQLModel):
+    status: DocumentVerificationStatus
+    notes: str | None = Field(default=None, max_length=500)
+
+
+class ComplianceEvaluationItem(SQLModel):
+    requirement_id: uuid.UUID
+    asset_id: uuid.UUID
+    asset_code: str
+    asset_name: str
+    requirement_title: str
+    requirement_type: RequirementType
+    is_mandatory: bool
+    state: ComplianceState
+    document_id: uuid.UUID | None = None
+    expiry_date: datetime | None = None
+
+
+class ComplianceSummaryPublic(SQLModel):
+    valid: int
+    expiring_soon: int
+    expired: int
+    missing: int
+    pending_verification: int
+    rejected: int
+    not_applicable: int
+
+
+class ComplianceOverviewPublic(SQLModel):
+    summary: ComplianceSummaryPublic
+    items: list[ComplianceEvaluationItem]

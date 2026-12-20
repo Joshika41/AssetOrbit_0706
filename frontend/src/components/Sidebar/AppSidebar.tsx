@@ -3,6 +3,7 @@ import {
   Building2,
   Cpu,
   Home,
+  ShieldCheck,
   Users,
   Wrench,
 } from "lucide-react"
@@ -26,6 +27,7 @@ const baseItems: Item[] = [
   { icon: Home, title: "Overview", path: "/" },
   { icon: Cpu, title: "Assets", path: "/assets" },
   { icon: Wrench, title: "Maintenance", path: "/maintenance" },
+  { icon: ShieldCheck, title: "Compliance", path: "/compliance" },
   { icon: ArrowLeftRight, title: "Transfers", path: "/transfers" },
   { icon: Building2, title: "Organization", path: "/organizations" },
 ]

@@ -48,6 +48,7 @@ const useAuth = () => {
   const loginMutation = useMutation({
     mutationFn: login,
     onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["myOrganizations"] })
       const params = new URLSearchParams(window.location.search)
       const redirectTo = params.get("redirect")
       if (

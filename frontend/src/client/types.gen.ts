@@ -148,6 +148,93 @@ export type AssetCreate = {
 export type AssetCriticality = 'low' | 'medium' | 'high' | 'critical';
 
 /**
+ * AssetDocumentPublic
+ */
+export type AssetDocumentPublic = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Organization Id
+     */
+    organization_id: string;
+    /**
+     * Asset Id
+     */
+    asset_id: string;
+    /**
+     * Requirement Id
+     */
+    requirement_id?: string | null;
+    /**
+     * Title
+     */
+    title: string;
+    document_type: RequirementType;
+    /**
+     * Description
+     */
+    description?: string | null;
+    /**
+     * Issuing Authority
+     */
+    issuing_authority?: string | null;
+    /**
+     * Reference Number
+     */
+    reference_number?: string | null;
+    /**
+     * Issue Date
+     */
+    issue_date?: string | null;
+    /**
+     * Expiry Date
+     */
+    expiry_date?: string | null;
+    verification_status: DocumentVerificationStatus;
+    /**
+     * Verification Notes
+     */
+    verification_notes?: string | null;
+    /**
+     * Verified By User Id
+     */
+    verified_by_user_id?: string | null;
+    /**
+     * Verified At
+     */
+    verified_at?: string | null;
+    /**
+     * Current Version
+     */
+    current_version: number;
+    computed_state: ComplianceState;
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * Updated At
+     */
+    updated_at: string;
+};
+
+/**
+ * AssetDocumentsPublic
+ */
+export type AssetDocumentsPublic = {
+    /**
+     * Data
+     */
+    data: Array<AssetDocumentPublic>;
+    /**
+     * Count
+     */
+    count: number;
+};
+
+/**
  * AssetEventPublic
  */
 export type AssetEventPublic = {
@@ -181,7 +268,7 @@ export type AssetEventPublic = {
 /**
  * AssetEventType
  */
-export type AssetEventType = 'registered' | 'updated' | 'archived' | 'maintenance_completed' | 'work_order_created' | 'work_order_updated' | 'inspection_completed' | 'transfer_requested' | 'transfer_approved' | 'transfer_rejected' | 'transfer_completed';
+export type AssetEventType = 'registered' | 'updated' | 'archived' | 'maintenance_completed' | 'work_order_created' | 'work_order_updated' | 'inspection_completed' | 'transfer_requested' | 'transfer_approved' | 'transfer_rejected' | 'transfer_completed' | 'document_uploaded' | 'document_renewed' | 'document_verified' | 'document_rejected' | 'photo_updated';
 
 /**
  * AssetEventsPublic
@@ -519,6 +606,73 @@ export type AssetsPublic = {
 };
 
 /**
+ * Body_compliance-renew_asset_document
+ */
+export type Body_compliance_renew_asset_document = {
+    /**
+     * File
+     */
+    file: Blob | File;
+    /**
+     * Expiry Date
+     */
+    expiry_date?: string | null;
+    /**
+     * Reference Number
+     */
+    reference_number?: string | null;
+};
+
+/**
+ * Body_compliance-upload_asset_document
+ */
+export type Body_compliance_upload_asset_document = {
+    /**
+     * File
+     */
+    file: Blob | File;
+    /**
+     * Title
+     */
+    title: string;
+    document_type?: RequirementType;
+    /**
+     * Requirement Id
+     */
+    requirement_id?: string | null;
+    /**
+     * Issuing Authority
+     */
+    issuing_authority?: string | null;
+    /**
+     * Reference Number
+     */
+    reference_number?: string | null;
+    /**
+     * Issue Date
+     */
+    issue_date?: string | null;
+    /**
+     * Expiry Date
+     */
+    expiry_date?: string | null;
+    /**
+     * Description
+     */
+    description?: string | null;
+};
+
+/**
+ * Body_compliance-upload_asset_photo
+ */
+export type Body_compliance_upload_asset_photo = {
+    /**
+     * File
+     */
+    file: Blob | File;
+};
+
+/**
  * Body_login-login_access_token
  */
 export type Body_login_login_access_token = {
@@ -546,6 +700,196 @@ export type Body_login_login_access_token = {
      * Client Secret
      */
     client_secret?: string | null;
+};
+
+/**
+ * ComplianceEvaluationItem
+ */
+export type ComplianceEvaluationItem = {
+    /**
+     * Requirement Id
+     */
+    requirement_id: string;
+    /**
+     * Asset Id
+     */
+    asset_id: string;
+    /**
+     * Asset Code
+     */
+    asset_code: string;
+    /**
+     * Asset Name
+     */
+    asset_name: string;
+    /**
+     * Requirement Title
+     */
+    requirement_title: string;
+    requirement_type: RequirementType;
+    /**
+     * Is Mandatory
+     */
+    is_mandatory: boolean;
+    state: ComplianceState;
+    /**
+     * Document Id
+     */
+    document_id?: string | null;
+    /**
+     * Expiry Date
+     */
+    expiry_date?: string | null;
+};
+
+/**
+ * ComplianceOverviewPublic
+ */
+export type ComplianceOverviewPublic = {
+    summary: ComplianceSummaryPublic;
+    /**
+     * Items
+     */
+    items: Array<ComplianceEvaluationItem>;
+};
+
+/**
+ * ComplianceRequirementCreate
+ */
+export type ComplianceRequirementCreate = {
+    /**
+     * Asset Id
+     */
+    asset_id?: string | null;
+    /**
+     * Category Id
+     */
+    category_id?: string | null;
+    requirement_type?: RequirementType;
+    /**
+     * Title
+     */
+    title: string;
+    /**
+     * Description
+     */
+    description?: string | null;
+    /**
+     * Is Mandatory
+     */
+    is_mandatory?: boolean;
+    /**
+     * Is Applicable
+     */
+    is_applicable?: boolean;
+    /**
+     * Warning Days
+     */
+    warning_days?: number;
+};
+
+/**
+ * ComplianceRequirementPublic
+ */
+export type ComplianceRequirementPublic = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Organization Id
+     */
+    organization_id: string;
+    /**
+     * Asset Id
+     */
+    asset_id?: string | null;
+    /**
+     * Category Id
+     */
+    category_id?: string | null;
+    requirement_type: RequirementType;
+    /**
+     * Title
+     */
+    title: string;
+    /**
+     * Description
+     */
+    description?: string | null;
+    /**
+     * Is Mandatory
+     */
+    is_mandatory: boolean;
+    /**
+     * Is Applicable
+     */
+    is_applicable: boolean;
+    /**
+     * Warning Days
+     */
+    warning_days: number;
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * Updated At
+     */
+    updated_at: string;
+};
+
+/**
+ * ComplianceRequirementsPublic
+ */
+export type ComplianceRequirementsPublic = {
+    /**
+     * Data
+     */
+    data: Array<ComplianceRequirementPublic>;
+    /**
+     * Count
+     */
+    count: number;
+};
+
+/**
+ * ComplianceState
+ */
+export type ComplianceState = 'valid' | 'expiring_soon' | 'expired' | 'missing' | 'pending_verification' | 'rejected' | 'not_applicable';
+
+/**
+ * ComplianceSummaryPublic
+ */
+export type ComplianceSummaryPublic = {
+    /**
+     * Valid
+     */
+    valid: number;
+    /**
+     * Expiring Soon
+     */
+    expiring_soon: number;
+    /**
+     * Expired
+     */
+    expired: number;
+    /**
+     * Missing
+     */
+    missing: number;
+    /**
+     * Pending Verification
+     */
+    pending_verification: number;
+    /**
+     * Rejected
+     */
+    rejected: number;
+    /**
+     * Not Applicable
+     */
+    not_applicable: number;
 };
 
 /**
@@ -638,6 +982,60 @@ export type DepartmentsPublic = {
      * Count
      */
     count: number;
+};
+
+/**
+ * DocumentVerificationStatus
+ */
+export type DocumentVerificationStatus = 'pending' | 'verified' | 'rejected';
+
+/**
+ * DocumentVerifyRequest
+ */
+export type DocumentVerifyRequest = {
+    status: DocumentVerificationStatus;
+    /**
+     * Notes
+     */
+    notes?: string | null;
+};
+
+/**
+ * DocumentVersionPublic
+ */
+export type DocumentVersionPublic = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Document Id
+     */
+    document_id: string;
+    /**
+     * Version Number
+     */
+    version_number: number;
+    /**
+     * Original Filename
+     */
+    original_filename: string;
+    /**
+     * Mime Type
+     */
+    mime_type: string;
+    /**
+     * Size Bytes
+     */
+    size_bytes: number;
+    /**
+     * Uploaded By User Id
+     */
+    uploaded_by_user_id: string;
+    /**
+     * Created At
+     */
+    created_at: string;
 };
 
 /**
@@ -1324,6 +1722,11 @@ export type PrivateUserCreate = {
      */
     is_verified?: boolean;
 };
+
+/**
+ * RequirementType
+ */
+export type RequirementType = 'safety_inspection' | 'calibration' | 'operating_permit' | 'warranty' | 'insurance' | 'service_agreement' | 'commissioning' | 'other';
 
 /**
  * SiteCreate
@@ -3754,6 +4157,397 @@ export type lifecycleReceiveTransferResponses = {
 };
 
 export type lifecycleReceiveTransferResponse = lifecycleReceiveTransferResponses[keyof lifecycleReceiveTransferResponses];
+
+export type complianceListComplianceRequirementsData = {
+    body?: never;
+    path: {
+        /**
+         * Org Id
+         *
+         * Organization UUID
+         */
+        org_id: string;
+    };
+    query?: never;
+    url: '/api/v1/organizations/{org_id}/compliance/requirements';
+};
+
+export type complianceListComplianceRequirementsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type complianceListComplianceRequirementsError = complianceListComplianceRequirementsErrors[keyof complianceListComplianceRequirementsErrors];
+
+export type complianceListComplianceRequirementsResponses = {
+    /**
+     * Successful Response
+     */
+    200: ComplianceRequirementsPublic;
+};
+
+export type complianceListComplianceRequirementsResponse = complianceListComplianceRequirementsResponses[keyof complianceListComplianceRequirementsResponses];
+
+export type complianceCreateComplianceRequirementData = {
+    body: ComplianceRequirementCreate;
+    path: {
+        /**
+         * Org Id
+         *
+         * Organization UUID
+         */
+        org_id: string;
+    };
+    query?: never;
+    url: '/api/v1/organizations/{org_id}/compliance/requirements';
+};
+
+export type complianceCreateComplianceRequirementErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type complianceCreateComplianceRequirementError = complianceCreateComplianceRequirementErrors[keyof complianceCreateComplianceRequirementErrors];
+
+export type complianceCreateComplianceRequirementResponses = {
+    /**
+     * Successful Response
+     */
+    201: ComplianceRequirementPublic;
+};
+
+export type complianceCreateComplianceRequirementResponse = complianceCreateComplianceRequirementResponses[keyof complianceCreateComplianceRequirementResponses];
+
+export type complianceGetComplianceOverviewData = {
+    body?: never;
+    path: {
+        /**
+         * Org Id
+         *
+         * Organization UUID
+         */
+        org_id: string;
+    };
+    query?: never;
+    url: '/api/v1/organizations/{org_id}/compliance/overview';
+};
+
+export type complianceGetComplianceOverviewErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type complianceGetComplianceOverviewError = complianceGetComplianceOverviewErrors[keyof complianceGetComplianceOverviewErrors];
+
+export type complianceGetComplianceOverviewResponses = {
+    /**
+     * Successful Response
+     */
+    200: ComplianceOverviewPublic;
+};
+
+export type complianceGetComplianceOverviewResponse = complianceGetComplianceOverviewResponses[keyof complianceGetComplianceOverviewResponses];
+
+export type complianceListAssetDocumentsData = {
+    body?: never;
+    path: {
+        /**
+         * Asset Id
+         */
+        asset_id: string;
+        /**
+         * Org Id
+         *
+         * Organization UUID
+         */
+        org_id: string;
+    };
+    query?: never;
+    url: '/api/v1/organizations/{org_id}/assets/{asset_id}/documents';
+};
+
+export type complianceListAssetDocumentsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type complianceListAssetDocumentsError = complianceListAssetDocumentsErrors[keyof complianceListAssetDocumentsErrors];
+
+export type complianceListAssetDocumentsResponses = {
+    /**
+     * Successful Response
+     */
+    200: AssetDocumentsPublic;
+};
+
+export type complianceListAssetDocumentsResponse = complianceListAssetDocumentsResponses[keyof complianceListAssetDocumentsResponses];
+
+export type complianceUploadAssetDocumentData = {
+    body: Body_compliance_upload_asset_document;
+    path: {
+        /**
+         * Asset Id
+         */
+        asset_id: string;
+        /**
+         * Org Id
+         *
+         * Organization UUID
+         */
+        org_id: string;
+    };
+    query?: never;
+    url: '/api/v1/organizations/{org_id}/assets/{asset_id}/documents';
+};
+
+export type complianceUploadAssetDocumentErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type complianceUploadAssetDocumentError = complianceUploadAssetDocumentErrors[keyof complianceUploadAssetDocumentErrors];
+
+export type complianceUploadAssetDocumentResponses = {
+    /**
+     * Successful Response
+     */
+    201: AssetDocumentPublic;
+};
+
+export type complianceUploadAssetDocumentResponse = complianceUploadAssetDocumentResponses[keyof complianceUploadAssetDocumentResponses];
+
+export type complianceRenewAssetDocumentData = {
+    body: Body_compliance_renew_asset_document;
+    path: {
+        /**
+         * Doc Id
+         */
+        doc_id: string;
+        /**
+         * Org Id
+         *
+         * Organization UUID
+         */
+        org_id: string;
+    };
+    query?: never;
+    url: '/api/v1/organizations/{org_id}/documents/{doc_id}/renew';
+};
+
+export type complianceRenewAssetDocumentErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type complianceRenewAssetDocumentError = complianceRenewAssetDocumentErrors[keyof complianceRenewAssetDocumentErrors];
+
+export type complianceRenewAssetDocumentResponses = {
+    /**
+     * Successful Response
+     */
+    200: AssetDocumentPublic;
+};
+
+export type complianceRenewAssetDocumentResponse = complianceRenewAssetDocumentResponses[keyof complianceRenewAssetDocumentResponses];
+
+export type complianceVerifyAssetDocumentData = {
+    body: DocumentVerifyRequest;
+    path: {
+        /**
+         * Doc Id
+         */
+        doc_id: string;
+        /**
+         * Org Id
+         *
+         * Organization UUID
+         */
+        org_id: string;
+    };
+    query?: never;
+    url: '/api/v1/organizations/{org_id}/documents/{doc_id}/verify';
+};
+
+export type complianceVerifyAssetDocumentErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type complianceVerifyAssetDocumentError = complianceVerifyAssetDocumentErrors[keyof complianceVerifyAssetDocumentErrors];
+
+export type complianceVerifyAssetDocumentResponses = {
+    /**
+     * Successful Response
+     */
+    200: AssetDocumentPublic;
+};
+
+export type complianceVerifyAssetDocumentResponse = complianceVerifyAssetDocumentResponses[keyof complianceVerifyAssetDocumentResponses];
+
+export type complianceListDocumentVersionsData = {
+    body?: never;
+    path: {
+        /**
+         * Doc Id
+         */
+        doc_id: string;
+        /**
+         * Org Id
+         *
+         * Organization UUID
+         */
+        org_id: string;
+    };
+    query?: never;
+    url: '/api/v1/organizations/{org_id}/documents/{doc_id}/versions';
+};
+
+export type complianceListDocumentVersionsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type complianceListDocumentVersionsError = complianceListDocumentVersionsErrors[keyof complianceListDocumentVersionsErrors];
+
+export type complianceListDocumentVersionsResponses = {
+    /**
+     * Response Compliance-List Document Versions
+     *
+     * Successful Response
+     */
+    200: Array<DocumentVersionPublic>;
+};
+
+export type complianceListDocumentVersionsResponse = complianceListDocumentVersionsResponses[keyof complianceListDocumentVersionsResponses];
+
+export type complianceDownloadDocumentData = {
+    body?: never;
+    path: {
+        /**
+         * Doc Id
+         */
+        doc_id: string;
+        /**
+         * Org Id
+         *
+         * Organization UUID
+         */
+        org_id: string;
+    };
+    query?: {
+        /**
+         * Version
+         */
+        version?: number | null;
+    };
+    url: '/api/v1/organizations/{org_id}/documents/{doc_id}/download';
+};
+
+export type complianceDownloadDocumentErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type complianceDownloadDocumentError = complianceDownloadDocumentErrors[keyof complianceDownloadDocumentErrors];
+
+export type complianceDownloadDocumentResponses = {
+    /**
+     * Successful Response
+     */
+    200: unknown;
+};
+
+export type complianceGetAssetPhotoData = {
+    body?: never;
+    path: {
+        /**
+         * Asset Id
+         */
+        asset_id: string;
+        /**
+         * Org Id
+         *
+         * Organization UUID
+         */
+        org_id: string;
+    };
+    query?: never;
+    url: '/api/v1/organizations/{org_id}/assets/{asset_id}/photo';
+};
+
+export type complianceGetAssetPhotoErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type complianceGetAssetPhotoError = complianceGetAssetPhotoErrors[keyof complianceGetAssetPhotoErrors];
+
+export type complianceGetAssetPhotoResponses = {
+    /**
+     * Successful Response
+     */
+    200: unknown;
+};
+
+export type complianceUploadAssetPhotoData = {
+    body: Body_compliance_upload_asset_photo;
+    path: {
+        /**
+         * Asset Id
+         */
+        asset_id: string;
+        /**
+         * Org Id
+         *
+         * Organization UUID
+         */
+        org_id: string;
+    };
+    query?: never;
+    url: '/api/v1/organizations/{org_id}/assets/{asset_id}/photo';
+};
+
+export type complianceUploadAssetPhotoErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type complianceUploadAssetPhotoError = complianceUploadAssetPhotoErrors[keyof complianceUploadAssetPhotoErrors];
+
+export type complianceUploadAssetPhotoResponses = {
+    /**
+     * Response Compliance-Upload Asset Photo
+     *
+     * Successful Response
+     */
+    200: {
+        [key: string]: string;
+    };
+};
+
+export type complianceUploadAssetPhotoResponse = complianceUploadAssetPhotoResponses[keyof complianceUploadAssetPhotoResponses];
 
 export type privateCreateUserData = {
     body: PrivateUserCreate;
