@@ -10,6 +10,7 @@ from app.api.routes import (
     organizations,
     private,
     readiness,
+    reporting,
     users,
     utils,
 )
@@ -26,6 +27,7 @@ api_router.include_router(lifecycle.router)
 api_router.include_router(compliance.router)
 api_router.include_router(readiness.router)
 api_router.include_router(costs.router)
+api_router.include_router(reporting.router)
 
 if settings.FASTAPI_ENV == "development":
     api_router.include_router(private.router)

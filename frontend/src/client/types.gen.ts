@@ -803,6 +803,62 @@ export type AssetsPublic = {
 };
 
 /**
+ * AuditCentrePublic
+ */
+export type AuditCentrePublic = {
+    /**
+     * Total
+     */
+    total: number;
+    /**
+     * Items
+     */
+    items: Array<AuditEventItemPublic>;
+};
+
+/**
+ * AuditEventItemPublic
+ */
+export type AuditEventItemPublic = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Organization Id
+     */
+    organization_id: string;
+    /**
+     * Asset Id
+     */
+    asset_id: string;
+    /**
+     * Asset Code
+     */
+    asset_code: string | null;
+    /**
+     * Event Type
+     */
+    event_type: string;
+    /**
+     * Summary
+     */
+    summary: string;
+    /**
+     * Actor User Id
+     */
+    actor_user_id: string | null;
+    /**
+     * Actor Email
+     */
+    actor_email: string | null;
+    /**
+     * Created At
+     */
+    created_at: string;
+};
+
+/**
  * Body_compliance-renew_asset_document
  */
 export type Body_compliance_renew_asset_document = {
@@ -1823,6 +1879,62 @@ export type NewPassword = {
 };
 
 /**
+ * OrbitBriefEvidenceRef
+ */
+export type OrbitBriefEvidenceRef = {
+    /**
+     * Record Type
+     */
+    record_type: string;
+    /**
+     * Record Id
+     */
+    record_id: string;
+    /**
+     * Label
+     */
+    label: string;
+};
+
+/**
+ * OrbitBriefPublic
+ */
+export type OrbitBriefPublic = {
+    /**
+     * Asset Id
+     */
+    asset_id: string;
+    /**
+     * Asset Code
+     */
+    asset_code: string;
+    /**
+     * Mode
+     */
+    mode: string;
+    /**
+     * Model
+     */
+    model: string | null;
+    /**
+     * Generated At
+     */
+    generated_at: string;
+    /**
+     * Summary
+     */
+    summary: string;
+    /**
+     * Evidence Refs
+     */
+    evidence_refs: Array<OrbitBriefEvidenceRef>;
+    /**
+     * Disclaimer
+     */
+    disclaimer: string;
+};
+
+/**
  * OrganizationCostSummaryPublic
  */
 export type OrganizationCostSummaryPublic = {
@@ -2323,6 +2435,52 @@ export type ReadinessSummaryPublic = {
      * Not Applicable
      */
     not_applicable: number;
+};
+
+/**
+ * ReportPayload
+ */
+export type ReportPayload = {
+    /**
+     * Report Type
+     */
+    report_type: string;
+    /**
+     * Title
+     */
+    title: string;
+    /**
+     * Definition
+     */
+    definition: string;
+    /**
+     * Organization Name
+     */
+    organization_name: string;
+    /**
+     * Generated At
+     */
+    generated_at: string;
+    /**
+     * Applied Filters
+     */
+    applied_filters: {
+        [key: string]: string;
+    };
+    /**
+     * Columns
+     */
+    columns: Array<string>;
+    /**
+     * Rows
+     */
+    rows: Array<Array<string>>;
+    /**
+     * Summary
+     */
+    summary: {
+        [key: string]: unknown;
+    };
 };
 
 /**
@@ -5453,6 +5611,211 @@ export type costsSaveCostScenarioResponses = {
 };
 
 export type costsSaveCostScenarioResponse = costsSaveCostScenarioResponses[keyof costsSaveCostScenarioResponses];
+
+export type reportingGetOrganizationReportData = {
+    body?: never;
+    path: {
+        /**
+         * Report Type
+         */
+        report_type: string;
+        /**
+         * Org Id
+         *
+         * Organization UUID
+         */
+        org_id: string;
+    };
+    query?: {
+        /**
+         * Site Id
+         */
+        site_id?: string | null;
+        /**
+         * Department Id
+         */
+        department_id?: string | null;
+        /**
+         * Asset Id
+         */
+        asset_id?: string | null;
+        /**
+         * Status
+         */
+        status?: string | null;
+        /**
+         * Date From
+         */
+        date_from?: string | null;
+        /**
+         * Date To
+         */
+        date_to?: string | null;
+    };
+    url: '/api/v1/organizations/{org_id}/reports/{report_type}';
+};
+
+export type reportingGetOrganizationReportErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type reportingGetOrganizationReportError = reportingGetOrganizationReportErrors[keyof reportingGetOrganizationReportErrors];
+
+export type reportingGetOrganizationReportResponses = {
+    /**
+     * Successful Response
+     */
+    200: ReportPayload;
+};
+
+export type reportingGetOrganizationReportResponse = reportingGetOrganizationReportResponses[keyof reportingGetOrganizationReportResponses];
+
+export type reportingExportOrganizationReportData = {
+    body?: never;
+    path: {
+        /**
+         * Report Type
+         */
+        report_type: string;
+        /**
+         * Org Id
+         *
+         * Organization UUID
+         */
+        org_id: string;
+    };
+    query?: {
+        /**
+         * Format
+         */
+        format?: 'csv' | 'pdf';
+        /**
+         * Site Id
+         */
+        site_id?: string | null;
+        /**
+         * Department Id
+         */
+        department_id?: string | null;
+        /**
+         * Asset Id
+         */
+        asset_id?: string | null;
+        /**
+         * Status
+         */
+        status?: string | null;
+        /**
+         * Date From
+         */
+        date_from?: string | null;
+        /**
+         * Date To
+         */
+        date_to?: string | null;
+    };
+    url: '/api/v1/organizations/{org_id}/reports/{report_type}/export';
+};
+
+export type reportingExportOrganizationReportErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type reportingExportOrganizationReportError = reportingExportOrganizationReportErrors[keyof reportingExportOrganizationReportErrors];
+
+export type reportingExportOrganizationReportResponses = {
+    /**
+     * Successful Response
+     */
+    200: unknown;
+};
+
+export type reportingListOrganizationAuditEventsData = {
+    body?: never;
+    path: {
+        /**
+         * Org Id
+         *
+         * Organization UUID
+         */
+        org_id: string;
+    };
+    query?: {
+        /**
+         * Q
+         */
+        q?: string | null;
+        /**
+         * Event Type
+         */
+        event_type?: string | null;
+        /**
+         * Limit
+         */
+        limit?: number;
+    };
+    url: '/api/v1/organizations/{org_id}/audit';
+};
+
+export type reportingListOrganizationAuditEventsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type reportingListOrganizationAuditEventsError = reportingListOrganizationAuditEventsErrors[keyof reportingListOrganizationAuditEventsErrors];
+
+export type reportingListOrganizationAuditEventsResponses = {
+    /**
+     * Successful Response
+     */
+    200: AuditCentrePublic;
+};
+
+export type reportingListOrganizationAuditEventsResponse = reportingListOrganizationAuditEventsResponses[keyof reportingListOrganizationAuditEventsResponses];
+
+export type reportingCreateAssetOrbitBriefData = {
+    body?: never;
+    path: {
+        /**
+         * Asset Id
+         */
+        asset_id: string;
+        /**
+         * Org Id
+         *
+         * Organization UUID
+         */
+        org_id: string;
+    };
+    query?: never;
+    url: '/api/v1/organizations/{org_id}/assets/{asset_id}/orbit-brief';
+};
+
+export type reportingCreateAssetOrbitBriefErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type reportingCreateAssetOrbitBriefError = reportingCreateAssetOrbitBriefErrors[keyof reportingCreateAssetOrbitBriefErrors];
+
+export type reportingCreateAssetOrbitBriefResponses = {
+    /**
+     * Successful Response
+     */
+    200: OrbitBriefPublic;
+};
+
+export type reportingCreateAssetOrbitBriefResponse = reportingCreateAssetOrbitBriefResponses[keyof reportingCreateAssetOrbitBriefResponses];
 
 export type privateCreateUserData = {
     body: PrivateUserCreate;
