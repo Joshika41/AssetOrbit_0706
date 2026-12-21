@@ -23,6 +23,10 @@ export {
   type OrbitalReadinessGaugeProps,
 } from "./OrbitalReadinessGauge"
 export {
+  OrbitBriefPanel,
+  type OrbitBriefPanelProps,
+} from "./OrbitBriefPanel"
+export {
   type PriorityActionItem,
   PriorityActionList,
   type PriorityActionListProps,

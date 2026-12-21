@@ -7,10 +7,8 @@ import {
   type AssetStatus,
   AssetsService,
   CostsService,
-  type OrbitBriefPublic,
   OrganizationsService,
   ReadinessService,
-  ReportingService,
 } from "@/client"
 import { AssetFormDialog } from "@/components/Assets/AssetFormDialog"
 import { AssetQrCode } from "@/components/Assets/AssetQrCode"
@@ -28,6 +26,7 @@ import {
   AssetIdentityHeader,
   type LifecycleEvent,
   LifecycleTimeline,
+  OrbitBriefPanel,
 } from "@/components/Orbital"
 import { Button } from "@/components/ui/button"
 
@@ -448,94 +447,15 @@ function PassportReadinessSection({
       )}
 
       <OrbitBriefPanel
-        key={orgId + ":" + assetId}
+        key={`${orgId}:${assetId}`}
         orgId={orgId}
         assetId={assetId}
+        assetCode={data.asset_code}
+        assetName={data.asset_name}
+        readinessState={data.state}
+        blockerCount={data.blockers.length}
+        warningCount={data.warnings.length}
       />
-    </div>
-  )
-}
-
-function OrbitBriefPanel({
-  orgId,
-  assetId,
-}: {
-  orgId: string
-  assetId: string
-}) {
-  const [brief, setBrief] = useState<OrbitBriefPublic | null>(null)
-  const { showErrorToast } = useCustomToast()
-  const briefMutation = useMutation({
-    mutationFn: async () => {
-      const res = await ReportingService.createAssetOrbitBrief({
-        path: { org_id: orgId, asset_id: assetId },
-      })
-      return res.data
-    },
-    onSuccess: (d) => setBrief(d),
-    onError: (err) =>
-      showErrorToast(
-        err instanceof Error ? err.message : "Unable to generate OrbitBrief",
-      ),
-  })
-
-  return (
-    <div className="rounded-lg border border-border/70 bg-card p-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h4 className="text-sm font-semibold">OrbitBrief Advisory</h4>
-          <p className="text-xs text-muted-foreground">
-            On-demand explanation of recorded readiness and cost evidence. Does
-            not change asset readiness.
-          </p>
-        </div>
-        <Button
-          size="sm"
-          variant="outline"
-          onClick={() => briefMutation.mutate()}
-          disabled={briefMutation.isPending}
-        >
-          {briefMutation.isPending
-            ? "Generating…"
-            : brief
-              ? "Refresh OrbitBrief"
-              : "Generate OrbitBrief"}
-        </Button>
-      </div>
-      {briefMutation.isPending && (
-        <p role="status" className="mt-3 text-sm text-muted-foreground">
-          Generating an evidence-based brief. The optional AI provider may take
-          several seconds.
-        </p>
-      )}
-      {brief && (
-        <div className="mt-3 space-y-2 rounded-md border border-border/60 bg-muted/30 p-3 text-sm">
-          <div className="flex items-center justify-between text-xs">
-            <span className="rounded bg-primary/10 px-2 py-0.5 font-mono uppercase text-primary">
-              {brief.mode === "gemini"
-                ? `AI-Generated (${brief.model})`
-                : "Rule-Based Fallback"}
-            </span>
-            <span className="text-muted-foreground">
-              {new Date(brief.generated_at).toLocaleString()}
-            </span>
-          </div>
-          <p>{brief.summary}</p>
-          {brief.evidence_refs.length > 0 && (
-            <div className="border-t border-border pt-2">
-              <h5 className="text-xs font-semibold">Evidence references</h5>
-              <ul className="mt-1 space-y-1 text-xs text-muted-foreground">
-                {brief.evidence_refs.map((ref) => (
-                  <li key={ref.record_type + ":" + ref.record_id}>
-                    {ref.label}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-          <p className="text-xs text-muted-foreground">{brief.disclaimer}</p>
-        </div>
-      )}
     </div>
   )
 }
