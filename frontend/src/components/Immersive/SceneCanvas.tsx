@@ -83,13 +83,17 @@ function renderer(
   scene: Scene,
   get: () => Props,
 ): Renderer {
-  const gl = canvas.getContext("webgl", {
+  const opts: WebGLContextAttributes = {
     alpha: true,
     antialias: true,
     premultipliedAlpha: false,
     preserveDrawingBuffer: false,
-  })
-  if (!gl) throw Error("WebGL unavailable")
+    failIfMajorPerformanceCaveat: false,
+  }
+  const gl = (canvas.getContext("webgl2", opts) ??
+    canvas.getContext("webgl", opts) ??
+    canvas.getContext("experimental-webgl", opts)) as WebGLRenderingContext | null
+  if (!gl) throw Error("WebGL context creation failed")
   const program = programFor(gl)
   // biome-ignore lint/correctness/useHookAtTopLevel: WebGL API, not a React hook.
   gl.useProgram(program)
@@ -255,19 +259,24 @@ export function SceneCanvas(props: Props) {
   useEffect(() => {
     const canvas = ref.current
     if (!canvas) return
-    const fail = () => {
-      setFailed(true)
-      live.current.onUnavailable?.()
+    const fail = (reason: string) => {
+      console.warn("[SceneCanvas] WebGL fallback to Canvas 2D:", reason)
+      try {
+        engine.current = renderer2d(canvas, props.scene, () => live.current)
+      } catch {
+        setFailed(true)
+        live.current.onUnavailable?.()
+      }
     }
     const lost = (e: Event) => {
       e.preventDefault()
-      fail()
+      fail("WebGL context lost")
     }
     canvas.addEventListener("webglcontextlost", lost)
     try {
       engine.current = renderer(canvas, props.scene, () => live.current)
-    } catch {
-      fail()
+    } catch (err) {
+      fail(err instanceof Error ? err.message : "WebGL initialization failed")
     }
     return () => {
       engine.current?.dispose()
@@ -328,4 +337,106 @@ export function SceneCanvas(props: Props) {
       }}
     />
   )
+}
+
+function renderer2d(
+  canvas: HTMLCanvasElement,
+  scene: Scene,
+  get: () => Props,
+): Renderer {
+  const ctx = canvas.getContext("2d")
+  if (!ctx) throw Error("Canvas 2D context unavailable")
+  let raf = 0
+  let disposed = false
+  const draw = () => {
+    if (disposed) return
+    const p = get()
+    const dpr = Math.min(window.devicePixelRatio || 1, 2)
+    const w = Math.max(1, Math.floor(canvas.clientWidth * dpr))
+    const h = Math.max(1, Math.floor(canvas.clientHeight * dpr))
+    if (canvas.width !== w || canvas.height !== h) {
+      canvas.width = w
+      canvas.height = h
+    }
+    ctx.clearRect(0, 0, w, h)
+    const cy = Math.cos(p.view.yaw)
+    const sy = Math.sin(p.view.yaw)
+    const cp = Math.cos(p.view.pitch)
+    const sp = Math.sin(p.view.pitch)
+    const scale = (Math.min(w, h) * 0.34) * (p.view.zoom || 1)
+    const cx = w * 0.5
+    const cyScreen = h * 0.5
+    const tris: { pts: number[]; depth: number; fill: string; stroke: string }[] = []
+
+    for (const part of scene.parts) {
+      const sep = p.view.explosion || 0
+      const ox = part.offset[0] * sep
+      const oy = part.offset[1] * sep
+      const oz = part.offset[2] * sep
+      const v = part.vertices
+      const isSel = p.selected === part.id
+      for (let i = 0; i < v.length; i += 27) {
+        let vz = 0
+        const pts: number[] = []
+        for (let k = 0; k < 3; k++) {
+          const idx = i + k * 9
+          const x = v[idx] + ox
+          const y = v[idx + 1] + oy
+          const z = v[idx + 2] + oz
+          const x1 = x * cy - z * sy
+          const z1 = x * sy + z * cy
+          const y2 = y * cp - z1 * sp
+          const z2 = y * sp + z1 * cp
+          vz += z2
+          pts.push(cx + x1 * scale, cyScreen - y2 * scale)
+        }
+        const nx = v[i + 3] * cy - v[i + 5] * sy
+        const nz = v[i + 3] * sy + v[i + 5] * cy
+        const ny = v[i + 4] * cp - nz * sp
+        const light = Math.max(0.28, Math.min(1, 0.45 + nx * 0.3 + ny * 0.45))
+        const base = isSel
+          ? [94, 234, 212]
+          : [Math.round(v[i + 6] * 255), Math.round(v[i + 7] * 255), Math.round(v[i + 8] * 255)]
+        const r = Math.min(255, Math.round(base[0] * light))
+        const g = Math.min(255, Math.round(base[1] * light))
+        const b = Math.min(255, Math.round(base[2] * light))
+        tris.push({
+          pts,
+          depth: vz / 3,
+          fill: `rgb(${r},${g},${b})`,
+          stroke: isSel ? "rgba(94,234,212,0.55)" : "rgba(15,23,42,0.18)",
+        })
+      }
+    }
+    tris.sort((a, b) => a.depth - b.depth)
+    for (const t of tris) {
+      ctx.beginPath()
+      ctx.moveTo(t.pts[0], t.pts[1])
+      ctx.lineTo(t.pts[2], t.pts[3])
+      ctx.lineTo(t.pts[4], t.pts[5])
+      ctx.closePath()
+      ctx.fillStyle = t.fill
+      ctx.fill()
+      ctx.strokeStyle = t.stroke
+      ctx.lineWidth = 0.6
+      ctx.stroke()
+    }
+  }
+  const wake = () => {
+    if (disposed || raf) return
+    raf = requestAnimationFrame(() => {
+      raf = 0
+      draw()
+    })
+  }
+  wake()
+  return {
+    draw,
+    pick: () => undefined,
+    wake,
+    dispose: () => {
+      disposed = true
+      if (raf) cancelAnimationFrame(raf)
+    },
+  }
 }
