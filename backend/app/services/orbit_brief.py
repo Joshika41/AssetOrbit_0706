@@ -142,7 +142,7 @@ def generate_orbit_brief(
 
         client = genai.Client(
             api_key=settings.GEMINI_API_KEY,
-            http_options=types.HttpOptions(timeout=10_000),
+            http_options=types.HttpOptions(timeout=25_000),
         )
         prompt = (
             "You are AssetOrbit OrbitBrief. Synthesize the following allowlisted, non-sensitive "
