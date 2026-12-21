@@ -23,18 +23,38 @@ export const Route = createFileRoute("/_layout/reports")({
   }),
 })
 
-const REPORT_OPTIONS = [
-  { value: "asset_inventory", label: "Asset Inventory" },
-  { value: "operational_readiness", label: "Operational Readiness" },
+const REPORT_GROUPS = [
   {
-    value: "maintenance_operations",
-    label: "Preventive & Corrective Maintenance",
+    group: "Inventory & readiness",
+    options: [
+      { value: "asset_inventory", label: "Asset Inventory" },
+      { value: "operational_readiness", label: "Operational Readiness" },
+    ],
   },
-  { value: "inspection_outcomes", label: "Inspection Outcomes & Findings" },
-  { value: "compliance_expiry", label: "Compliance & Certificate Expiry" },
-  { value: "lifecycle_expenditure", label: "Lifecycle Expenditure" },
-  { value: "asset_lifecycle_history", label: "Asset Lifecycle History" },
-  { value: "organization_audit", label: "Organization Audit Activity" },
+  {
+    group: "Operations & compliance",
+    options: [
+      {
+        value: "maintenance_operations",
+        label: "Preventive & Corrective Maintenance",
+      },
+      { value: "inspection_outcomes", label: "Inspection Outcomes & Findings" },
+      { value: "compliance_expiry", label: "Compliance & Certificate Expiry" },
+    ],
+  },
+  {
+    group: "Financial",
+    options: [
+      { value: "lifecycle_expenditure", label: "Lifecycle Expenditure" },
+    ],
+  },
+  {
+    group: "Governance",
+    options: [
+      { value: "asset_lifecycle_history", label: "Asset Lifecycle History" },
+      { value: "organization_audit", label: "Organization Audit Activity" },
+    ],
+  },
 ]
 
 function ReportsPage() {
@@ -106,49 +126,56 @@ function ReportsPage() {
         description="Organization-scoped operational, compliance, readiness, and financial reports with CSV and PDF exports."
       />
 
-      <div className="flex flex-wrap items-end gap-4 rounded-xl border border-border/70 bg-card p-5">
-        <div className="w-full space-y-3">
-          <Label>Report type</Label>
-          <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
-            {REPORT_OPTIONS.map((opt) => (
-              <button
-                key={opt.value}
-                type="button"
-                className="ao-report-option"
-                aria-pressed={reportType === opt.value}
-                onClick={() => setReportType(opt.value)}
-              >
-                <FileText className="size-4 shrink-0 text-primary" />
-                {opt.label}
-              </button>
-            ))}
-          </div>
+      <div className="flex flex-wrap items-end gap-4 rounded-xl border border-border bg-card p-5">
+        <div className="w-full space-y-4">
+          {REPORT_GROUPS.map(({ group, options }) => (
+            <div key={group} className="space-y-2">
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                {group}
+              </p>
+              <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                {options.map((opt) => (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    className="ao-report-option"
+                    aria-pressed={reportType === opt.value}
+                    onClick={() => setReportType(opt.value)}
+                  >
+                    <FileText className="size-4 shrink-0 text-primary" />
+                    <span className="truncate">{opt.label}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          ))}
         </div>
 
-        <div className="min-w-0 flex-1 space-y-1.5 sm:min-w-[200px]">
-          <Label>Status Filter (optional)</Label>
+        <div className="min-w-0 flex-1 space-y-1.5 sm:min-w-[220px]">
+          <Label htmlFor="report-status-filter">Status filter (optional)</Label>
           <Input
+            id="report-status-filter"
             placeholder="e.g. active, ready, open"
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
           />
         </div>
 
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <Button
             variant="outline"
             onClick={() => handleDownload("csv")}
             disabled={downloading !== null}
           >
-            <FileSpreadsheet className="mr-1.5 h-4 w-4" />
-            Export CSV
+            <FileSpreadsheet className="mr-1.5 size-4" />
+            {downloading === "csv" ? "Exporting CSV…" : "Export CSV"}
           </Button>
           <Button
             onClick={() => handleDownload("pdf")}
             disabled={downloading !== null}
           >
-            <FileText className="mr-1.5 h-4 w-4" />
-            Export PDF
+            <FileText className="mr-1.5 size-4" />
+            {downloading === "pdf" ? "Exporting PDF…" : "Export PDF"}
           </Button>
         </div>
       </div>
@@ -181,30 +208,56 @@ function ReportsPage() {
               No records matched the selected filters.
             </p>
           ) : (
-            <div className="mt-4 overflow-x-auto">
-              <table className="w-full text-left text-sm">
-                <thead className="border-b border-border/70 text-xs uppercase text-muted-foreground">
+            <div className="mt-4 overflow-x-auto rounded-lg border border-border">
+              <table className="w-full min-w-[680px] border-collapse text-left text-sm">
+                <thead className="border-b border-border bg-muted/40 text-xs font-semibold text-muted-foreground">
                   <tr>
                     {report.columns.map((col) => (
-                      <th key={col} className="py-2 pr-4">
+                      <th
+                        key={col}
+                        className={
+                          /cost|amount|total|count|spend|price|frequency/i.test(
+                            col,
+                          )
+                            ? "px-3.5 py-2.5 text-right whitespace-nowrap"
+                            : "px-3.5 py-2.5 whitespace-nowrap"
+                        }
+                      >
                         {col}
                       </th>
                     ))}
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-border/50">
+                <tbody className="divide-y divide-border">
                   {report.rows.slice(0, 50).map((row, idx) => (
-                    <tr key={idx}>
-                      {row.map((cell, cIdx) => (
-                        <td key={cIdx} className="py-2 pr-4">
-                          {typeof cell === "string" &&
-                          /^(status|criticality|state)$/i.test(
-                            report.columns[cIdx] ?? "",
+                    <tr
+                      key={`${reportType}-${idx}`}
+                      className="hover:bg-accent/25"
+                    >
+                      {row.map((cell, cIdx) => {
+                        const colName = report.columns[cIdx] ?? ""
+                        const isNumeric =
+                          /cost|amount|total|count|spend|price|frequency/i.test(
+                            colName,
                           )
+                        const formatted =
+                          typeof cell === "string" &&
+                          /^(status|criticality|state)$/i.test(colName)
                             ? cell.replace(/_/g, " ")
-                            : cell}
-                        </td>
-                      ))}
+                            : cell
+                        return (
+                          <td
+                            key={`${cIdx}-${colName}`}
+                            className={
+                              isNumeric
+                                ? "px-3.5 py-2.5 text-right text-xs tabular-nums"
+                                : "px-3.5 py-2.5 text-xs"
+                            }
+                          >
+                            {formatted ?? "—"}
+                          </td>
+                        )
+                      })}
                     </tr>
                   ))}
                 </tbody>

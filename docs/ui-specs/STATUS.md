@@ -24,6 +24,16 @@
 | CS-01 / CS-02 | Lifecycle Cost Intelligence (currency-separated totals, acquisition vs non-acquisition expenditure breakdown, paired 7/5 Repair-vs-Replace engine with stale-input indicator, `Save scenario` gated to Admin/Asset Manager so Auditor is read-only, ranked spend table with `Not recorded`, saved scenarios) | PASS | `frontend/src/routes/_layout/costs.tsx`, `frontend/qa-screenshots/ui-spec-v1/batch-b-impl/after/costs-dark-1440.png` |
 | IM-01 / IM-02 / IM-03 | Immersive 3D / WebGL + Canvas 2D fallback | OPEN | Pending dedicated Batch D visual acceptance |
 
+## Batch C — Reports, Audit, Organization, Admin & Settings
+
+| Requirement ID | Area | Status | Evidence |
+| --- | --- | --- | --- |
+| RP-01 | Reports & Exports (grouped 4-domain report picker, optional status filter, export pending labels, bordered right-aligned numeric preview table) | IMPLEMENTED — PENDING VISUAL REVIEW | `frontend/src/routes/_layout/reports.tsx`, `frontend/qa-screenshots/ui-spec-v1/batch-c/after/reports-dark-1440.png` |
+| AUD-01 | Audit Centre (read-only chronology label, event-type filter, category icons, Export audit report link, mono asset code links) | IMPLEMENTED — PENDING VISUAL REVIEW | `frontend/src/routes/_layout/audit.tsx`, `frontend/qa-screenshots/ui-spec-v1/batch-c/after/audit-dark-1440.png` |
+| GN-01 | Organization workspace (existing General/Sites/Departments/Members & Roles preserved without unnecessary rewrite) | EXISTING — VERIFIED UNCHANGED | `frontend/src/routes/_layout/organizations.tsx` |
+| GN-02 | Platform Administration (explicit superuser scope note; Auditor redirect verified) | IMPLEMENTED — PENDING SUPERUSER SHOT | `frontend/src/routes/_layout/admin.tsx` (Auditor redirected away from `/admin`) |
+| GN-03 | User Settings (new Appearance tab with Dark/Light/System cards reusing `useTheme()`) | IMPLEMENTED — PENDING VISUAL REVIEW | `frontend/src/routes/_layout/settings.tsx`, `frontend/qa-screenshots/ui-spec-v1/batch-c/after/settings-dark-1440.png` |
+
 ## Retained Future Requirement (Do Not Drop During Finalization)
 
 - **QR & Hardware Demo**: QR scanner, printable asset labels, mobile scan-to-passport navigation, and physical hardware demonstration (scheduled after Batch D).

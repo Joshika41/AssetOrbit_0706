@@ -81,8 +81,8 @@ function Admin() {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        title="Users"
-        description="Manage user accounts and workspace permissions."
+        title="Platform Administration"
+        description="Platform-level superuser user management. Separate from organization membership roles and permissions."
         actions={<AddUser />}
       />
       <UsersTable />
