@@ -46,3 +46,22 @@ For all future phases:
 7. **Visual Review:** Inspect rendered screenshots for hierarchy, contrast, light/dark parity, and responsive layout.
 8. **Fix Before Checkpoint:** Resolve regressions before committing or merging to `main`.
 9. **Honest Reporting:** Report actual tool invocations, results, artifacts, and limitations without fabricating unrun checks.
+
+## Authoritative UI Specification Pack
+
+- Follow `docs/ui-specs/00-START-HERE.md` and the complete `docs/ui-specs/` specification pack as the permanent product design and implementation contract for AssetOrbit.
+- Follow `docs/ui-specs/13-VISUAL-QA.md` for visual acceptance and execution ledger evidence.
+
+## Resource-Aware KISS Protocol
+
+- Minimize model context, token consumption, execution time, and unnecessary tool calls.
+- Read `docs/ui-specs/STATUS.md` and only the relevant sections of applicable specification files. Do not reread all specifications or scan the entire repository unnecessarily.
+- Use targeted symbol searches and inspect only relevant source sections.
+- Reuse existing components, utilities, hooks, and dependencies before creating new ones.
+- Prefer minimal, purposeful changes over complete file rewrites.
+- Do not repeat the same unsuccessful strategy more than twice. Diagnose, choose a simpler alternative, or document the blocker and continue independent work.
+- Preserve functional and security requirements. Never bypass authentication, authorization, validation, or essential regression checks for efficiency.
+- Run targeted static checks during implementation and consolidated build/regression checks at the batch boundary.
+- Capture screenshots only for changed routes and relevant interaction states. Reuse valid existing evidence.
+- Avoid unnecessary live Gemini API requests. Use controlled fixtures for edge cases and live generation only for required integration verification.
+- Keep reports concise: actual changes, verification results, blockers, and Git status.

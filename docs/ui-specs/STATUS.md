@@ -18,8 +18,12 @@
 | --- | --- | --- | --- |
 | RD-01 / RD-02 | Readiness Intelligence & Action Centre (4 selectable KPIs, 2-col mobile KPIs, 5/3/4 composition, zero 1280px legend truncation, labelled Recharts donut + evidence coverage bar, Action Centre filters & expandable rows, Asset Breakdown search/filter/evidence drawer, mobile overflow fixed 494px → 390px) | PASS | `frontend/src/routes/_layout/readiness.tsx`, `frontend/qa-screenshots/ui-spec-v1/readiness-ref/refined/` |
 | AI-01 / AI-02 | Shared `OrbitBriefPanel` reused on both `/readiness` and Digital Asset Passport (`assets/$assetId.tsx`, 88 duplicate lines removed); live Gemini verified (`gemini-3.5-flash-lite`, POST count=1, 5.4s, 3 evidence refs, disclaimer, loading state seen, 0 auto calls on load) | PASS | `frontend/src/components/Orbital/OrbitBriefPanel.tsx`, `frontend/qa-screenshots/ui-spec-v1/readiness-ref/refined/readiness-orbitbrief-live-dark-1440.png` |
-| MT-01 / MT-02 | Maintenance & Inspections | PENDING REDESIGN | Prior Batch B audit only verified pre-existing Phase 8 UI |
-| TR-01 | Asset Transfers | PENDING REDESIGN | Prior Batch B audit only verified pre-existing Phase 8 UI |
-| CM-01 / CM-02 | Compliance & Document Vault | PENDING REDESIGN | Prior Batch B audit only verified pre-existing Phase 8 UI |
-| CS-01 / CS-02 | Lifecycle Cost Intelligence | PENDING REDESIGN | Prior Batch B audit only verified pre-existing Phase 8 UI |
+| MT-01 / MT-02 | Maintenance & Inspections (2-col mobile / 4-col KPI strip, WO distribution bar, tabbed queue with live counts, search + priority/status filters, critical-first sorting, expandable WO details, upcoming/overdue rail & unlinked failures panel) | PASS | `frontend/src/routes/_layout/maintenance.tsx`, `frontend/qa-screenshots/ui-spec-v1/batch-b-impl/after/maintenance-dark-1440.png` |
+| TR-01 | Asset Transfers (selectable pipeline KPI strip, distribution bar, search/status filter, visual origin→destination badges, read-only & RBAC controls, inline relocation preview) | PASS | `frontend/src/routes/_layout/transfers.tsx`, `frontend/qa-screenshots/ui-spec-v1/batch-b-impl/after/transfers-dark-1440.png` |
+| CM-01 / CM-02 | Compliance & Document Vault (selectable KPI tiles, 7/5 evidence distribution + priority attention queue, filterable evidence register, honest missing-file labels, Passport links & RBAC verify/reject) | PASS | `frontend/src/routes/_layout/compliance.tsx`, `frontend/qa-screenshots/ui-spec-v1/batch-b-impl/after/compliance-dark-1440.png` |
+| CS-01 / CS-02 | Lifecycle Cost Intelligence (currency-separated totals, acquisition vs non-acquisition expenditure breakdown, paired 7/5 Repair-vs-Replace engine with stale-input indicator, `Save scenario` gated to Admin/Asset Manager so Auditor is read-only, ranked spend table with `Not recorded`, saved scenarios) | PASS | `frontend/src/routes/_layout/costs.tsx`, `frontend/qa-screenshots/ui-spec-v1/batch-b-impl/after/costs-dark-1440.png` |
 | IM-01 / IM-02 / IM-03 | Immersive 3D / WebGL + Canvas 2D fallback | OPEN | Pending dedicated Batch D visual acceptance |
+
+## Retained Future Requirement (Do Not Drop During Finalization)
+
+- **QR & Hardware Demo**: QR scanner, printable asset labels, mobile scan-to-passport navigation, and physical hardware demonstration (scheduled after Batch D).
