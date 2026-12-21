@@ -1,4 +1,10 @@
+import { lazy, Suspense, useEffect, useState } from "react"
 import orbitalArtwork from "@/assets/orbital-login-artwork.webp"
+
+const BrandFormation = lazy(
+  () => import("@/components/Immersive/BrandFormation"),
+)
+
 import { Appearance } from "@/components/Common/Appearance"
 import { Logo } from "@/components/Common/Logo"
 import { Footer } from "./Footer"
@@ -7,128 +13,31 @@ interface AuthLayoutProps {
   children: React.ReactNode
 }
 
-function OrbitalMotionOverlay() {
-  return (
-    <svg
-      viewBox="0 0 800 800"
-      fill="none"
-      aria-hidden="true"
-      className="orbital-motion-layer pointer-events-none absolute inset-0 h-full w-full"
-      preserveAspectRatio="xMidYMid slice"
-    >
-      <defs>
-        <radialGradient id="ao-login-pulse" cx="50%" cy="50%" r="50%">
-          <stop offset="0%" stopColor="#5EEAD4" stopOpacity="0.45" />
-          <stop offset="45%" stopColor="#818CF8" stopOpacity="0.18" />
-          <stop offset="100%" stopColor="#080D1A" stopOpacity="0" />
-        </radialGradient>
-
-        <linearGradient id="ao-streak-aurora" x1="0%" y1="0%" x2="100%" y2="0%">
-          <stop offset="0%" stopColor="#5EEAD4" stopOpacity="0" />
-          <stop offset="50%" stopColor="#5EEAD4" stopOpacity="0.95" />
-          <stop offset="100%" stopColor="#818CF8" stopOpacity="0" />
-        </linearGradient>
-
-        <linearGradient id="ao-streak-iris" x1="0%" y1="0%" x2="100%" y2="0%">
-          <stop offset="0%" stopColor="#818CF8" stopOpacity="0" />
-          <stop offset="55%" stopColor="#C7D2FE" stopOpacity="0.9" />
-          <stop offset="100%" stopColor="#5EEAD4" stopOpacity="0" />
-        </linearGradient>
-
-        <filter id="ao-soft-glow" x="-50%" y="-50%" width="200%" height="200%">
-          <feGaussianBlur stdDeviation="4" result="blur" />
-          <feMerge>
-            <feMergeNode in="blur" />
-            <feMergeNode in="SourceGraphic" />
-          </feMerge>
-        </filter>
-
-        {/* Primary tilted orbital track */}
-        <path
-          id="ao-orbit-path-a"
-          d="M 400,400 m -315,0 a 315,126 0 1,0 630,0 a 315,126 0 1,0 -630,0"
-        />
-        {/* Secondary counter-tilted orbital track */}
-        <path
-          id="ao-orbit-path-b"
-          d="M 400,400 m -265,0 a 265,104 0 1,0 530,0 a 265,104 0 1,0 -530,0"
-        />
-      </defs>
-
-      {/* Subtle breathing aura around the metallic sphere */}
-      <circle
-        cx="400"
-        cy="392"
-        r="118"
-        fill="url(#ao-login-pulse)"
-        className="orbital-core-pulse"
-      />
-
-      {/* Orbit A: Aurora energy pulse + orbiting satellite dot */}
-      <g transform="rotate(-24 400 395)">
-        <use
-          href="#ao-orbit-path-a"
-          stroke="url(#ao-streak-aurora)"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeDasharray="190 1010"
-          className="orbital-dash-flow"
-          filter="url(#ao-soft-glow)"
-        />
-        <circle r="4.2" fill="#5EEAD4" filter="url(#ao-soft-glow)">
-          <animateMotion dur="11s" repeatCount="indefinite" rotate="auto">
-            <mpath href="#ao-orbit-path-a" />
-          </animateMotion>
-        </circle>
-        <circle r="2" fill="#FFFFFF">
-          <animateMotion dur="11s" repeatCount="indefinite" rotate="auto">
-            <mpath href="#ao-orbit-path-a" />
-          </animateMotion>
-        </circle>
-      </g>
-
-      {/* Orbit B: Iris light streak + counter-orbiting satellite */}
-      <g transform="rotate(21 400 395)">
-        <use
-          href="#ao-orbit-path-b"
-          stroke="url(#ao-streak-iris)"
-          strokeWidth="1.6"
-          strokeLinecap="round"
-          strokeDasharray="150 950"
-          className="orbital-dash-flow-reverse"
-          filter="url(#ao-soft-glow)"
-        />
-        <circle r="3.6" fill="#A5B4FC" filter="url(#ao-soft-glow)">
-          <animateMotion
-            dur="15s"
-            repeatCount="indefinite"
-            keyPoints="1;0"
-            keyTimes="0;1"
-            calcMode="linear"
-          >
-            <mpath href="#ao-orbit-path-b" />
-          </animateMotion>
-        </circle>
-      </g>
-    </svg>
-  )
-}
-
 export function AuthLayout({ children }: AuthLayoutProps) {
+  const [desktop, setDesktop] = useState(
+    () => window.matchMedia("(min-width: 1024px)").matches,
+  )
+  useEffect(() => {
+    const query = window.matchMedia("(min-width: 1024px)")
+    const update = () => setDesktop(query.matches)
+    query.addEventListener("change", update)
+    return () => query.removeEventListener("change", update)
+  }, [])
   return (
     <div className="grid min-h-svh bg-background text-foreground lg:grid-cols-[1.18fr_0.82fr] xl:grid-cols-[1.22fr_0.78fr]">
       {/* Cinematic left panel with standalone approved orbital artwork */}
       <aside className="silk-flow relative hidden overflow-hidden border-r border-[#1a243b] lg:flex lg:flex-col lg:justify-between">
-        <img
-          src={orbitalArtwork}
-          alt=""
-          aria-hidden="true"
-          decoding="async"
-          className="orbital-artwork-float pointer-events-none absolute inset-0 h-full w-full object-cover object-center select-none"
-        />
-
-        {/* Animated lightweight SVG orbiting light streaks & satellites */}
-        <OrbitalMotionOverlay />
+        <Suspense
+          fallback={
+            <img
+              src={orbitalArtwork}
+              alt=""
+              className="absolute inset-0 h-full w-full object-cover"
+            />
+          }
+        >
+          {desktop && <BrandFormation />}
+        </Suspense>
 
         {/* Subtle Silk Flow atmospheric edge scrims */}
         <div

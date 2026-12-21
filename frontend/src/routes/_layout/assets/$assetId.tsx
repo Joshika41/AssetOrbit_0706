@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { createFileRoute, Link as RouterLink } from "@tanstack/react-router"
 import { Archive, ArrowLeft, Pencil } from "lucide-react"
-import { useState } from "react"
+import { lazy, Suspense, useState } from "react"
 
 import {
   type AssetStatus,
@@ -16,17 +16,25 @@ import { AssetFormDialog } from "@/components/Assets/AssetFormDialog"
 import { AssetQrCode } from "@/components/Assets/AssetQrCode"
 import { PageHeader } from "@/components/Common/PageHeader"
 import {
-  EmptyState,
   ErrorState,
   LoadingPanelSkeleton,
 } from "@/components/Common/StateFeedback"
 import type { SemanticStatus } from "@/components/Common/StatusBadge"
+import {
+  PassportCompliance,
+  PassportMaintenance,
+} from "@/components/Immersive/PassportRecords"
 import {
   AssetIdentityHeader,
   type LifecycleEvent,
   LifecycleTimeline,
 } from "@/components/Orbital"
 import { Button } from "@/components/ui/button"
+
+const AnatomyExplorer = lazy(
+  () => import("@/components/Immersive/AnatomyExplorer"),
+)
+
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { useOrganization } from "@/contexts/OrganizationContext"
 import useCustomToast from "@/hooks/useCustomToast"
@@ -233,9 +241,14 @@ function DigitalAssetPassportPage() {
 
       {/* Single clear navigation mechanism — no redundant orbit diagram */}
       <div className="rounded-xl border border-border bg-card p-5 orbital-shadow-subtle">
-        <Tabs defaultValue="identity" className="space-y-4">
+        <Tabs
+          key={orgId + ":" + assetId}
+          defaultValue="identity"
+          className="space-y-4"
+        >
           <TabsList className="flex h-auto flex-wrap justify-start gap-1 bg-muted/70 p-1">
             <TabsTrigger value="identity">Identity & Specs</TabsTrigger>
+            <TabsTrigger value="anatomy">3D Anatomy</TabsTrigger>
             <TabsTrigger value="history">History</TabsTrigger>
             <TabsTrigger value="maintenance">Maintenance</TabsTrigger>
             <TabsTrigger value="compliance">Compliance</TabsTrigger>
@@ -296,22 +309,22 @@ function DigitalAssetPassportPage() {
             ) : null}
           </TabsContent>
 
+          <TabsContent value="anatomy">
+            <Suspense fallback={<LoadingPanelSkeleton rows={4} />}>
+              <AnatomyExplorer name={asset.name} assetCode={asset.asset_code} />
+            </Suspense>
+          </TabsContent>
+
           <TabsContent value="history">
             <LifecycleTimeline events={timelineEvents} />
           </TabsContent>
 
           <TabsContent value="maintenance">
-            <EmptyState
-              title="Maintenance module not yet enabled"
-              description="Work orders, preventive schedules, and inspection records will appear here once the Lifecycle Operations module is activated."
-            />
+            <PassportMaintenance orgId={orgId} assetId={assetId} />
           </TabsContent>
 
           <TabsContent value="compliance">
-            <EmptyState
-              title="Compliance module not yet enabled"
-              description="Certificates, regulatory documents, and expiry tracking will appear here once the Compliance & Document module is activated."
-            />
+            <PassportCompliance orgId={orgId} assetId={assetId} />
           </TabsContent>
 
           <TabsContent value="readiness">
@@ -342,7 +355,7 @@ function PassportReadinessSection({
   assetId: string
 }) {
   const { data, isLoading, isError } = useQuery({
-    queryKey: ["asset-readiness", orgId, assetId],
+    queryKey: ["org", orgId, "asset-readiness", assetId],
     queryFn: async () => {
       const res = await ReadinessService.getAssetReadiness({
         path: { org_id: orgId, asset_id: assetId },
@@ -434,7 +447,11 @@ function PassportReadinessSection({
         </div>
       )}
 
-      <OrbitBriefPanel orgId={orgId} assetId={assetId} />
+      <OrbitBriefPanel
+        key={orgId + ":" + assetId}
+        orgId={orgId}
+        assetId={assetId}
+      />
     </div>
   )
 }
@@ -468,8 +485,8 @@ function OrbitBriefPanel({
         <div>
           <h4 className="text-sm font-semibold">OrbitBrief Advisory</h4>
           <p className="text-xs text-muted-foreground">
-            Synthesizes allowlisted readiness and cost evidence (uses Gemini if
-            enabled, otherwise rule-based fallback).
+            On-demand explanation of recorded readiness and cost evidence. Does
+            not change asset readiness.
           </p>
         </div>
         <Button
@@ -478,9 +495,19 @@ function OrbitBriefPanel({
           onClick={() => briefMutation.mutate()}
           disabled={briefMutation.isPending}
         >
-          {briefMutation.isPending ? "Generating..." : "Generate OrbitBrief"}
+          {briefMutation.isPending
+            ? "Generating…"
+            : brief
+              ? "Refresh OrbitBrief"
+              : "Generate OrbitBrief"}
         </Button>
       </div>
+      {briefMutation.isPending && (
+        <p role="status" className="mt-3 text-sm text-muted-foreground">
+          Generating an evidence-based brief. The optional AI provider may take
+          several seconds.
+        </p>
+      )}
       {brief && (
         <div className="mt-3 space-y-2 rounded-md border border-border/60 bg-muted/30 p-3 text-sm">
           <div className="flex items-center justify-between text-xs">
@@ -494,6 +521,18 @@ function OrbitBriefPanel({
             </span>
           </div>
           <p>{brief.summary}</p>
+          {brief.evidence_refs.length > 0 && (
+            <div className="border-t border-border pt-2">
+              <h5 className="text-xs font-semibold">Evidence references</h5>
+              <ul className="mt-1 space-y-1 text-xs text-muted-foreground">
+                {brief.evidence_refs.map((ref) => (
+                  <li key={ref.record_type + ":" + ref.record_id}>
+                    {ref.label}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
           <p className="text-xs text-muted-foreground">{brief.disclaimer}</p>
         </div>
       )}
@@ -509,7 +548,7 @@ function PassportCostsSection({
   assetId: string
 }) {
   const { data, isLoading, isError } = useQuery({
-    queryKey: ["asset-costs", orgId, assetId],
+    queryKey: ["org", orgId, "asset-costs", assetId],
     queryFn: async () => {
       const res = await CostsService.getAssetCostBreakdown({
         path: { org_id: orgId, asset_id: assetId },
