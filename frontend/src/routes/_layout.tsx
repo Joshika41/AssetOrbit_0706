@@ -6,7 +6,7 @@ import {
   useRouterState,
 } from "@tanstack/react-router"
 import { ChevronRight } from "lucide-react"
-
+import { ScanAssetDialog } from "@/components/Assets/ScanAssetDialog"
 import { Appearance } from "@/components/Common/Appearance"
 import { Footer } from "@/components/Common/Footer"
 import AppSidebar from "@/components/Sidebar/AppSidebar"
@@ -98,7 +98,8 @@ function Layout() {
               </nav>
             </div>
 
-            <div className="flex items-center gap-2.5">
+            <div className="flex items-center gap-2">
+              <ScanAssetDialog />
               <Appearance />
             </div>
           </header>

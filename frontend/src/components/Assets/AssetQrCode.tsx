@@ -3,6 +3,7 @@ import QRCode from "qrcode"
 import { useEffect, useState } from "react"
 
 import { Button } from "@/components/ui/button"
+import { buildAssetPassportUrl } from "@/lib/qrScanner"
 
 interface AssetQrCodeProps {
   assetId: string
@@ -11,14 +12,15 @@ interface AssetQrCodeProps {
 
 /**
  * Offline QR code encoding only the authorized Digital Asset Passport URL.
+ * Uses VITE_PUBLIC_APP_URL when configured for deployed HTTPS printable labels.
  * Contains no credentials or confidential asset data.
  */
 export function AssetQrCode({ assetId, assetCode }: AssetQrCodeProps) {
   const [dataUrl, setDataUrl] = useState<string | null>(null)
+  const passportUrl = buildAssetPassportUrl(assetId)
 
   useEffect(() => {
     let active = true
-    const passportUrl = `${window.location.origin}/assets/${assetId}`
     QRCode.toDataURL(passportUrl, {
       width: 144,
       margin: 1,
@@ -36,7 +38,7 @@ export function AssetQrCode({ assetId, assetCode }: AssetQrCodeProps) {
     return () => {
       active = false
     }
-  }, [assetId])
+  }, [passportUrl])
 
   return (
     <div className="flex items-center gap-3">

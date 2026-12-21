@@ -24,6 +24,16 @@
 | CS-01 / CS-02 | Lifecycle Cost Intelligence (currency-separated totals, acquisition vs non-acquisition expenditure breakdown, paired 7/5 Repair-vs-Replace engine with stale-input indicator, `Save scenario` gated to Admin/Asset Manager so Auditor is read-only, ranked spend table with `Not recorded`, saved scenarios) | PASS | `frontend/src/routes/_layout/costs.tsx`, `frontend/qa-screenshots/ui-spec-v1/batch-b-impl/after/costs-dark-1440.png` |
 | IM-01 / IM-02 / IM-03 | Immersive 3D / WebGL + Canvas 2D fallback | OPEN | Pending dedicated Batch D visual acceptance |
 
+## Phase 11 — QR Scan-to-Intelligence
+
+| Requirement ID | Area | Status | Evidence |
+| --- | --- | --- | --- |
+| QR-01 | Global `Scan Asset` top-bar trigger & mobile-friendly modal (`Camera`, `Upload`, `Code` tabs) | PASS | `frontend/src/components/Assets/ScanAssetDialog.tsx`, `frontend/qa-screenshots/ui-spec-v1/phase-11-qr/` |
+| QR-02 | Payload validation & security (rejects foreign URLs, unsafe schemes, malformed/unknown codes; preserves `/login?redirect=/assets/<id>`; resolves via authorized API) | PASS | `frontend/src/lib/qrScanner.ts` (Playwright verified: foreign/scheme/unknown rejected, manual & QR upload navigate, unauth redirect preserved) |
+| QR-03 | Deployed HTTPS printable label URL (`VITE_PUBLIC_APP_URL` with `window.location.origin` fallback; no hardcoded `localhost`) | PASS | `frontend/src/components/Assets/AssetQrCode.tsx` |
+| QR-04 | Real QR PNG image upload decoding (`jsQR` + `BarcodeDetector` fallback) | PASS (SIMULATED / UPLOAD) | Playwright uploaded generated QR PNG and navigated to exact Passport |
+| QR-05 | Laptop webcam scan & deferred physical smartphone verification | PENDING MANUAL TEST | Primary review device is laptop; webcam scan pending manual acceptance, smartphone test deferred |
+
 ## Batch C — Reports, Audit, Organization, Admin & Settings
 
 | Requirement ID | Area | Status | Evidence |
