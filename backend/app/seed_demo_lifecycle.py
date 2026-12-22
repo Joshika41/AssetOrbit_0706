@@ -5,7 +5,6 @@ from datetime import UTC, datetime, timedelta
 from sqlmodel import Session, select
 
 from app.models import (
-    Asset,
     AssetEvent,
     AssetEventType,
     AssetTransfer,
@@ -25,6 +24,7 @@ from app.models import (
     WorkOrderStatus,
     get_datetime_utc,
 )
+from app.seed_demo_assets import ordered_demo_assets
 
 
 def seed_org_lifecycle(
@@ -39,9 +39,7 @@ def seed_org_lifecycle(
     if existing_wo:
         return
 
-    assets = session.exec(
-        select(Asset).where(Asset.organization_id == org.id)
-    ).all()
+    assets = ordered_demo_assets(session, org)
     if len(assets) < 4:
         return
 

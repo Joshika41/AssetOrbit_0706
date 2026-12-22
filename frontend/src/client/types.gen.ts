@@ -1785,6 +1785,40 @@ export type InspectionsPublic = {
 };
 
 /**
+ * Intervention
+ */
+export type Intervention = {
+    /**
+     * Key
+     */
+    key: string;
+    /**
+     * Record Id
+     */
+    record_id: string;
+    /**
+     * Kind
+     */
+    kind: 'work_order' | 'maintenance' | 'compliance';
+    /**
+     * Title
+     */
+    title: string;
+    /**
+     * Severity
+     */
+    severity: 'blocker' | 'warning' | 'info';
+    /**
+     * Evidence
+     */
+    evidence: string;
+    /**
+     * Assumption
+     */
+    assumption: string;
+};
+
+/**
  * ItemCreate
  */
 export type ItemCreate = {
@@ -2607,6 +2641,48 @@ export type ReportPayload = {
  * RequirementType
  */
 export type RequirementType = 'safety_inspection' | 'calibration' | 'operating_permit' | 'warranty' | 'insurance' | 'service_agreement' | 'commissioning' | 'other';
+
+/**
+ * Scenario
+ */
+export type Scenario = {
+    /**
+     * Selected
+     */
+    selected: Array<string>;
+    /**
+     * Revision
+     */
+    revision?: string | null;
+};
+
+/**
+ * Simulation
+ */
+export type Simulation = {
+    before: AssetReadinessPublic;
+    after: AssetReadinessPublic;
+    /**
+     * Revision
+     */
+    revision: string;
+    /**
+     * Options
+     */
+    options: Array<Intervention>;
+    /**
+     * Cleared
+     */
+    cleared: Array<ReadinessFinding>;
+    /**
+     * Introduced
+     */
+    introduced: Array<ReadinessFinding>;
+    /**
+     * Explanation
+     */
+    explanation: string;
+};
 
 /**
  * SiteCreate
@@ -5655,6 +5731,42 @@ export type readinessGetAssetReadinessResponses = {
 };
 
 export type readinessGetAssetReadinessResponse = readinessGetAssetReadinessResponses[keyof readinessGetAssetReadinessResponses];
+
+export type readinessSimulateReadinessData = {
+    body: Scenario;
+    path: {
+        /**
+         * Asset Id
+         */
+        asset_id: string;
+        /**
+         * Org Id
+         *
+         * Organization UUID
+         */
+        org_id: string;
+    };
+    query?: never;
+    url: '/api/v1/organizations/{org_id}/assets/{asset_id}/simulate';
+};
+
+export type readinessSimulateReadinessErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type readinessSimulateReadinessError = readinessSimulateReadinessErrors[keyof readinessSimulateReadinessErrors];
+
+export type readinessSimulateReadinessResponses = {
+    /**
+     * Successful Response
+     */
+    200: Simulation;
+};
+
+export type readinessSimulateReadinessResponse = readinessSimulateReadinessResponses[keyof readinessSimulateReadinessResponses];
 
 export type readinessGetActionCentreData = {
     body?: never;

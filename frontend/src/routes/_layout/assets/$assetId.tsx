@@ -203,6 +203,7 @@ function DigitalAssetPassportPage() {
         actions={
           <>
             <OrbitGraph assetId={asset.id} />
+            <OrbitGraph simulation assetId={asset.id} />
             {canManageStructure && (
               <>
                 <Button

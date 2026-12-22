@@ -88,6 +88,20 @@ def validate_work_order_transition(
         )
 
 
+ACTIVE_WORK_STATUSES = (
+    WorkOrderStatus.open.value,
+    WorkOrderStatus.in_progress.value,
+    WorkOrderStatus.on_hold.value,
+)
+
+
+def operational_hold(orders: list[WorkOrder], failures: list[Inspection]) -> bool:
+    """Shared return-to-service gate after a work order is verified."""
+    return any(w.status in ACTIVE_WORK_STATUSES for w in orders) or any(
+        i.linked_work_order_id is None for i in failures
+    )
+
+
 def has_blocking_operational_issues(
     session: Session,
     organization_id: uuid.UUID,
@@ -101,17 +115,10 @@ def has_blocking_operational_issues(
             WorkOrder.organization_id == organization_id,
             WorkOrder.asset_id == asset_id,
             WorkOrder.status.in_(  # type: ignore[attr-defined]
-                [
-                    WorkOrderStatus.open.value,
-                    WorkOrderStatus.in_progress.value,
-                    WorkOrderStatus.on_hold.value,
-                ]
+                ACTIVE_WORK_STATUSES
             ),
         )
     ).all()
-    if any(w.id != exclude_wo_id for w in open_wos):
-        return True
-
     failed_insp = session.exec(
         select(Inspection).where(
             Inspection.organization_id == organization_id,
@@ -120,7 +127,10 @@ def has_blocking_operational_issues(
             Inspection.linked_work_order_id.is_(None),  # type: ignore[union-attr]
         )
     ).first()
-    return failed_insp is not None
+    return operational_hold(
+        [w for w in open_wos if w.id != exclude_wo_id],
+        [failed_insp] if failed_insp else [],
+    )
 
 
 def get_active_asset_or_400(

@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
 import { isAxiosError } from "axios"
-import { List, Network, Plus, Route } from "lucide-react"
+import { List, Network, Plus, Route, SlidersHorizontal } from "lucide-react"
 import { useState } from "react"
 import {
   type DependencyInput,
@@ -21,6 +21,7 @@ import {
 } from "@/components/ui/dialog"
 import { useOrganization } from "@/contexts/OrganizationContext"
 import { DependencyMap } from "./DependencyMap"
+import { OrbitSim } from "./OrbitSim"
 
 const control =
   "block w-full min-w-0 rounded-md border border-input bg-card px-3 py-2 text-sm text-foreground focus-visible:outline-2 focus-visible:outline-primary"
@@ -39,41 +40,72 @@ const activeButton =
 export function OrbitGraph({
   assetId,
   compact = false,
+  simulation = false,
 }: {
   assetId?: string
   compact?: boolean
+  simulation?: boolean
 }) {
   const { activeOrg } = useOrganization()
   const [open, setOpen] = useState(false)
+  const [sim, setSim] = useState(simulation)
+  const Icon = simulation ? SlidersHorizontal : Network
   if (!activeOrg) return null
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog
+      open={open}
+      onOpenChange={(value) => {
+        setOpen(value)
+        if (value) setSim(simulation)
+      }}
+    >
       <DialogTrigger asChild>
         <Button
           size="sm"
           variant="outline"
           className={compact ? "h-8 px-2 text-xs" : ""}
         >
-          <Network className="text-teal-700 dark:text-teal-300" />
-          OrbitGraph
+          <Icon className="text-teal-700 dark:text-teal-300" />
+          {simulation ? "OrbitSim" : "OrbitGraph"}
         </Button>
       </DialogTrigger>
-      <DialogContent className="max-h-[94dvh] min-w-0 overflow-y-auto p-4 sm:max-w-[min(1140px,95vw)] sm:p-6">
-        <DialogHeader className="pr-7 text-left">
-          <DialogTitle className="flex items-center gap-2 text-xl">
-            <Network className="text-teal-700 dark:text-teal-300" /> OrbitGraph
-          </DialogTitle>
-          <DialogDescription>
-            Arrows point from supporting equipment to the asset it serves.
-            Exposure is a possibility, not a failure diagnosis or a readiness
-            rating.
-          </DialogDescription>
-        </DialogHeader>
+      <DialogContent
+        className={
+          sim
+            ? "grid-rows-[auto_minmax(0,1fr)] h-[94dvh] min-w-0 gap-0 overflow-hidden p-0 sm:max-w-[min(1200px,96vw)]"
+            : "max-h-[94dvh] min-w-0 overflow-y-auto p-4 sm:max-w-[min(1140px,95vw)] sm:p-6"
+        }
+      >
+        {sim ? (
+          <DialogHeader className="flex flex-wrap items-start gap-2 border-b bg-card py-3 pl-5 pr-12 text-left sm:flex-row sm:items-center sm:gap-5">
+            <DialogTitle className="flex items-center gap-2 font-bold text-xl">
+              <SlidersHorizontal className="text-teal-700 dark:text-teal-300" />
+              OrbitSim
+            </DialogTitle>
+            <DialogDescription className="rounded-md bg-teal-100 px-3 py-1.5 text-left text-xs font-semibold text-teal-950 dark:bg-teal-300/15 dark:text-teal-200">
+              Simulation mode — no actual records are changed.
+            </DialogDescription>
+          </DialogHeader>
+        ) : (
+          <DialogHeader className="pr-7 text-left">
+            <DialogTitle className="flex items-center gap-2 text-xl">
+              <Network className="text-teal-700 dark:text-teal-300" />{" "}
+              OrbitGraph
+            </DialogTitle>
+            <DialogDescription>
+              Arrows point from supporting equipment to the asset it serves.
+              Exposure is a possibility, not a failure diagnosis or a readiness
+              rating.
+            </DialogDescription>
+          </DialogHeader>
+        )}
         {open && (
           <Workspace
             key={activeOrg.id}
             org={activeOrg.id}
             initial={assetId}
+            sim={sim}
+            setSim={setSim}
             close={() => setOpen(false)}
           />
         )}
@@ -85,10 +117,14 @@ export function OrbitGraph({
 function Workspace({
   org,
   initial,
+  sim,
+  setSim,
   close,
 }: {
   org: string
   initial?: string
+  sim: boolean
+  setSim: (value: boolean) => void
   close: () => void
 }) {
   const [focus, setFocus] = useState(initial)
@@ -120,19 +156,35 @@ function Workspace({
   if (!graph.data) return <p role="status">Loading dependencies…</p>
   const data = graph.data
   if (!data.focus_id) return <p>No assets are available in your scope.</p>
-  return (
+  const focusAsset = (id: string) => {
+    choose("")
+    setFocus(id)
+  }
+  const explorer = (
     <Explorer
       key={data.focus_id}
       {...{ org, data, up, setUp, list, setList, close, selected, choose }}
-      focus={(id) => {
-        choose("")
-        setFocus(id)
-      }}
+      focus={focusAsset}
+      simulate={sim ? undefined : () => setSim(true)}
     />
+  )
+  if (!sim) return explorer
+  return (
+    <OrbitSim
+      key={data.focus_id}
+      org={org}
+      assetId={data.focus_id}
+      graph={data}
+      focus={focusAsset}
+      exit={() => setSim(false)}
+    >
+      {explorer}
+    </OrbitSim>
   )
 }
 
 function Explorer({
+  simulate,
   selected,
   choose,
   org,
@@ -144,6 +196,7 @@ function Explorer({
   focus,
   close,
 }: {
+  simulate?: () => void
   org: string
   data: Graph
   selected: string
@@ -155,7 +208,8 @@ function Explorer({
   focus: (id: string) => void
   close: () => void
 }) {
-  const { canManageStructure } = useOrganization()
+  const { canManageStructure: manager } = useOrganization()
+  const canManageStructure = manager && !!simulate
   const [edit, setEdit] = useState<DependencyPublic | "new" | null>(null)
   const [remove, setRemove] = useState(false)
   const assets = new Map(data.assets.map((a) => [a.id, a]))
@@ -185,42 +239,48 @@ function Explorer({
   const selectedAsset = target && assets.get(target.asset_id)
   return (
     <div className="min-w-0 space-y-4">
-      <div className="flex flex-wrap items-end gap-3">
-        <label className="min-w-0 flex-1 basis-64 text-xs font-medium">
-          Explore equipment
-          <select
-            className={`${control} mt-1`}
-            value={root.id}
-            onChange={(e) => focus(e.target.value)}
-          >
-            {data.assets.map((a) => (
-              <option key={a.id} value={a.id}>
-                {a.asset_code} · {a.name}
-              </option>
-            ))}
-          </select>
-        </label>
-        <Button variant="outline" size="sm" asChild>
-          <Link
-            to="/assets/$assetId"
-            params={{ assetId: root.id }}
-            onClick={close}
-          >
-            Open passport
-          </Link>
-        </Button>
-        {canManageStructure && (
-          <Button
-            size="sm"
-            className={activeButton}
-            disabled={data.assets.length < 2}
-            onClick={() => setEdit("new")}
-          >
-            <Plus />
-            Add relationship
+      {simulate && (
+        <div className="flex flex-wrap items-end gap-3">
+          <label className="min-w-0 flex-1 basis-64 text-xs font-medium">
+            Explore equipment
+            <select
+              className={`${control} mt-1`}
+              value={root.id}
+              onChange={(e) => focus(e.target.value)}
+            >
+              {data.assets.map((a) => (
+                <option key={a.id} value={a.id}>
+                  {a.asset_code} · {a.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <Button variant="outline" size="sm" asChild>
+            <Link
+              to="/assets/$assetId"
+              params={{ assetId: root.id }}
+              onClick={close}
+            >
+              Open passport
+            </Link>
           </Button>
-        )}
-      </div>
+          <Button variant="outline" size="sm" onClick={simulate}>
+            <SlidersHorizontal />
+            OrbitSim
+          </Button>
+          {canManageStructure && (
+            <Button
+              size="sm"
+              className={activeButton}
+              disabled={data.assets.length < 2}
+              onClick={() => setEdit("new")}
+            >
+              <Plus />
+              Add relationship
+            </Button>
+          )}
+        </div>
+      )}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap gap-1 rounded-lg bg-muted p-1">
           {[false, true].map((v) => (

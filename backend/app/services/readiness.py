@@ -1,9 +1,10 @@
 """Deterministic, explainable Readiness Intelligence Engine (Phase 5)."""
 
 import uuid
+from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 
-from sqlmodel import Session, select
+from sqlmodel import Session, col, select
 
 from app.models import (
     Asset,
@@ -24,6 +25,7 @@ from app.services.compliance import (
     get_asset_compliance_facts,
     get_organization_compliance_facts,
 )
+from app.services.lifecycle import ACTIVE_WORK_STATUSES
 
 READINESS_POLICY_VERSION = "readiness-policy-v1"
 UPCOMING_MAINTENANCE_WINDOW_DAYS = 14
@@ -38,6 +40,67 @@ def evaluate_asset_readiness(
 ) -> AssetReadinessPublic:
     """Evaluate deterministic operational readiness for a single asset."""
     current = now or datetime.now(UTC)
+    records = load_readiness(session, organization_id, asset, current)
+    return assess(asset, records, current)
+
+
+@dataclass
+class ReadinessRecords:
+    compliance: AssetComplianceFacts
+    orders: list[WorkOrder] = field(default_factory=list)
+    failures: list[Inspection] = field(default_factory=list)
+    schedules: list[PreventiveSchedule] = field(default_factory=list)
+    passed: int = 0
+
+
+def load_readiness(
+    session: Session,
+    organization_id: uuid.UUID,
+    asset: Asset,
+    current: datetime,
+    compliance: AssetComplianceFacts | None = None,
+) -> ReadinessRecords:
+    if asset.status == AssetStatus.retired:
+        return ReadinessRecords(AssetComplianceFacts(asset.id, [], [], [], [], []))
+    orders = session.exec(
+        select(WorkOrder).where(
+            WorkOrder.organization_id == organization_id,
+            WorkOrder.asset_id == asset.id,
+        )
+    ).all()
+    failures = session.exec(
+        select(Inspection).where(
+            Inspection.organization_id == organization_id,
+            Inspection.asset_id == asset.id,
+            Inspection.outcome == InspectionOutcome.fail.value,
+        )
+    ).all()
+    schedules = session.exec(
+        select(PreventiveSchedule).where(
+            PreventiveSchedule.organization_id == organization_id,
+            PreventiveSchedule.asset_id == asset.id,
+            col(PreventiveSchedule.is_active).is_(True),
+        )
+    ).all()
+    facts = compliance or get_asset_compliance_facts(
+        session, organization_id, asset, now=current
+    )
+    passed = session.exec(
+        select(Inspection).where(
+            Inspection.organization_id == organization_id,
+            Inspection.asset_id == asset.id,
+            Inspection.outcome == InspectionOutcome.pass_.value,
+        )
+    ).all()
+    return ReadinessRecords(
+        facts, list(orders), list(failures), list(schedules), len(passed)
+    )
+
+
+def assess(
+    asset: Asset, records: ReadinessRecords, current: datetime
+) -> AssetReadinessPublic:
+    """Apply the single-asset policy without database access."""
     criticality = AssetCriticality(asset.criticality)
     lifecycle = AssetStatus(asset.status)
 
@@ -62,19 +125,7 @@ def evaluate_asset_readiness(
     evidence: list[str] = []
 
     # 1. Work Orders
-    open_wos = session.exec(
-        select(WorkOrder).where(
-            WorkOrder.organization_id == organization_id,
-            WorkOrder.asset_id == asset.id,
-            WorkOrder.status.in_(  # type: ignore[attr-defined]
-                [
-                    WorkOrderStatus.open.value,
-                    WorkOrderStatus.in_progress.value,
-                    WorkOrderStatus.on_hold.value,
-                ]
-            ),
-        )
-    ).all()
+    open_wos = [wo for wo in records.orders if wo.status in ACTIVE_WORK_STATUSES]
     for wo in open_wos:
         is_blocker = (
             wo.priority == WorkOrderPriority.critical.value
@@ -118,19 +169,9 @@ def evaluate_asset_readiness(
         )
 
     # 2. Failed inspections (unlinked OR linked to an unverified work order)
-    failed_insps = session.exec(
-        select(Inspection).where(
-            Inspection.organization_id == organization_id,
-            Inspection.asset_id == asset.id,
-            Inspection.outcome == InspectionOutcome.fail.value,
-        )
-    ).all()
-    for insp in failed_insps:
-        is_cleared = False
-        if insp.linked_work_order_id is not None:
-            linked_wo = session.get(WorkOrder, insp.linked_work_order_id)
-            if linked_wo is not None and linked_wo.status == WorkOrderStatus.verified.value:
-                is_cleared = True
+    verified = {wo.id for wo in records.orders if wo.status == WorkOrderStatus.verified}
+    for insp in records.failures:
+        is_cleared = insp.linked_work_order_id in verified
         if is_cleared:
             continue
         blockers.append(
@@ -151,13 +192,7 @@ def evaluate_asset_readiness(
         )
 
     # 3. Preventive Maintenance Schedules
-    schedules = session.exec(
-        select(PreventiveSchedule).where(
-            PreventiveSchedule.organization_id == organization_id,
-            PreventiveSchedule.asset_id == asset.id,
-            PreventiveSchedule.is_active.is_(True),  # type: ignore[attr-defined]
-        )
-    ).all()
+    schedules = records.schedules
     for sched in schedules:
         due = (
             sched.next_due_date.replace(tzinfo=UTC)
@@ -205,7 +240,7 @@ def evaluate_asset_readiness(
             evidence.append(f"Schedule '{sched.title}' current until {due.date().isoformat()}.")
 
     # 4. Compliance Facts (reusing Phase 4 AssetComplianceFacts contract)
-    comp = get_asset_compliance_facts(session, organization_id, asset)
+    comp = records.compliance
     for req_id in comp.missing_mandatory_ids:
         blockers.append(
             ReadinessFinding(
@@ -276,16 +311,10 @@ def evaluate_asset_readiness(
         )
 
     # 5. Determine overall state
-    completed_inspections = session.exec(
-        select(Inspection).where(
-            Inspection.organization_id == organization_id,
-            Inspection.asset_id == asset.id,
-            Inspection.outcome == InspectionOutcome.pass_.value,
-        )
-    ).all()
+    completed_inspections = records.passed
     if completed_inspections:
         evidence.append(
-            f"{len(completed_inspections)} passed inspection(s) recorded."
+            f"{completed_inspections} passed inspection(s) recorded."
         )
 
     has_assessment_data = bool(

@@ -373,6 +373,7 @@ function ReadinessWorkspace({
         actions={
           <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
             <OrbitGraph />
+            <OrbitGraph simulation />
             <span className="orbital-mono inline-flex items-center rounded-md border border-border bg-card px-2.5 py-1.5 text-[11px] font-medium text-foreground">
               {policyVersion}
             </span>

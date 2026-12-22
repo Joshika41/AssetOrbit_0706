@@ -72,7 +72,16 @@ def get_asset_compliance_facts(
     session: Session,
     organization_id: uuid.UUID,
     asset: Asset,
+    *,
+    now: datetime | None = None,
 ) -> AssetComplianceFacts:
+    reqs, docs = load_compliance(session, organization_id, asset)
+    return compliance_facts(asset.id, reqs, docs, now or datetime.now(UTC))
+
+
+def load_compliance(
+    session: Session, organization_id: uuid.UUID, asset: Asset
+) -> tuple[list[ComplianceRequirement], dict[uuid.UUID, AssetDocument]]:
     """Evaluate all applicable requirements for an asset (Phase 5 Readiness contract)."""
     reqs = session.exec(
         select(ComplianceRequirement).where(
@@ -102,13 +111,21 @@ def get_asset_compliance_facts(
         if d.requirement_id and d.requirement_id not in doc_by_req:
             doc_by_req[d.requirement_id] = d
 
+    return applicable_reqs, doc_by_req
+
+
+def compliance_facts(
+    asset_id: uuid.UUID,
+    applicable_reqs: list[ComplianceRequirement],
+    doc_by_req: dict[uuid.UUID, AssetDocument],
+    now: datetime,
+) -> AssetComplianceFacts:
     missing_mandatory: list[uuid.UUID] = []
     expired_mandatory: list[uuid.UUID] = []
     unverified_mandatory: list[uuid.UUID] = []
     expiring_soon: list[uuid.UUID] = []
     valid_verified: list[uuid.UUID] = []
 
-    now = datetime.now(UTC)
     for req in applicable_reqs:
         state = evaluate_requirement_state(req, doc_by_req.get(req.id), now=now)
         if state == ComplianceState.missing and req.is_mandatory:
@@ -126,7 +143,7 @@ def get_asset_compliance_facts(
             valid_verified.append(req.id)
 
     return AssetComplianceFacts(
-        asset_id=asset.id,
+        asset_id=asset_id,
         missing_mandatory_ids=missing_mandatory,
         expired_mandatory_ids=expired_mandatory,
         unverified_or_rejected_mandatory_ids=unverified_mandatory,

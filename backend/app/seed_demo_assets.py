@@ -74,6 +74,14 @@ MERIDIAN_ASSETS: list[_AssetSeedSpec] = [
 ]
 
 
+def ordered_demo_assets(session: Session, org: Organization) -> list[Asset]:
+    """Keep positional lifecycle and compliance fixtures tied to their declared assets."""
+    specs = NORTHSTAR_ASSETS if org.slug == "northstar-facilities" else MERIDIAN_ASSETS
+    assets = session.exec(select(Asset).where(Asset.organization_id == org.id)).all()
+    by_code = {a.asset_code: a for a in assets}
+    return [by_code[spec["code"]] for spec in specs]
+
+
 def seed_org_assets(
     session: Session,
     org: Organization,

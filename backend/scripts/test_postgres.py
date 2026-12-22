@@ -91,6 +91,8 @@ def main() -> int:
                 check=True,
             )
             if sys.argv[1:] == ["--demo"]:
+                env["DEMO_PORT"] = os.environ.get("DEMO_PORT", "8000")
+                env["FRONTEND_HOST"] = "http://localhost:8080"
                 return subprocess.run(
                     [sys.executable, str(BACKEND / "scripts/serve_demo.py")],
                     cwd=work,

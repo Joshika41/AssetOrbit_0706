@@ -5,7 +5,6 @@ from datetime import UTC, datetime, timedelta
 from sqlmodel import Session, select
 
 from app.models import (
-    Asset,
     AssetDocument,
     AssetEvent,
     AssetEventType,
@@ -17,6 +16,7 @@ from app.models import (
     User,
     get_datetime_utc,
 )
+from app.seed_demo_assets import ordered_demo_assets
 from app.services.storage import build_org_storage_key, upload_private_bytes
 
 
@@ -52,9 +52,7 @@ def seed_org_compliance(
     if existing:
         return
 
-    assets = session.exec(
-        select(Asset).where(Asset.organization_id == org.id)
-    ).all()
+    assets = ordered_demo_assets(session, org)
     if len(assets) < 5:
         return
 

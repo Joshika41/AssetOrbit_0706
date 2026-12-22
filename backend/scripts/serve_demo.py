@@ -2,13 +2,20 @@
 
 import asyncio
 import os
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import uvicorn
 from sqlmodel import Session, select
 
 from app.core.db import engine, init_db
-from app.models import Asset, AssetDependency, Organization
+from app.models import (
+    Asset,
+    AssetDependency,
+    Organization,
+    PreventiveSchedule,
+    WorkOrder,
+)
 from app.seed_demo import seed_demo_data
 from app.services import storage
 
@@ -32,6 +39,29 @@ def main() -> None:
             a.asset_code[4:]: a.id
             for a in session.exec(select(Asset).where(Asset.organization_id == org.id))
         }
+        # Only the disposable demo receives this linked, multi-blocker scenario.
+        session.add(
+            WorkOrder(
+                organization_id=org.id,
+                asset_id=assets["ELC-001"],
+                wo_number="SIM-001",
+                title="Replace damaged breaker interlock",
+                description="Synthetic demonstration of switchgear corrective work.",
+                priority="critical",
+                created_by_user_id=org.created_by_user_id,
+            )
+        )
+        session.add(
+            PreventiveSchedule(
+                organization_id=org.id,
+                asset_id=assets["ELC-001"],
+                title="Switchgear protection relay test",
+                interval_unit="monthly",
+                interval_value=3,
+                next_due_date=datetime.now(UTC) - timedelta(days=5),
+                created_by_user_id=org.created_by_user_id,
+            )
+        )
         for source, target, kind, reason in [
             (
                 "GEN-001",
@@ -72,7 +102,12 @@ def main() -> None:
 
 async def serve() -> None:
     server = uvicorn.Server(
-        uvicorn.Config("app.main:app", host="127.0.0.1", port=8000, access_log=False)
+        uvicorn.Config(
+            "app.main:app",
+            host="127.0.0.1",
+            port=int(os.environ.get("DEMO_PORT", "8000")),
+            access_log=False,
+        )
     )
     task = asyncio.create_task(server.serve())
     while not task.done():

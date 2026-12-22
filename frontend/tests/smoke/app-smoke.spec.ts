@@ -98,6 +98,32 @@ test.describe("AssetOrbit Non-Destructive Smoke Suite", () => {
     await page.getByRole("button", { name: "OrbitGraph" }).first().click()
     await graph.getByRole("button", { name: "List", exact: true }).click()
     await expect(graph.getByText("Potential downstream exposure")).toBeVisible()
+    await graph.getByRole("button", { name: "OrbitSim" }).click()
+    const sim = page.getByRole("dialog", { name: "OrbitSim" })
+    await expect(
+      sim.getByText("Simulation mode — no actual records are changed."),
+    ).toBeVisible()
+    await expect(sim.getByText("0 selected")).toBeVisible()
+    if (await sim.getByText("Synthetic demo", { exact: true }).isVisible()) {
+      const equipment = sim.getByRole("combobox")
+      const code = await equipment.inputValue()
+      const work = sim.getByRole("checkbox", { name: /SIM-001/ })
+      const maintenance = sim.getByRole("checkbox", { name: /relay test/ })
+      await expect(sim.getByText("Not ready", { exact: true })).toHaveCount(2)
+      await work.check()
+      await expect(sim.getByText("One blocker would remain.")).toBeVisible()
+      await maintenance.check()
+      await expect(sim.getByText("Ready", { exact: true })).toBeVisible()
+      await work.uncheck()
+      await expect(sim.getByText("One blocker would remain.")).toBeVisible()
+      await sim.getByRole("button", { name: "Reset simulation" }).click()
+      await expect(sim.getByText("Not ready", { exact: true })).toHaveCount(2)
+      await work.check()
+      await equipment.selectOption({ index: 0 })
+      await expect(sim.getByText("0 selected")).toBeVisible()
+      await equipment.selectOption(code)
+      await expect(work).not.toBeChecked()
+    }
     await page.keyboard.press("Escape")
 
     await page.goto("/costs")

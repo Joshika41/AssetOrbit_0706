@@ -17,6 +17,7 @@ from app.models import (
     ReadinessState,
     ReadinessSummaryPublic,
 )
+from app.services.orbitsim import Scenario, Simulation, simulate
 from app.services.readiness import (
     READINESS_POLICY_VERSION,
     evaluate_asset_readiness,
@@ -83,6 +84,11 @@ def get_asset_readiness(
     ctx: VerifiedOrgContext,
 ) -> Any:
     """Evaluate deterministic readiness for a single permitted asset."""
+    asset = _asset(session, ctx, asset_id)
+    return evaluate_asset_readiness(session, ctx.organization.id, asset)
+
+
+def _asset(session: SessionDep, ctx: VerifiedOrgContext, asset_id: uuid.UUID) -> Asset:
     query = select(Asset).where(
         Asset.id == asset_id,
         Asset.organization_id == ctx.organization.id,
@@ -91,15 +97,29 @@ def get_asset_readiness(
         ctx.role == OrganizationRole.department_manager
         and ctx.membership.department_id is not None
     ):
-        query = query.where(
-            Asset.department_id == ctx.membership.department_id
-        )
+        query = query.where(Asset.department_id == ctx.membership.department_id)
     asset = session.exec(query).first()
     if not asset:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail="Asset not found"
         )
-    return evaluate_asset_readiness(session, ctx.organization.id, asset)
+    return asset
+
+
+@router.post("/assets/{asset_id}/simulate")
+def simulate_readiness(
+    asset_id: uuid.UUID,
+    scenario: Scenario,
+    session: SessionDep,
+    ctx: VerifiedOrgContext,
+) -> Simulation:
+    """Compare hypothetical interventions against the current Passport assessment."""
+    if (
+        ctx.role == OrganizationRole.department_manager
+        and ctx.membership.department_id is None
+    ):
+        raise HTTPException(404, "Asset not found")
+    return simulate(session, _asset(session, ctx, asset_id), scenario)
 
 
 @router.get("/actions", response_model=ActionCentrePublic)
