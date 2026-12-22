@@ -1490,6 +1490,74 @@ export type DepartmentsPublic = {
 };
 
 /**
+ * DependencyInput
+ */
+export type DependencyInput = {
+    /**
+     * Source Id
+     */
+    source_id: string;
+    /**
+     * Target Id
+     */
+    target_id: string;
+    /**
+     * Kind
+     */
+    kind: 'Power' | 'Cooling' | 'Air' | 'Water' | 'Control' | 'Mechanical' | 'Other';
+    /**
+     * Description
+     */
+    description: string;
+    /**
+     * Evidence
+     */
+    evidence?: string | null;
+};
+
+/**
+ * DependencyPublic
+ */
+export type DependencyPublic = {
+    /**
+     * Source Id
+     */
+    source_id: string;
+    /**
+     * Target Id
+     */
+    target_id: string;
+    /**
+     * Kind
+     */
+    kind: 'Power' | 'Cooling' | 'Air' | 'Water' | 'Control' | 'Mechanical' | 'Other';
+    /**
+     * Description
+     */
+    description: string;
+    /**
+     * Evidence
+     */
+    evidence?: string | null;
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Synthetic
+     */
+    synthetic: boolean;
+    /**
+     * Created By
+     */
+    created_by: string | null;
+    /**
+     * Created At
+     */
+    created_at: string;
+};
+
+/**
  * DocumentVerificationStatus
  */
 export type DocumentVerificationStatus = 'pending' | 'verified' | 'rejected';
@@ -1541,6 +1609,44 @@ export type DocumentVersionPublic = {
      * Created At
      */
     created_at: string;
+};
+
+/**
+ * Equipment
+ */
+export type Equipment = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Asset Code
+     */
+    asset_code: string;
+    /**
+     * Name
+     */
+    name: string;
+};
+
+/**
+ * Graph
+ */
+export type Graph = {
+    /**
+     * Assets
+     */
+    assets: Array<Equipment>;
+    /**
+     * Edges
+     */
+    edges: Array<DependencyPublic>;
+    /**
+     * Focus Id
+     */
+    focus_id: string | null;
+    upstream: Reach;
+    downstream: Reach;
 };
 
 /**
@@ -2356,6 +2462,20 @@ export type PrivateUserCreate = {
 };
 
 /**
+ * Reach
+ */
+export type Reach = {
+    /**
+     * Steps
+     */
+    steps: Array<Step>;
+    /**
+     * Cycle
+     */
+    cycle: boolean;
+};
+
+/**
  * ReadinessFinding
  */
 export type ReadinessFinding = {
@@ -2578,6 +2698,24 @@ export type SitesPublic = {
      * Count
      */
     count: number;
+};
+
+/**
+ * Step
+ */
+export type Step = {
+    /**
+     * Asset Id
+     */
+    asset_id: string;
+    /**
+     * Edge Id
+     */
+    edge_id: string;
+    /**
+     * Distance
+     */
+    distance: number;
 };
 
 /**
@@ -4352,6 +4490,147 @@ export type assetsListAssetEventsResponses = {
 };
 
 export type assetsListAssetEventsResponse = assetsListAssetEventsResponses[keyof assetsListAssetEventsResponses];
+
+export type orbitgraphReadGraphData = {
+    body?: never;
+    path: {
+        /**
+         * Org Id
+         *
+         * Organization UUID
+         */
+        org_id: string;
+    };
+    query?: {
+        /**
+         * Asset Id
+         */
+        asset_id?: string | null;
+    };
+    url: '/api/v1/organizations/{org_id}/dependencies';
+};
+
+export type orbitgraphReadGraphErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type orbitgraphReadGraphError = orbitgraphReadGraphErrors[keyof orbitgraphReadGraphErrors];
+
+export type orbitgraphReadGraphResponses = {
+    /**
+     * Successful Response
+     */
+    200: Graph;
+};
+
+export type orbitgraphReadGraphResponse = orbitgraphReadGraphResponses[keyof orbitgraphReadGraphResponses];
+
+export type orbitgraphAddDependencyData = {
+    body: DependencyInput;
+    path: {
+        /**
+         * Org Id
+         *
+         * Organization UUID
+         */
+        org_id: string;
+    };
+    query?: never;
+    url: '/api/v1/organizations/{org_id}/dependencies';
+};
+
+export type orbitgraphAddDependencyErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type orbitgraphAddDependencyError = orbitgraphAddDependencyErrors[keyof orbitgraphAddDependencyErrors];
+
+export type orbitgraphAddDependencyResponses = {
+    /**
+     * Successful Response
+     */
+    201: DependencyPublic;
+};
+
+export type orbitgraphAddDependencyResponse = orbitgraphAddDependencyResponses[keyof orbitgraphAddDependencyResponses];
+
+export type orbitgraphRemoveDependencyData = {
+    body?: never;
+    path: {
+        /**
+         * Edge Id
+         */
+        edge_id: string;
+        /**
+         * Org Id
+         *
+         * Organization UUID
+         */
+        org_id: string;
+    };
+    query?: never;
+    url: '/api/v1/organizations/{org_id}/dependencies/{edge_id}';
+};
+
+export type orbitgraphRemoveDependencyErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type orbitgraphRemoveDependencyError = orbitgraphRemoveDependencyErrors[keyof orbitgraphRemoveDependencyErrors];
+
+export type orbitgraphRemoveDependencyResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type orbitgraphRemoveDependencyResponse = orbitgraphRemoveDependencyResponses[keyof orbitgraphRemoveDependencyResponses];
+
+export type orbitgraphEditDependencyData = {
+    body: DependencyInput;
+    path: {
+        /**
+         * Edge Id
+         */
+        edge_id: string;
+        /**
+         * Org Id
+         *
+         * Organization UUID
+         */
+        org_id: string;
+    };
+    query?: never;
+    url: '/api/v1/organizations/{org_id}/dependencies/{edge_id}';
+};
+
+export type orbitgraphEditDependencyErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type orbitgraphEditDependencyError = orbitgraphEditDependencyErrors[keyof orbitgraphEditDependencyErrors];
+
+export type orbitgraphEditDependencyResponses = {
+    /**
+     * Successful Response
+     */
+    200: DependencyPublic;
+};
+
+export type orbitgraphEditDependencyResponse = orbitgraphEditDependencyResponses[keyof orbitgraphEditDependencyResponses];
 
 export type lifecycleListPreventiveSchedulesData = {
     body?: never;

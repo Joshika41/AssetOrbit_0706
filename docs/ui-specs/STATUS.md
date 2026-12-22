@@ -50,3 +50,16 @@
 ## Retained Future Requirement (Do Not Drop During Finalization)
 
 - **QR & Hardware Demo**: QR scanner, printable asset labels, mobile scan-to-passport navigation, and physical hardware demonstration (scheduled after Batch D).
+
+## Functional & Security Acceptance (2026-12-23)
+
+- Backend non-mutating unit tests: **36 passed, 0 failed** (`uv run --offline --directory backend pytest tests/unit/ -v`).
+- Backend static checks: `ruff check` (**All checks passed!**), `mypy app` (**Success: no issues found in 42 source files**).
+- Stage 1 (9c79f99) resolved the database blocker. 59 API/CRUD and 36 unit tests passed on disposable PostgreSQL 17.12. See [baseline](../review/STAGE1_POSTGRES.md).
+- Full matrix: see `docs/review/FUNCTIONAL_ACCEPTANCE.md`.
+
+## OrbitGraph — isolated Stage 2 verification
+
+- 97 backend tests passed on disposable PostgreSQL. The extended Playwright smoke test passed on localhost:8080.
+- Passport and Readiness now expose the dependency map and list. [Verification and screenshot ledger](../review/ORBITGRAPH.md).
+- QR-06, QR-07, broader lifecycle E2E and privileged visual checks retain their prior statuses.

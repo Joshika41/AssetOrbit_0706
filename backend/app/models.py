@@ -5,7 +5,14 @@ from decimal import Decimal
 from enum import StrEnum
 
 from pydantic import EmailStr, field_validator
-from sqlalchemy import Column, DateTime, Numeric, UniqueConstraint
+from sqlalchemy import (
+    CheckConstraint,
+    Column,
+    DateTime,
+    ForeignKeyConstraint,
+    Numeric,
+    UniqueConstraint,
+)
 from sqlmodel import Field, Relationship, SQLModel
 
 SLUG_PATTERN = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
@@ -518,6 +525,7 @@ class AssetBase(SQLModel):
 
 class Asset(AssetBase, table=True):
     __table_args__ = (
+        UniqueConstraint("organization_id", "id", name="uq_asset_org_id"),
         UniqueConstraint(
             "organization_id", "asset_code", name="uq_asset_org_code"
         ),
@@ -566,6 +574,40 @@ class Asset(AssetBase, table=True):
         sa_column=Column(DateTime(timezone=True), nullable=False),
     )
     updated_at: datetime = Field(
+        default_factory=get_datetime_utc,
+        sa_column=Column(DateTime(timezone=True), nullable=False),
+    )
+
+
+class AssetDependency(SQLModel, table=True):
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["organization_id", "source_id"],
+            ["asset.organization_id", "asset.id"],
+            ondelete="CASCADE",
+        ),
+        ForeignKeyConstraint(
+            ["organization_id", "target_id"],
+            ["asset.organization_id", "asset.id"],
+            ondelete="CASCADE",
+        ),
+        UniqueConstraint(
+            "organization_id", "source_id", "target_id", name="uq_dependency_pair"
+        ),
+        CheckConstraint("source_id <> target_id", name="ck_dependency_distinct"),
+    )
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+    organization_id: uuid.UUID
+    source_id: uuid.UUID
+    target_id: uuid.UUID
+    kind: str = Field(max_length=32)
+    description: str = Field(max_length=500)
+    evidence: str | None = Field(default=None, max_length=200)
+    synthetic: bool = False
+    created_by: uuid.UUID | None = Field(
+        default=None, foreign_key="user.id", ondelete="SET NULL"
+    )
+    created_at: datetime = Field(
         default_factory=get_datetime_utc,
         sa_column=Column(DateTime(timezone=True), nullable=False),
     )

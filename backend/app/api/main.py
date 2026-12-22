@@ -7,6 +7,7 @@ from app.api.routes import (
     items,
     lifecycle,
     login,
+    orbitgraph,
     organizations,
     private,
     readiness,
@@ -23,6 +24,7 @@ api_router.include_router(utils.router)
 api_router.include_router(items.router)
 api_router.include_router(organizations.router)
 api_router.include_router(assets.router)
+api_router.include_router(orbitgraph.router)
 api_router.include_router(lifecycle.router)
 api_router.include_router(compliance.router)
 api_router.include_router(readiness.router)

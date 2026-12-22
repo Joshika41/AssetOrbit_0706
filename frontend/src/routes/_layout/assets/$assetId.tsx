@@ -28,6 +28,7 @@ import {
   LifecycleTimeline,
   OrbitBriefPanel,
 } from "@/components/Orbital"
+import { OrbitGraph } from "@/components/Orbital/OrbitGraph"
 import { Button } from "@/components/ui/button"
 
 const AnatomyExplorer = lazy(
@@ -200,29 +201,32 @@ function DigitalAssetPassportPage() {
         title="Digital Asset Passport"
         description="Verifiable asset identity, specifications, warranty, and lifecycle history."
         actions={
-          canManageStructure ? (
-            <>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setEditOpen(true)}
-              >
-                <Pencil className="size-3.5" aria-hidden="true" />
-                Edit Asset
-              </Button>
-              {asset.status !== "retired" ? (
+          <>
+            <OrbitGraph assetId={asset.id} />
+            {canManageStructure && (
+              <>
                 <Button
                   variant="outline"
                   size="sm"
-                  disabled={archiveMutation.isPending}
-                  onClick={() => archiveMutation.mutate()}
+                  onClick={() => setEditOpen(true)}
                 >
-                  <Archive className="size-3.5" aria-hidden="true" />
-                  Archive
+                  <Pencil className="size-3.5" aria-hidden="true" />
+                  Edit Asset
                 </Button>
-              ) : null}
-            </>
-          ) : undefined
+                {asset.status !== "retired" ? (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    disabled={archiveMutation.isPending}
+                    onClick={() => archiveMutation.mutate()}
+                  >
+                    <Archive className="size-3.5" aria-hidden="true" />
+                    Archive
+                  </Button>
+                ) : null}
+              </>
+            )}
+          </>
         }
       />
 

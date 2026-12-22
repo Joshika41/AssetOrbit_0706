@@ -57,6 +57,15 @@ test.describe("AssetOrbit Non-Destructive Smoke Suite", () => {
       page.getByRole("heading", { name: "Digital Asset Passport" }),
     ).toBeVisible()
     await page.screenshot({ path: `${SHOT_DIR}/smoke-passport-dark.png` })
+    await page.getByRole("button", { name: "OrbitGraph" }).click()
+    const graph = page.getByRole("dialog", { name: "OrbitGraph" })
+    await expect(graph.getByLabel("Explore equipment")).toHaveValue(
+      new URL(page.url()).pathname.split("/").pop()!,
+    )
+    await graph.getByRole("button", { name: /^Upstream/ }).click()
+    await expect(graph.getByText("Supports this asset")).toBeVisible()
+    await page.keyboard.press("Escape")
+    await expect(graph).toBeHidden()
 
     // 6. Maintenance, Transfers, Compliance pages
     await page.goto("/maintenance")
@@ -78,10 +87,18 @@ test.describe("AssetOrbit Non-Destructive Smoke Suite", () => {
     await page.goto("/readiness")
     await expect(
       page.getByRole("heading", {
-        name: "Readiness Intelligence & Action Centre",
+        name: "Readiness Intelligence",
+        exact: true,
       }),
     ).toBeVisible()
+    await expect(
+      page.getByRole("heading", { name: "Intelligent Action Centre" }),
+    ).toBeVisible()
     await page.screenshot({ path: `${SHOT_DIR}/smoke-readiness-dark.png` })
+    await page.getByRole("button", { name: "OrbitGraph" }).first().click()
+    await graph.getByRole("button", { name: "List", exact: true }).click()
+    await expect(graph.getByText("Potential downstream exposure")).toBeVisible()
+    await page.keyboard.press("Escape")
 
     await page.goto("/costs")
     await expect(

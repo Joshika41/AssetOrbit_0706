@@ -90,6 +90,12 @@ def main() -> int:
                 env={**env, "DATABASE_URL": env["TEST_DATABASE_URL"]},
                 check=True,
             )
+            if sys.argv[1:] == ["--demo"]:
+                return subprocess.run(
+                    [sys.executable, str(BACKEND / "scripts/serve_demo.py")],
+                    cwd=work,
+                    env={**env, "DATABASE_URL": env["TEST_DATABASE_URL"]},
+                ).returncode
             return subprocess.run(
                 [
                     sys.executable,

@@ -76,6 +76,7 @@ def test_orbit_brief_rejects_non_demo_org() -> None:
         generate_orbit_brief(session, org, asset)
 
 
+@patch("app.services.orbit_brief.settings.GEMINI_ENABLED", False)
 def test_orbit_brief_allowlist_excludes_pii_and_falls_back_when_disabled() -> None:
     org = _make_org(slug="northstar-facilities")
     asset = _make_asset(org.id)

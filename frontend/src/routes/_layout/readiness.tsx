@@ -49,6 +49,7 @@ import {
 } from "@/components/Common/StatusBadge"
 import { Panel } from "@/components/Orbital/Intelligence"
 import { OrbitBriefPanel } from "@/components/Orbital/OrbitBriefPanel"
+import { OrbitGraph } from "@/components/Orbital/OrbitGraph"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import {
@@ -371,6 +372,7 @@ function ReadinessWorkspace({
         description={`Evidence-backed operational readiness and prioritized actions for ${activeOrg.name}.`}
         actions={
           <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+            <OrbitGraph />
             <span className="orbital-mono inline-flex items-center rounded-md border border-border bg-card px-2.5 py-1.5 text-[11px] font-medium text-foreground">
               {policyVersion}
             </span>
@@ -1229,6 +1231,7 @@ function ReadinessWorkspace({
                               <Sparkles className="size-3" aria-hidden="true" />
                               OrbitBrief
                             </button>
+                            <OrbitGraph compact assetId={asset.asset_id} />
                             <RouterLink
                               to="/assets/$assetId"
                               params={{ assetId: asset.asset_id }}
