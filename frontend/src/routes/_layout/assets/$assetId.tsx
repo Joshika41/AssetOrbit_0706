@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { createFileRoute, Link as RouterLink } from "@tanstack/react-router"
-import { Archive, ArrowLeft, Pencil } from "lucide-react"
-import { lazy, Suspense, useState } from "react"
+import { Archive, ArrowLeft, ArrowRight, Pencil, Sparkles } from "lucide-react"
+import { lazy, Suspense, useRef, useState } from "react"
 
 import {
   type AssetStatus,
@@ -75,6 +75,8 @@ function DigitalAssetPassportPage() {
   const { activeOrg, canManageStructure } = useOrganization()
   const { showSuccessToast, showErrorToast } = useCustomToast()
   const [editOpen, setEditOpen] = useState(false)
+  const [activeTab, setActiveTab] = useState("identity")
+  const briefAnchorRef = useRef<HTMLDivElement | null>(null)
 
   const orgId = activeOrg?.id ?? ""
 
@@ -241,13 +243,14 @@ function DigitalAssetPassportPage() {
       {/* Single clear navigation mechanism — no redundant orbit diagram */}
       <div className="rounded-xl border border-border bg-card p-5 orbital-shadow-subtle">
         <Tabs
-          key={orgId + ":" + assetId}
-          defaultValue="identity"
+          key={`${orgId}:${assetId}`}
+          value={activeTab}
+          onValueChange={setActiveTab}
           className="space-y-4"
         >
           <TabsList className="flex h-auto flex-wrap justify-start gap-1 bg-muted/70 p-1">
             <TabsTrigger value="identity">Identity & Specs</TabsTrigger>
-            <TabsTrigger value="anatomy">3D Anatomy</TabsTrigger>
+            <TabsTrigger value="anatomy">Anatomy</TabsTrigger>
             <TabsTrigger value="history">History</TabsTrigger>
             <TabsTrigger value="maintenance">Maintenance</TabsTrigger>
             <TabsTrigger value="compliance">Compliance</TabsTrigger>
@@ -256,6 +259,41 @@ function DigitalAssetPassportPage() {
           </TabsList>
 
           <TabsContent value="identity" className="space-y-5">
+            {/* Compact OrbitBrief entry point -> jumps directly to Readiness tab & shared panel */}
+            <div className="ao-titanium-edge flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#20C7B5]/35 bg-[#20C7B5]/[0.07] px-4 py-3 dark:bg-[linear-gradient(120deg,rgba(18,75,80,0.42)_0%,rgba(18,32,51,0.75)_100%)]">
+              <div className="flex min-w-0 items-center gap-3">
+                <span className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-[#20C7B5]/40 bg-[#20C7B5]/15 text-[#124B50] dark:text-[#59BDB5]">
+                  <Sparkles className="size-4" aria-hidden="true" />
+                </span>
+                <div className="min-w-0">
+                  <p className="text-xs font-semibold text-foreground">
+                    OrbitBrief · Optional Gemini advisory
+                  </p>
+                  <p className="text-[11px] text-muted-foreground">
+                    Summarize this asset's blockers and cost evidence on demand.
+                  </p>
+                </div>
+              </div>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={() => {
+                  setActiveTab("readiness")
+                  window.setTimeout(() => {
+                    briefAnchorRef.current?.scrollIntoView({
+                      behavior: "smooth",
+                      block: "nearest",
+                    })
+                  }, 120)
+                }}
+                className="h-8 shrink-0 gap-1.5 border-[#20C7B5]/45 text-xs font-semibold hover:border-[#20C7B5]"
+              >
+                Explore OrbitBrief
+                <ArrowRight className="size-3.5" aria-hidden="true" />
+              </Button>
+            </div>
+
             <dl className="grid gap-4 text-sm sm:grid-cols-2">
               <div>
                 <dt className="text-xs text-muted-foreground">Manufacturer</dt>
@@ -327,7 +365,11 @@ function DigitalAssetPassportPage() {
           </TabsContent>
 
           <TabsContent value="readiness">
-            <PassportReadinessSection orgId={orgId} assetId={assetId} />
+            <PassportReadinessSection
+              orgId={orgId}
+              assetId={assetId}
+              briefAnchorRef={briefAnchorRef}
+            />
           </TabsContent>
 
           <TabsContent value="costs">
@@ -349,9 +391,11 @@ function DigitalAssetPassportPage() {
 function PassportReadinessSection({
   orgId,
   assetId,
+  briefAnchorRef,
 }: {
   orgId: string
   assetId: string
+  briefAnchorRef?: React.RefObject<HTMLDivElement | null>
 }) {
   const { data, isLoading, isError } = useQuery({
     queryKey: ["org", orgId, "asset-readiness", assetId],
@@ -446,16 +490,18 @@ function PassportReadinessSection({
         </div>
       )}
 
-      <OrbitBriefPanel
-        key={`${orgId}:${assetId}`}
-        orgId={orgId}
-        assetId={assetId}
-        assetCode={data.asset_code}
-        assetName={data.asset_name}
-        readinessState={data.state}
-        blockerCount={data.blockers.length}
-        warningCount={data.warnings.length}
-      />
+      <div ref={briefAnchorRef}>
+        <OrbitBriefPanel
+          key={`${orgId}:${assetId}`}
+          orgId={orgId}
+          assetId={assetId}
+          assetCode={data.asset_code}
+          assetName={data.asset_name}
+          readinessState={data.state}
+          blockerCount={data.blockers.length}
+          warningCount={data.warnings.length}
+        />
+      </div>
     </div>
   )
 }

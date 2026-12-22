@@ -33,7 +33,8 @@
 | QR-02 | Payload validation & security (rejects foreign URLs, unsafe schemes, malformed/unknown codes; preserves `/login?redirect=/assets/<id>`; resolves via authorized API) | PASS | `frontend/src/lib/qrScanner.ts` (Playwright verified: foreign/scheme/unknown rejected, manual & QR upload navigate, unauth redirect preserved) |
 | QR-03 | Deployed HTTPS printable label URL (`VITE_PUBLIC_APP_URL` with `window.location.origin` fallback; no hardcoded `localhost`) | PASS | `frontend/src/components/Assets/AssetQrCode.tsx` |
 | QR-04 | Real QR PNG image upload decoding (`jsQR` + `BarcodeDetector` fallback) | PASS (SIMULATED / UPLOAD) | Playwright uploaded generated QR PNG and navigated to exact Passport |
-| QR-05 | Laptop webcam scan & deferred physical smartphone verification | PENDING MANUAL TEST | Primary review device is laptop; webcam scan pending manual acceptance, smartphone test deferred |
+| QR-05 | Laptop webcam QR scanning | PENDING MANUAL ACCEPTANCE | Primary review device is laptop; webcam scan awaiting manual verification |
+| QR-06 | Smartphone QR scanning & physical hardware demo | DEFERRED | Deferred per laptop-first review scope |
 
 ## Batch C — Reports, Audit, Organization, Admin & Settings
 

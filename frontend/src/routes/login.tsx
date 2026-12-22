@@ -77,7 +77,7 @@ function Login() {
         >
           <div className="space-y-2">
             <h1
-              className="text-[2rem] font-bold leading-[1.15] tracking-[-0.025em] text-foreground"
+              className="text-[2.25rem] font-bold leading-[1.1] tracking-[-0.03em] text-foreground sm:text-[2.5rem]"
               style={{ fontFamily: "var(--font-display)" }}
             >
               Welcome back

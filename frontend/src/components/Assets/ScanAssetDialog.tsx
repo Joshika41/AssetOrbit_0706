@@ -258,7 +258,7 @@ export function ScanAssetDialog() {
           type="button"
           variant="outline"
           size="sm"
-          className="h-9 gap-1.5 px-2.5 text-xs font-semibold sm:px-3"
+          className="ao-scan-trigger h-9 gap-1.5 px-2.5 text-xs font-semibold sm:px-3"
           aria-label="Scan asset QR code"
         >
           <QrCode className="size-4 text-primary" aria-hidden="true" />

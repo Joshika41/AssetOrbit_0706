@@ -13,6 +13,7 @@ import {
   Sparkles,
   Wrench,
 } from "lucide-react"
+import { motion, useReducedMotion } from "motion/react"
 import { type ReactNode, useEffect, useRef, useState } from "react"
 
 import {
@@ -45,6 +46,112 @@ const READINESS_STATUS: Record<
   not_applicable: { status: "neutral", label: "Not applicable" },
 }
 
+/**
+ * Compact liquid-titanium orbital AI companion ("Orbi") for OrbitBrief.
+ * Signals the optional assistant layer unmistakably while matching the
+ * Midnight Navy × Luminous Titanium Teal visual identity.
+ */
+function OrbiCompanion({
+  state,
+  reduced,
+}: {
+  state: "idle" | "thinking" | "ready" | "error"
+  reduced: boolean
+}) {
+  const eyeColor =
+    state === "error" ? "#F87171" : state === "thinking" ? "#59BDB5" : "#32D5C1"
+
+  return (
+    <motion.div
+      aria-hidden="true"
+      className="relative flex size-11 shrink-0 items-center justify-center"
+      animate={
+        reduced
+          ? undefined
+          : state === "thinking"
+            ? { y: [0, -3.5, 0], rotate: [-4, 4, -4] }
+            : { y: [0, -2.5, 0] }
+      }
+      transition={{
+        duration: state === "thinking" ? 1.4 : 3.6,
+        repeat: Number.POSITIVE_INFINITY,
+        ease: "easeInOut",
+      }}
+    >
+      <svg
+        viewBox="0 0 48 48"
+        className="size-11 overflow-visible"
+        role="img"
+        aria-label="Orbi AI assistant"
+      >
+        <defs>
+          <radialGradient id="orbiBody" cx="36%" cy="30%" r="70%">
+            <stop offset="0%" stopColor="#F5FAFC" />
+            <stop offset="32%" stopColor="#B9C7D1" />
+            <stop offset="72%" stopColor="#29494F" />
+            <stop offset="100%" stopColor="#0B1424" />
+          </radialGradient>
+          <linearGradient id="orbiRing" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stopColor="#59BDB5" />
+            <stop offset="50%" stopColor="#E6EEF2" />
+            <stop offset="100%" stopColor="#20C7B5" />
+          </linearGradient>
+        </defs>
+
+        {/* Subtle tilting orbital halo */}
+        <ellipse
+          cx="24"
+          cy="25"
+          rx="21"
+          ry="7.5"
+          fill="none"
+          stroke="url(#orbiRing)"
+          strokeWidth="2"
+          opacity={state === "thinking" ? 0.95 : 0.7}
+          transform="rotate(-18 24 25)"
+        />
+        {/* Antenna tip */}
+        <line
+          x1="24"
+          y1="8"
+          x2="24"
+          y2="13"
+          stroke="#B9C7D1"
+          strokeWidth="2"
+          strokeLinecap="round"
+        />
+        <circle cx="24" cy="6.5" r="2.3" fill={eyeColor} />
+
+        {/* Spherical titanium head */}
+        <circle
+          cx="24"
+          cy="24"
+          r="12.5"
+          fill="url(#orbiBody)"
+          stroke="rgba(230,238,242,0.55)"
+          strokeWidth="1"
+        />
+        {/* Dark glass visor */}
+        <rect
+          x="15"
+          y="19.5"
+          width="18"
+          height="9.5"
+          rx="4.75"
+          fill="#0B1424"
+          stroke="rgba(89,189,181,0.45)"
+          strokeWidth="0.9"
+        />
+        {/* Expressive glowing eyes */}
+        <circle cx="20.2" cy="24.2" r="2.1" fill={eyeColor} />
+        <circle cx="27.8" cy="24.2" r="2.1" fill={eyeColor} />
+        <circle cx="19.6" cy="23.5" r="0.65" fill="#FFFFFF" />
+        <circle cx="27.2" cy="23.5" r="0.65" fill="#FFFFFF" />
+      </svg>
+    </motion.div>
+  )
+}
+
 function getEvidenceRoute(
   ref: OrbitBriefEvidenceRef,
   assetId: string,
@@ -67,20 +174,56 @@ function getEvidenceRoute(
   }
 }
 
-function EvidenceIcon({ recordType }: { recordType: string }) {
+function getEvidenceStyle(label: string): {
+  chip: string
+  border: string
+  iconClass: string
+  tag: string | null
+} {
+  if (/^blocker/i.test(label)) {
+    return {
+      chip: "bg-critical-bg text-critical",
+      border: "border-critical-border/70 bg-critical-bg/35",
+      iconClass: "text-critical",
+      tag: "Blocker",
+    }
+  }
+  if (/^warning/i.test(label)) {
+    return {
+      chip: "bg-attention-bg text-attention",
+      border: "border-attention-border/70 bg-attention-bg/35",
+      iconClass: "text-attention",
+      tag: "Warning",
+    }
+  }
+  return {
+    chip: "bg-[#20C7B5]/15 text-[#124B50] dark:text-[#59BDB5]",
+    border: "border-border/70 bg-muted/30",
+    iconClass: "text-accent-teal",
+    tag: null,
+  }
+}
+
+function EvidenceIcon({
+  recordType,
+  className,
+}: {
+  recordType: string
+  className?: string
+}) {
   switch (recordType) {
     case "work_order":
     case "preventive_schedule":
     case "inspection":
     case "maintenance_record":
-      return <Wrench className="size-3.5 shrink-0 text-accent-teal" />
+      return <Wrench className={cn("size-3.5 shrink-0", className)} />
     case "compliance_requirement":
     case "document":
-      return <FileCheck2 className="size-3.5 shrink-0 text-accent-teal" />
+      return <FileCheck2 className={cn("size-3.5 shrink-0", className)} />
     case "transfer":
-      return <CalendarClock className="size-3.5 shrink-0 text-accent-teal" />
+      return <CalendarClock className={cn("size-3.5 shrink-0", className)} />
     default:
-      return <ShieldAlert className="size-3.5 shrink-0 text-accent-teal" />
+      return <ShieldAlert className={cn("size-3.5 shrink-0", className)} />
   }
 }
 
@@ -90,15 +233,13 @@ function formatModeBadge(brief: OrbitBriefPublic): {
 } {
   if (brief.mode === "gemini") {
     return {
-      label: brief.model
-        ? `Gemini advisory (${brief.model})`
-        : "Gemini advisory",
-      tone: "border-primary/40 bg-primary/12 text-primary",
+      label: brief.model ? `Gemini · ${brief.model}` : "Gemini advisory",
+      tone: "border-[#20C7B5]/45 bg-[#20C7B5]/15 text-[#124B50] dark:text-[#59BDB5]",
     }
   }
   if (brief.mode === "rule_based") {
     return {
-      label: "Rule-based advisory",
+      label: "Rule-based fallback",
       tone: "border-border bg-muted text-muted-foreground",
     }
   }
@@ -106,6 +247,13 @@ function formatModeBadge(brief: OrbitBriefPublic): {
     label: `Advisory (${brief.mode})`,
     tone: "border-border bg-muted text-muted-foreground",
   }
+}
+
+function truncateCleanly(text: string, maxLen: number): string {
+  if (text.length <= maxLen) return text
+  const cut = text.slice(0, maxLen)
+  const lastSpace = cut.lastIndexOf(" ")
+  return `${(lastSpace > 80 ? cut.slice(0, lastSpace) : cut).trimEnd()}…`
 }
 
 export interface OrbitBriefPanelProps {
@@ -122,9 +270,9 @@ export interface OrbitBriefPanelProps {
 }
 
 /**
- * Shared, explicit-action OrbitBrief advisory panel.
- * Reuses the authorized ReportingService.createAssetOrbitBrief endpoint
- * without auto-invoking the provider on navigation or asset selection.
+ * Shared, explicit-action OrbitBrief advisory panel featuring Orbi,
+ * the compact orbital AI assistant companion.
+ * Reuses ReportingService.createAssetOrbitBrief without auto-invoking.
  */
 export function OrbitBriefPanel({
   orgId,
@@ -138,6 +286,7 @@ export function OrbitBriefPanel({
   compact = false,
   className,
 }: OrbitBriefPanelProps) {
+  const reduced = Boolean(useReducedMotion())
   const cacheKey = `${orgId}:${assetId}`
   const activeKeyRef = useRef(cacheKey)
   activeKeyRef.current = cacheKey
@@ -149,7 +298,6 @@ export function OrbitBriefPanel({
   const [expanded, setExpanded] = useState(false)
   const [elapsedMs, setElapsedMs] = useState<number | null>(null)
 
-  // Synchronize displayed advisory when org or asset changes; never leak across tenants/assets.
   useEffect(() => {
     setErrorMsg(null)
     setExpanded(false)
@@ -179,7 +327,6 @@ export function OrbitBriefPanel({
       }
     },
     onSuccess: ({ data, elapsed, requestContext }) => {
-      // Ignore late responses after switching asset or organization, or mismatched IDs.
       if (data.asset_id !== requestContext.assetId) return
       sessionBriefCache.set(requestContext.key, data)
       if (activeKeyRef.current !== requestContext.key) return
@@ -203,11 +350,20 @@ export function OrbitBriefPanel({
     briefMutation.mutate({ key: cacheKey, orgId, assetId })
   }
 
+  const companionState = isPendingForCurrent
+    ? "thinking"
+    : errorMsg
+      ? "error"
+      : brief
+        ? "ready"
+        : "idle"
+
   const modeBadge = brief ? formatModeBadge(brief) : null
-  const isLongSummary = (brief?.summary?.length ?? 0) > (compact ? 220 : 380)
+  const maxPreviewChars = compact ? 320 : 480
+  const isLongSummary = (brief?.summary?.length ?? 0) > maxPreviewChars
   const displayedSummary =
     brief && isLongSummary && !expanded
-      ? `${brief.summary.slice(0, compact ? 220 : 380).trimEnd()}…`
+      ? truncateCleanly(brief.summary, maxPreviewChars)
       : brief?.summary
 
   const statusMeta = readinessState ? READINESS_STATUS[readinessState] : null
@@ -215,50 +371,51 @@ export function OrbitBriefPanel({
   return (
     <section
       aria-label="OrbitBrief advisory"
+      data-orbitbrief-panel="true"
       className={cn(
-        "flex flex-col rounded-xl border border-border bg-card text-card-foreground shadow-sm dark:border-primary/25 dark:bg-[#172B43]/70",
+        "ao-titanium-edge flex flex-col rounded-xl border border-[#20C7B5]/35 bg-card text-card-foreground shadow-sm dark:bg-[linear-gradient(160deg,rgba(18,75,80,0.42)_0%,rgba(16,30,47,0.96)_48%,rgba(11,20,36,0.98)_100%)]",
         className,
       )}
     >
-      {/* Header */}
+      {/* Header with Orbi companion */}
       <div
         className={cn(
-          "flex gap-3 border-b border-border/80 px-4 py-3.5",
-          compact ? "flex-col" : "flex-wrap items-start justify-between",
+          "flex gap-3 border-b border-border/75 px-4 py-3.5",
+          compact ? "flex-col" : "flex-wrap items-center justify-between",
         )}
       >
-        <div className="min-w-0 flex-1 space-y-1">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <span className="flex size-6 shrink-0 items-center justify-center rounded-md border border-primary/30 bg-primary/10 text-primary">
-                <Sparkles className="size-3.5" aria-hidden="true" />
-              </span>
-              <h2
-                className="text-sm font-semibold tracking-[-0.01em] text-foreground"
-                style={{ fontFamily: "var(--font-display)" }}
-              >
-                OrbitBrief
-              </h2>
-            </div>
-            {compact ? headerAction : null}
-          </div>
-          {assetCode || assetName ? (
-            <p className="text-xs leading-snug text-muted-foreground">
-              Advisory for{" "}
-              {assetCode ? (
-                <span className="orbital-mono whitespace-nowrap text-foreground">
-                  {assetCode}
+        <div className="flex min-w-0 flex-1 items-center gap-3">
+          <OrbiCompanion state={companionState} reduced={reduced} />
+          <div className="min-w-0 flex-1 space-y-0.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <h2
+                  className="text-sm font-bold tracking-[-0.015em] text-foreground"
+                  style={{ fontFamily: "var(--font-display)" }}
+                >
+                  OrbitBrief
+                </h2>
+                <span className="rounded-full border border-[#20C7B5]/40 bg-[#20C7B5]/12 px-2 py-0.5 text-[10.5px] font-semibold text-[#124B50] dark:text-[#59BDB5]">
+                  Gemini AI
                 </span>
-              ) : null}
-              {assetCode && assetName ? " · " : null}
-              {assetName}
+              </div>
+              {compact ? headerAction : null}
+            </div>
+            <p className="truncate text-xs text-muted-foreground">
+              {assetCode ? (
+                <>
+                  Assistant for{" "}
+                  <span className="orbital-mono whitespace-nowrap font-medium text-foreground">
+                    {assetCode}
+                  </span>
+                </>
+              ) : (
+                "Your evidence-backed asset assistant"
+              )}
             </p>
-          ) : (
-            <p className="text-xs text-muted-foreground">
-              Evidence-based explanation of recorded readiness and cost records.
-            </p>
-          )}
+          </div>
         </div>
+
         <div className="flex shrink-0 items-center gap-2">
           {!compact ? headerAction : null}
           <Button
@@ -274,7 +431,7 @@ export function OrbitBriefPanel({
             {isPendingForCurrent ? (
               <>
                 <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
-                Analyzing…
+                Analyzing evidence…
               </>
             ) : brief ? (
               <>
@@ -284,14 +441,14 @@ export function OrbitBriefPanel({
             ) : (
               <>
                 <Sparkles className="size-3.5" aria-hidden="true" />
-                Generate OrbitBrief
+                Ask OrbitBrief
               </>
             )}
           </Button>
         </div>
       </div>
 
-      {/* Deterministic Snapshot Strip */}
+      {/* Instant visual status strip */}
       {statusMeta ||
       blockerCount !== undefined ||
       warningCount !== undefined ? (
@@ -300,15 +457,13 @@ export function OrbitBriefPanel({
             <StatusBadge status={statusMeta.status} label={statusMeta.label} />
           ) : null}
           {blockerCount !== undefined ? (
-            <span className="tabular-nums text-muted-foreground">
-              <strong className="text-foreground">{blockerCount}</strong>{" "}
-              {blockerCount === 1 ? "blocker" : "blockers"}
+            <span className="inline-flex items-center gap-1 rounded-full border border-critical-border/60 bg-critical-bg/50 px-2 py-0.5 text-[11px] font-semibold tabular-nums text-critical">
+              {blockerCount} {blockerCount === 1 ? "blocker" : "blockers"}
             </span>
           ) : null}
           {warningCount !== undefined ? (
-            <span className="tabular-nums text-muted-foreground">
-              <strong className="text-foreground">{warningCount}</strong>{" "}
-              {warningCount === 1 ? "warning" : "warnings"}
+            <span className="inline-flex items-center gap-1 rounded-full border border-attention-border/60 bg-attention-bg/50 px-2 py-0.5 text-[11px] font-semibold tabular-nums text-attention">
+              {warningCount} {warningCount === 1 ? "warning" : "warnings"}
             </span>
           ) : null}
         </div>
@@ -320,20 +475,17 @@ export function OrbitBriefPanel({
           <div
             role="status"
             aria-live="polite"
-            className="flex items-start gap-2.5 rounded-lg border border-primary/25 bg-primary/5 p-3 text-xs text-muted-foreground"
+            className="flex items-start gap-2.5 rounded-xl border border-[#20C7B5]/35 bg-[#20C7B5]/10 p-3 text-xs text-muted-foreground"
           >
             <Loader2
-              className="mt-0.5 size-4 shrink-0 animate-spin text-primary"
+              className="mt-0.5 size-4 shrink-0 animate-spin text-[#20C7B5]"
               aria-hidden="true"
             />
             <div className="space-y-0.5">
-              <p className="font-medium text-foreground">
-                Analyzing recorded evidence…
+              <p className="font-semibold text-foreground">
+                Reading recorded evidence…
               </p>
-              <p>
-                This optional advisory call may take several seconds. You can
-                continue browsing while it completes.
-              </p>
+              <p>Optional Gemini call may take a few seconds.</p>
             </div>
           </div>
         ) : null}
@@ -341,7 +493,7 @@ export function OrbitBriefPanel({
         {errorMsg ? (
           <div
             role="alert"
-            className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-critical-border bg-critical-bg p-3 text-xs text-critical"
+            className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-critical-border bg-critical-bg p-3 text-xs text-critical"
           >
             <div className="flex items-start gap-2">
               <AlertCircle
@@ -362,13 +514,13 @@ export function OrbitBriefPanel({
         ) : null}
 
         {!brief && !isPendingForCurrent && !errorMsg ? (
-          <div className="flex flex-1 flex-col justify-center rounded-lg border border-dashed border-border bg-muted/20 px-4 py-5 text-center">
-            <p className="text-xs leading-relaxed text-muted-foreground">
-              Generate an advisory from recorded readiness and cost evidence.
+          <div className="flex flex-1 flex-col justify-center rounded-xl border border-dashed border-[#20C7B5]/35 bg-[#20C7B5]/[0.05] px-4 py-5 text-center">
+            <p className="text-xs font-medium text-foreground">
+              Need a fast summary of this asset?
             </p>
-            <p className="mt-1.5 text-[11px] text-muted-foreground/85">
-              Runs only when requested. Advisory text never modifies asset
-              readiness status.
+            <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">
+              Click <strong>Ask OrbitBrief</strong> to turn blockers, schedules,
+              and costs into a clear brief. Runs only on click.
             </p>
           </div>
         ) : null}
@@ -386,22 +538,26 @@ export function OrbitBriefPanel({
                 {modeBadge?.label}
               </span>
               <span className="text-[11px] tabular-nums text-muted-foreground">
-                {new Date(brief.generated_at).toLocaleString()}
+                {new Date(brief.generated_at).toLocaleTimeString([], {
+                  hour: "2-digit",
+                  minute: "2-digit",
+                })}
                 {elapsedMs !== null
                   ? ` · ${(elapsedMs / 1000).toFixed(1)}s`
                   : ""}
               </span>
             </div>
 
-            <div className="space-y-1.5">
-              <p className="text-[13.5px] leading-[1.6] text-foreground">
+            {/* Scannable assistant message bubble */}
+            <div className="rounded-xl border border-border/80 bg-muted/35 px-3.5 py-3 dark:bg-[#0B1424]/55">
+              <p className="text-[13px] leading-[1.55] text-foreground">
                 {displayedSummary}
               </p>
               {isLongSummary ? (
                 <button
                   type="button"
                   onClick={() => setExpanded((v) => !v)}
-                  className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  className="mt-1.5 inline-flex items-center gap-1 text-xs font-semibold text-accent-teal hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   {expanded ? (
                     <>
@@ -409,49 +565,66 @@ export function OrbitBriefPanel({
                     </>
                   ) : (
                     <>
-                      Read full advisory <ChevronDown className="size-3.5" />
+                      Read full brief <ChevronDown className="size-3.5" />
                     </>
                   )}
                 </button>
               ) : null}
             </div>
 
-            <div className="border-t border-border/70 pt-2.5">
+            {/* Color-coded evidence action cards */}
+            <div className="space-y-1.5">
               <h3 className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
-                Evidence references
+                Jump to evidence
               </h3>
               {brief.evidence_refs.length === 0 ? (
-                <p className="mt-1.5 text-xs text-muted-foreground">
+                <p className="text-xs text-muted-foreground">
                   No evidence references returned.
                 </p>
               ) : (
-                <ul className="mt-1.5 space-y-1.5">
+                <ul className="space-y-1.5">
                   {brief.evidence_refs.map((ref) => {
                     const route = getEvidenceRoute(ref, assetId)
+                    const style = getEvidenceStyle(ref.label)
+                    const cleanLabel = style.tag
+                      ? ref.label.replace(/^(blocker|warning)\s*:\s*/i, "")
+                      : ref.label
                     return (
                       <li
                         key={`${ref.record_type}:${ref.record_id}`}
-                        className="flex items-center justify-between gap-2 rounded-md border border-border/60 bg-muted/25 px-2.5 py-1.5 text-xs"
+                        className={cn(
+                          "flex items-center justify-between gap-2 rounded-lg border px-2.5 py-2 text-xs",
+                          style.border,
+                        )}
                       >
                         <span className="flex min-w-0 items-center gap-2">
-                          <EvidenceIcon recordType={ref.record_type} />
-                          <span className="truncate text-foreground">
-                            {ref.label}
+                          <EvidenceIcon
+                            recordType={ref.record_type}
+                            className={style.iconClass}
+                          />
+                          {style.tag ? (
+                            <span
+                              className={cn(
+                                "shrink-0 rounded px-1.5 py-0.5 text-[10px] font-semibold",
+                                style.chip,
+                              )}
+                            >
+                              {style.tag}
+                            </span>
+                          ) : null}
+                          <span className="truncate font-medium text-foreground">
+                            {cleanLabel}
                           </span>
                         </span>
                         {route ? (
                           <RouterLink
                             to={route as "/"}
-                            className="inline-flex shrink-0 items-center gap-1 font-medium text-accent-teal hover:underline"
+                            className="inline-flex shrink-0 items-center gap-1 rounded-md bg-background/80 px-2 py-0.5 font-semibold text-foreground hover:text-primary"
                           >
                             Open
                             <ExternalLink className="size-3" />
                           </RouterLink>
-                        ) : (
-                          <span className="orbital-mono shrink-0 text-[11px] text-muted-foreground">
-                            {ref.record_id.slice(0, 8)}
-                          </span>
-                        )}
+                        ) : null}
                       </li>
                     )
                   })}
@@ -459,7 +632,7 @@ export function OrbitBriefPanel({
               )}
             </div>
 
-            <p className="border-t border-border/60 pt-2 text-[11px] leading-relaxed text-muted-foreground">
+            <p className="text-[11px] leading-snug text-muted-foreground">
               {brief.disclaimer}
             </p>
           </div>

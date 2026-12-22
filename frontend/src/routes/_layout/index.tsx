@@ -6,6 +6,7 @@ import {
   CalendarClock,
   CheckCircle2,
   ShieldAlert,
+  Sparkles,
   Wrench,
 } from "lucide-react"
 import {
@@ -293,6 +294,44 @@ function Dashboard() {
           )}
         </Panel>
       </div>
+      {/* OrbitBrief — discoverable optional Gemini advisory entry point (zero auto calls) */}
+      <section
+        aria-label="OrbitBrief operational intelligence"
+        className="ao-titanium-edge flex flex-col gap-4 rounded-xl border border-border bg-card p-5 dark:border-[#20C7B5]/35 dark:bg-[linear-gradient(125deg,rgba(18,75,80,0.48)_0%,rgba(18,32,51,0.92)_58%,rgba(11,20,36,0.96)_100%)] sm:flex-row sm:items-center sm:justify-between"
+      >
+        <div className="flex min-w-0 items-start gap-3.5">
+          <span className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-[#20C7B5]/40 bg-[#20C7B5]/15 text-[#124B50] dark:text-[#59BDB5]">
+            <Sparkles className="size-5" aria-hidden="true" />
+          </span>
+          <div className="min-w-0 space-y-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <h2
+                className="text-base font-semibold tracking-[-0.02em] text-foreground"
+                style={{ fontFamily: "var(--font-display)" }}
+              >
+                OrbitBrief
+              </h2>
+              <span className="rounded-full border border-[#20C7B5]/40 bg-[#20C7B5]/12 px-2.5 py-0.5 text-[11px] font-semibold text-[#124B50] dark:text-[#59BDB5]">
+                Optional Gemini advisory
+              </span>
+            </div>
+            <p className="max-w-[68ch] text-xs leading-relaxed text-muted-foreground">
+              Generate an on-demand, evidence-grounded summary of an asset's
+              readiness blockers, warnings, and recorded costs. Powered by
+              Gemini when configured, with deterministic rule-based fallback.
+            </p>
+          </div>
+        </div>
+        <Link
+          to="/readiness"
+          className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-lg bg-primary px-4 text-xs font-semibold text-primary-foreground shadow-sm transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <Sparkles className="size-3.5" aria-hidden="true" />
+          Explore OrbitBrief
+          <ArrowRight className="size-3.5" aria-hidden="true" />
+        </Link>
+      </section>
+
       <Panel
         title="Recently updated assets"
         action={

@@ -111,8 +111,8 @@ export function CncAnatomyDiagram({
     }
   }
 
-  const strokeFor = (id: string, fallback = "rgba(148,163,184,0.45)") =>
-    selected === id ? "#2DD4BF" : fallback
+  const strokeFor = (id: string, fallback = "rgba(185,199,209,0.42)") =>
+    selected === id ? "#59BDB5" : fallback
   const strokeWidthFor = (id: string) => (selected === id ? 2.5 : 1.1)
   const opacityFor = (id: string) => (!selected || selected === id ? 1 : 0.62)
 
@@ -135,29 +135,38 @@ export function CncAnatomyDiagram({
     >
       <defs>
         <linearGradient id="cncMetalTop" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor="#64748B" />
+          <stop offset="0%" stopColor="#B9C7D1" />
+          <stop offset="32%" stopColor="#788C99" />
+          <stop offset="68%" stopColor="#29494F" />
           <stop offset="100%" stopColor="#475569" />
         </linearGradient>
         <linearGradient id="cncMetalLeft" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#334155" />
-          <stop offset="100%" stopColor="#1E293B" />
+          <stop offset="0%" stopColor="#29494F" />
+          <stop offset="52%" stopColor="#172638" />
+          <stop offset="100%" stopColor="#0B1424" />
         </linearGradient>
         <linearGradient id="cncMetalRight" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#475569" />
-          <stop offset="100%" stopColor="#263348" />
+          <stop offset="0%" stopColor="#788C99" />
+          <stop offset="38%" stopColor="#258C86" stopOpacity="0.45" />
+          <stop offset="100%" stopColor="#172638" />
         </linearGradient>
         <linearGradient id="cncSteel" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor="#CBD5E1" />
-          <stop offset="50%" stopColor="#94A3B8" />
-          <stop offset="100%" stopColor="#475569" />
+          <stop offset="0%" stopColor="#E6EEF2" />
+          <stop offset="28%" stopColor="#B9C7D1" />
+          <stop offset="56%" stopColor="#788C99" />
+          <stop offset="82%" stopColor="#E6EEF2" />
+          <stop offset="100%" stopColor="#536A78" />
         </linearGradient>
         <linearGradient id="cncAccent" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor="#818CF8" />
-          <stop offset="100%" stopColor="#4338CA" />
+          <stop offset="0%" stopColor="#59BDB5" />
+          <stop offset="36%" stopColor="#258C86" />
+          <stop offset="76%" stopColor="#124B50" />
+          <stop offset="100%" stopColor="#172638" />
         </linearGradient>
         <linearGradient id="cncGlass" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor="rgba(94,234,212,0.34)" />
-          <stop offset="100%" stopColor="rgba(129,140,248,0.14)" />
+          <stop offset="0%" stopColor="rgba(89,189,181,0.38)" />
+          <stop offset="50%" stopColor="rgba(230,238,242,0.12)" />
+          <stop offset="100%" stopColor="rgba(18,75,80,0.22)" />
         </linearGradient>
         <radialGradient id="cncFloorShadow" cx="50%" cy="50%" r="50%">
           <stop offset="0%" stopColor="rgba(2,6,23,0.72)" />

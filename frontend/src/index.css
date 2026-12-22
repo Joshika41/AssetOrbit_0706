@@ -1,7 +1,15 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 
-/* Locally bundled, open-source fonts; no external font requests. */
+/* Locally bundled, open-source fonts (OFL); no external font requests. */
+@font-face {
+  font-family: "Space Grotesk";
+  src: url("./assets/fonts/space-grotesk-latin-wght-normal.woff2")
+    format("woff2");
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+}
 @font-face {
   font-family: "Manrope";
   src: url("./assets/fonts/manrope-latin-wght-normal.woff2") format("woff2");
@@ -44,7 +52,8 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
-  --font-display: "Manrope", "Inter", system-ui, -apple-system, sans-serif;
+  --font-display:
+    "Space Grotesk", "Manrope", "Inter", system-ui, -apple-system, sans-serif;
   --font-sans:
     "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
     sans-serif;
@@ -110,27 +119,62 @@
 
 /* Light Theme: Porcelain Daylight */
 :root {
+  /* Luminous Titanium Holographic Edition — shared material palette */
+  --midnight-navy: #0b1424;
+  --titanium-teal: #20c7b5;
+  --illuminated-teal: #32d5c1;
+  --deep-saturated-teal: #13a99f;
+  --deep-petrol: #124b50;
+  --holographic-teal: #59bdb5;
+  --brushed-titanium: #b9c7d1;
+  --soft-platinum: #e6eef2;
+  --graphite: #172638;
+  --polished-steel: #788c99;
+  --ao-liquid-titanium: linear-gradient(
+    115deg,
+    #172638 0%,
+    #788c99 17%,
+    #e6eef2 31%,
+    #8c9fa9 43%,
+    #29494f 53%,
+    #258c86 59%,
+    #b9c7d1 73%,
+    #e6eef2 84%,
+    #536a78 100%
+  );
+  --ao-liquid-edge: linear-gradient(
+    90deg,
+    rgba(23, 38, 56, 0.35) 0%,
+    #788c99 18%,
+    #e6eef2 34%,
+    #258c86 54%,
+    #59bdb5 68%,
+    #b9c7d1 84%,
+    rgba(83, 106, 120, 0.35) 100%
+  );
+
+  /* Light Theme: Porcelain Daylight + Titanium Teal */
   --radius: 0.5rem;
-  --background: #edf2f8;
-  --foreground: #172033;
+  --background: #eef3f6;
+  --foreground: #122032;
   --card: #ffffff;
-  --card-foreground: #172033;
+  --card-foreground: #122032;
   --popover: #ffffff;
-  --popover-foreground: #172033;
-  --primary: #4f46e5;
-  --primary-foreground: #ffffff;
-  --secondary: #ebeef5;
-  --secondary-foreground: #172033;
-  --muted: #ebeef5;
-  --muted-foreground: #475569;
-  --accent: #e6ebf5;
-  --accent-foreground: #172033;
-  --accent-teal: #0f766e;
+  --popover-foreground: #122032;
+  --primary: #124b50;
+  --primary-foreground: #f2f8f9;
+  --secondary: #e4edf0;
+  --secondary-foreground: #122032;
+  --muted: #e6eef2;
+  --muted-foreground: #415568;
+  --accent: #dfecec;
+  --accent-foreground: #0b1424;
+  --accent-teal: #186b67;
   --destructive: #b91c1c;
   --destructive-foreground: #ffffff;
-  --border: #dce2ee;
-  --input: #dce2ee;
-  --ring: #4f46e5;
+  --border: #ccd8e2;
+  --input: #c6d4de;
+  --ring: #258c86;
 
   /* Independent semantic status tokens */
   --ready: #15803d;
@@ -171,28 +215,28 @@
   --focus-glow: rgba(79, 70, 229, 0.22);
 }
 
-/* Dark Theme: Midnight Telemetry */
+/* Dark Theme: Midnight Telemetry × Titanium Teal × Liquid Titanium */
 .dark {
-  --background: #080d1a;
-  --foreground: #f1f5f9;
-  --card: #151f31;
-  --card-foreground: #f1f5f9;
-  --popover: #172036;
-  --popover-foreground: #f1f5f9;
-  --primary: #747cf7;
-  --primary-foreground: #ffffff;
-  --secondary: #1a243b;
-  --secondary-foreground: #f1f5f9;
-  --muted: #182238;
-  --muted-foreground: #94a3b8;
-  --accent: #1c2740;
-  --accent-foreground: #f1f5f9;
-  --accent-teal: #5eead4;
+  --background: #0b1424;
+  --foreground: #e6eef2;
+  --card: #122033;
+  --card-foreground: #e6eef2;
+  --popover: #172638;
+  --popover-foreground: #e6eef2;
+  --primary: #258c86;
+  --primary-foreground: #f4fafb;
+  --secondary: #172638;
+  --secondary-foreground: #e6eef2;
+  --muted: #142636;
+  --muted-foreground: #9cb0be;
+  --accent: #133940;
+  --accent-foreground: #e6eef2;
+  --accent-teal: #59bdb5;
   --destructive: #f87171;
-  --destructive-foreground: #080d1a;
-  --border: #2a374e;
-  --input: #26334d;
-  --ring: #818cf8;
+  --destructive-foreground: #0b1424;
+  --border: #22384c;
+  --input: #233b4f;
+  --ring: #59bdb5;
 
   /* Independent semantic status tokens */
   --ready: #4ade80;
@@ -209,28 +253,28 @@
   --info-border: #1e40af;
 
   /* Charts */
-  --chart-1: #818cf8;
-  --chart-2: #5eead4;
-  --chart-3: #60a5fa;
+  --chart-1: #258c86;
+  --chart-2: #59bdb5;
+  --chart-3: #818cf8;
   --chart-4: #fbbf24;
   --chart-5: #4ade80;
 
   /* Sidebar */
-  --sidebar: #0c1424;
-  --sidebar-foreground: #f1f5f9;
-  --sidebar-primary: #747cf7;
-  --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #1a243d;
-  --sidebar-accent-foreground: #f1f5f9;
-  --sidebar-border: #1c263d;
-  --sidebar-ring: #818cf8;
+  --sidebar: #091220;
+  --sidebar-foreground: #dce8ee;
+  --sidebar-primary: #258c86;
+  --sidebar-primary-foreground: #f4fafb;
+  --sidebar-accent: #14363d;
+  --sidebar-accent-foreground: #f4fafb;
+  --sidebar-border: #1c3144;
+  --sidebar-ring: #59bdb5;
 
   /* Elevation & surfaces */
   --shadow-subtle: 0 1px 2px rgba(0, 0, 0, 0.35);
   --shadow-overlay: 0 16px 40px -8px rgba(0, 0, 0, 0.55);
-  --orbital-glass-bg: rgba(20, 28, 46, 0.8);
-  --orbital-glass-border: rgba(38, 51, 77, 0.9);
-  --focus-glow: rgba(129, 140, 248, 0.28);
+  --orbital-glass-bg: rgba(18, 32, 51, 0.84);
+  --orbital-glass-border: rgba(89, 189, 181, 0.24);
+  --focus-glow: rgba(89, 189, 181, 0.32);
 }
 
 @layer base {
@@ -559,7 +603,19 @@
 }
 .ao-topbar {
   background: var(--card);
-  box-shadow: 0 1px 3px #00000006;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+  position: sticky;
+}
+.ao-topbar::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 1px;
+  background: var(--ao-liquid-edge);
+  opacity: 0.55;
+  pointer-events: none;
 }
 [data-sidebar="sidebar"] {
   color: var(--sidebar-foreground);
@@ -569,20 +625,26 @@
   color: var(--sidebar-foreground);
 }
 [data-sidebar="sidebar"] [data-sidebar="menu-button"]:hover {
-  color: #fff;
+  color: #f4fafb;
   background: var(--sidebar-accent);
 }
 [data-sidebar="sidebar"] .ao-nav-active {
-  color: #fff;
-  background: #384d83;
-  box-shadow: inset 3px 0 #94a9ff;
+  color: #f4fafb;
+  background: linear-gradient(90deg, #124b50 0%, rgba(37, 140, 134, 0.42) 100%);
+  box-shadow:
+    inset 3px 0 #59bdb5,
+    inset 0 1px 0 rgba(230, 238, 242, 0.16),
+    inset 0 -1px 0 rgba(18, 75, 80, 0.55);
 }
 [data-sidebar="sidebar"] [data-sidebar="separator"] {
   background: var(--sidebar-border);
 }
 [data-sidebar="sidebar"] [data-sidebar="menu-button"][data-active="true"] {
-  background: #384d83;
-  color: #fff;
+  background: linear-gradient(90deg, #124b50 0%, rgba(37, 140, 134, 0.42) 100%);
+  color: #f4fafb;
+  box-shadow:
+    inset 3px 0 #59bdb5,
+    inset 0 1px 0 rgba(230, 238, 242, 0.16);
 }
 [data-sidebar="sidebar"] [data-sidebar="group-label"] {
   color: #a5b4cb;
@@ -855,8 +917,137 @@
   height: 44px;
 }
 .ao-passport {
-  border-top: 3px solid var(--primary);
-  box-shadow: 0 6px 20px #121d3110;
+  position: relative;
+  overflow: hidden;
+  border-top: 1px solid rgba(230, 238, 242, 0.25);
+  box-shadow:
+    0 10px 28px rgba(7, 16, 28, 0.18),
+    inset 0 1px 0 rgba(230, 238, 242, 0.18);
+}
+.ao-passport::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: var(--ao-liquid-titanium);
+  pointer-events: none;
+}
+
+/* Liquid titanium accent surface for flagship cards & OrbitBrief */
+.ao-titanium-edge {
+  position: relative;
+  overflow: hidden;
+}
+.ao-titanium-edge::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: var(--ao-liquid-edge);
+  pointer-events: none;
+}
+
+/* Authentication right credential panel — Luminous Titanium Teal workspace */
+.ao-auth-teal {
+  background: linear-gradient(145deg, #32d5c1 0%, #20c7b5 48%, #13a99f 100%);
+  color: #07101c;
+  position: relative;
+  overflow: hidden;
+}
+.ao-auth-teal::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 3px;
+  z-index: 2;
+  background: linear-gradient(
+    180deg,
+    #f2f7fa 0%,
+    #788c99 16%,
+    #e6eef2 34%,
+    #29494f 52%,
+    #b9c7d1 70%,
+    #e6eef2 86%,
+    #536a78 100%
+  );
+  box-shadow: 1px 0 8px rgba(7, 16, 28, 0.28);
+  pointer-events: none;
+}
+.ao-auth-teal h1,
+.ao-auth-teal h2,
+.ao-auth-teal label {
+  color: #07101c;
+}
+.ao-auth-teal p,
+.ao-auth-teal footer,
+.ao-auth-teal footer span {
+  color: #081826;
+}
+.ao-auth-teal a {
+  color: #06101c;
+  font-weight: 600;
+}
+.ao-auth-teal a:hover {
+  color: #0b1424;
+}
+.ao-auth-teal input {
+  background: #f2f7f8 !important;
+  color: #0b1424 !important;
+  border-color: rgba(11, 20, 36, 0.22) !important;
+  box-shadow: 0 1px 2px rgba(7, 16, 28, 0.08);
+}
+.ao-auth-teal input::placeholder {
+  color: #425868 !important;
+}
+.ao-auth-teal input:focus-visible {
+  border-color: #0b1424 !important;
+  box-shadow: 0 0 0 3px rgba(11, 20, 36, 0.22) !important;
+}
+.ao-auth-teal button[type="submit"] {
+  background: #0b1424 !important;
+  color: #eef5f8 !important;
+  border: 1px solid rgba(230, 238, 242, 0.28) !important;
+  box-shadow:
+    0 8px 22px rgba(7, 16, 28, 0.34),
+    inset 0 1px 0 rgba(230, 238, 242, 0.32) !important;
+}
+.ao-auth-teal button[type="submit"]:hover {
+  background: #132238 !important;
+  border-color: rgba(230, 238, 242, 0.55) !important;
+}
+.ao-auth-teal [data-slot="form-message"] {
+  color: #420808 !important;
+  font-weight: 600;
+}
+.ao-auth-teal .text-muted-foreground {
+  color: #0b2030 !important;
+}
+.ao-auth-teal .text-primary {
+  color: #06101c !important;
+}
+
+/* Distinctive Titanium Teal accent for global Scan Asset trigger */
+.ao-scan-trigger {
+  border-color: rgba(37, 140, 134, 0.55) !important;
+  background: linear-gradient(
+    180deg,
+    rgba(37, 140, 134, 0.14) 0%,
+    rgba(18, 75, 80, 0.18) 100%
+  ) !important;
+}
+.ao-scan-trigger:hover {
+  border-color: #59bdb5 !important;
+  background: linear-gradient(
+    180deg,
+    rgba(37, 140, 134, 0.24) 0%,
+    rgba(18, 75, 80, 0.28) 100%
+  ) !important;
 }
 .ao-org-banner {
   display: flex;

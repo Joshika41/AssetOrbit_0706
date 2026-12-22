@@ -468,3 +468,32 @@ Aligned with [`ARCHITECTURE.md`](ARCHITECTURE.md) §9:
 3. **Organization management and RBAC:** Organization switcher, membership management, 5-role RBAC UI aligned with backend `OrgContext`, and negative cross-tenant authorization tests against the isolated PostgreSQL test database.
 4. **Asset Registry and Digital Asset Passport:** Asset CRUD table, Digital Asset Passport route (`/assets/$assetId`), **Digital Passport Reveal**, and accessible SVG **Asset Orbit Explorer**.
 5. **Remaining modules following `ARCHITECTURE.md`:** Maintenance & Inspections, Compliance & Private Storage Documents, Readiness Intelligence & Action Centre, Lifecycle Cost Intelligence, Reports & Audit History, and optional advisory AI summaries.
+
+
+---
+
+## Addendum — Titanium Holographic Edition (Final Visual Identity)
+
+**Creative Direction:** Midnight Navy × Titanium Teal × Liquid Titanium × Holographic Illumination.  
+**Visual Regression Baseline:** `14db4a3` / `2ee7553`.
+
+| Material Token | Hex | Purpose |
+| --- | --- | --- |
+| Midnight Navy | `#0B1424` | Primary dark application foundation |
+| Luminous Titanium Teal | `#20C7B5` | Dominant luminous teal credential surface (`linear-gradient(145deg, #32D5C1 0%, #20C7B5 48%, #13A99F 100%)`) |
+| Illuminated Teal | `#32D5C1` | Bright luminous teal highlight |
+| Deep Saturated Teal | `#13A99F` | Lower saturated teal stop |
+| Deep Petrol | `#124B50` | Shaded teal surfaces, active nav depth, light primary action |
+| Holographic Teal | `#59BDB5` | Luminous details, active outlines, reflective highlights |
+| Brushed Titanium | `#B9C7D1` | Cool metallic reflections |
+| Soft Platinum | `#E6EEF2` | Narrow specular highlights and light surfaces |
+| Graphite | `#172638` | Structural dark surfaces |
+| Polished Steel | `#788C99` | Metallic midtones |
+
+- **Display Typography:** **Space Grotesk** (variable `400–700`, locally bundled OFL WOFF2) for display headings, login heading (`36–40px`), tagline (`30–34px`), and page headings (`-0.025em` to `-0.03em` tracking). **Inter** remains for body/controls/nav; **IBM Plex Mono** remains for asset IDs and technical metadata.
+
+- **Material Distribution (Dark):** ~65% navy/graphite/neutral, ~30% teal/teal-tinted surfaces, ~5% liquid-metal reflective detailing.
+- **Liquid Titanium System:** Multi-stop metallic CSS/SVG gradients (`--ao-liquid-titanium`, `--ao-liquid-edge`) applied selectively to sculptural orbital rings, `.ao-passport` top edge, `.ao-titanium-edge` flagship panels (e.g., `OrbitBriefPanel`), and `.ao-topbar` hairline. Never applied across readable text or QR code modules/quiet zones.
+- **Holographic Preservation:** Coexists with liquid titanium; represents intelligence, selection, and digital state without overriding independent semantic status colors (`ready` green, `attention` amber, `critical` coral, `neutral` slate).
+- **Light Theme Parity:** Porcelain daylight surfaces retained with Deep Petrol (`#124B50`) primary actions and Brushed Titanium edges for crisp contrast.
+- **Motion & Accessibility:** Existing continuous independent orbital cycles (`16s`/`22s`/`28s`) and interactive 2.5D layered anatomy (`Anatomy` tab) preserved with pause toggle, `visibilitychange` suspend, and `prefers-reduced-motion` support.

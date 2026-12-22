@@ -102,11 +102,15 @@ export default function BrandFormation() {
                 x2="100%"
                 y2="100%"
               >
-                <stop offset="0%" stopColor="#F8FAFC" />
-                <stop offset="28%" stopColor="#A5B4FC" />
-                <stop offset="56%" stopColor="#334155" />
-                <stop offset="82%" stopColor="#818CF8" />
-                <stop offset="100%" stopColor="#E2E8F0" />
+                <stop offset="0%" stopColor="#172638" />
+                <stop offset="17%" stopColor="#788C99" />
+                <stop offset="31%" stopColor="#E6EEF2" />
+                <stop offset="43%" stopColor="#8C9FA9" />
+                <stop offset="53%" stopColor="#29494F" />
+                <stop offset="59%" stopColor="#258C86" />
+                <stop offset="73%" stopColor="#B9C7D1" />
+                <stop offset="84%" stopColor="#E6EEF2" />
+                <stop offset="100%" stopColor="#536A78" />
               </linearGradient>
               <linearGradient
                 id="aoInnerMetal"
@@ -115,21 +119,26 @@ export default function BrandFormation() {
                 x2="0%"
                 y2="100%"
               >
-                <stop offset="0%" stopColor="#99F6E4" />
-                <stop offset="30%" stopColor="#2DD4BF" />
-                <stop offset="62%" stopColor="#1E293B" />
-                <stop offset="100%" stopColor="#CBD5E1" />
+                <stop offset="0%" stopColor="#E6EEF2" />
+                <stop offset="20%" stopColor="#59BDB5" />
+                <stop offset="38%" stopColor="#124B50" />
+                <stop offset="54%" stopColor="#B9C7D1" />
+                <stop offset="68%" stopColor="#258C86" />
+                <stop offset="84%" stopColor="#E6EEF2" />
+                <stop offset="100%" stopColor="#172638" />
               </linearGradient>
-              <radialGradient id="aoSphere" cx="38%" cy="34%" r="64%">
-                <stop offset="0%" stopColor="#FFFFFF" />
-                <stop offset="24%" stopColor="#5EEAD4" />
-                <stop offset="58%" stopColor="#4F46E5" />
-                <stop offset="100%" stopColor="#0F172A" />
+              <radialGradient id="aoSphere" cx="38%" cy="32%" r="66%">
+                <stop offset="0%" stopColor="#F5FAFC" />
+                <stop offset="22%" stopColor="#59BDB5" />
+                <stop offset="50%" stopColor="#258C86" />
+                <stop offset="74%" stopColor="#124B50" />
+                <stop offset="100%" stopColor="#0B1424" />
               </radialGradient>
               <radialGradient id="aoSphereHalo" cx="50%" cy="50%" r="50%">
-                <stop offset="0%" stopColor="rgba(45,212,191,0.42)" />
-                <stop offset="48%" stopColor="rgba(99,102,241,0.2)" />
-                <stop offset="100%" stopColor="rgba(6,13,26,0)" />
+                <stop offset="0%" stopColor="rgba(89,189,181,0.44)" />
+                <stop offset="45%" stopColor="rgba(37,140,134,0.22)" />
+                <stop offset="78%" stopColor="rgba(18,75,80,0.08)" />
+                <stop offset="100%" stopColor="rgba(11,20,36,0)" />
               </radialGradient>
             </defs>
 
