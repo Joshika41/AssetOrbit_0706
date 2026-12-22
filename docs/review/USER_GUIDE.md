@@ -47,6 +47,6 @@
 2. **Scan Initiation:** Click **Scan Asset** in the top bar (works on desktop and `390×844` mobile).
    - *Verified via Upload & Code:* Uploading a generated QR PNG (`jsQR`) or typing `AST-CNC-001` resolves through authorized APIs and opens `/assets/f39326bb-1342-445a-b543-8d1c5bf462a9`.
    - *Security Verified:* Foreign URLs (`https://evil.example/...`), unsafe schemes (`javascript:alert(1)`), and unknown codes (`NOPE-999`) are rejected inline with zero redirects. Unauthenticated scans redirect to `/login?redirect=/assets/<id>` preserving target safely.
-   - *Pending Manual Test:* Live laptop webcam scan (physical smartphone test deferred).
+   - *Manually Verified (2026-12-23):* Phone-displayed AssetOrbit QR code scanned through the laptop webcam navigated cleanly to the Digital Asset Passport. Printed-label scanning on a physical asset remains `PENDING`; smartphone camera scanning remains `DEFERRED`.
 3. **Inspect Passport & Intelligence:** Review **Identity & Specs**, switch to **3D Anatomy** (layered 2.5D CNC: `Assemble` → `50% Mid` → `Explode` → select `04 Automatic tool changer`), then inspect **Readiness** and click **Generate OrbitBrief**.
 4. **Verify Cross-Module Evidence:** Follow an OrbitBrief evidence link (`Open`) directly to `/maintenance` or `/compliance` to see the exact source record behind the verdict.

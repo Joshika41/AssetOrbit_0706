@@ -14,7 +14,8 @@
 | **Reports, Audit, Settings (`RP-01`, `AUD-01`, `GN-03`)** | ALIGNED AND VERIFIED | Grouped 4-domain report picker, event-type filter + category icons in Audit, `Appearance` tab in Settings (`46abd3e`). |
 | **Organization & Platform Admin (`GN-01`, `GN-02`)** | IMPLEMENTED BUT UNVERIFIED | Existing tabs preserved; Auditor redirect from `/admin` verified, **superuser `/admin` screenshot & multi-org A→B→A switch still unverified in this cycle**. |
 | **QR Scan-to-Intelligence (`QR-01`–`QR-04`)** | ALIGNED AND VERIFIED | Global `Scan Asset` trigger, strict foreign-URL/scheme rejection, manual lookup, real QR PNG upload decode (`jsQR`), `VITE_PUBLIC_APP_URL` label support, login redirect preservation (`18dc3d4`). |
-| **Physical QR Camera Scanning (`QR-05`)** | INTENTIONALLY DEFERRED | Laptop webcam scan pending manual test; smartphone hardware demo deferred. |
+| **Laptop Webcam QR Scanning (`QR-05`)** | ALIGNED AND VERIFIED | User-performed manual test passed (2026-12-23): phone-displayed AssetOrbit QR scanned via laptop webcam navigated to the Digital Asset Passport. |
+| **Printed-Label & Smartphone QR Scanning (`QR-06`, `QR-07`)** | INTENTIONALLY DEFERRED | Printed-label scan on a physical registered asset remains `PENDING`; smartphone camera scanning remains `DEFERRED`. |
 | **Continuous Login Orbital Animation (`IM-01`)** | ALIGNED AND VERIFIED | `16s`/`22s`/`28s` independent CSS orbital cycles, discreet pause toggle, `visibilitychange` cleanup, zero WebGL, `Replay`/`Skip` removed. |
 | **Interactive Equipment Anatomy (`IM-02`, `IM-03`)** | PARTIALLY IMPLEMENTED | CNC verified live (`0%`/`50%`/`100%`, selection, light/dark); SEM verified via **fixture**; Centrifugal Pump implemented & compiled but **visually unverified**. True WebGL 3D intentionally replaced by reliable zero-WebGL layered 2.5D illustrations. |
 | **Live Mutation & Negative RBAC E2E Suite** | IMPLEMENTED BUT UNVERIFIED | Demo database protected from mutation; backend unit tests and write-flow E2E tests (WO transitions, transfer approval/receive, doc upload/verify/download) need an isolated `TEST_DATABASE_URL` run. |
@@ -40,7 +41,7 @@
 
 ### P1 — Important Corrections (Before Final Submission / Deployment)
 1. **Tab label honesty on Passport (`assets/$assetId.tsx`):** The tab label reads `3D Anatomy` while the component honestly renders an `Interactive 2.5D illustration`. Rename tab to **`Anatomy`** so UI copy matches capability precisely.
-2. **Manual laptop webcam QR acceptance (`QR-05`):** Execute one real webcam scan using a printed or on-screen QR label and record pass/fail.
+2. **Printed-label QR scan (`QR-06`):** Laptop webcam decoding from a phone-displayed QR is now **MANUALLY VERIFIED**; scan one printed label attached to a physical registered asset when ready.
 3. **Isolated write-flow & RBAC verification:** Run backend unit/integration tests and verify Admin/Asset Manager/Technician write mutations + cross-tenant negative tests against an isolated `TEST_DATABASE_URL` (plus capture one superuser `/admin` screenshot).
 
 ### P2 — Meaningful Improvements
