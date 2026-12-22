@@ -408,9 +408,10 @@ export function OrbitBriefPanel({
                   <span className="orbital-mono whitespace-nowrap font-medium text-foreground">
                     {assetCode}
                   </span>
+                  {assetName ? ` · ${assetName}` : null}
                 </>
               ) : (
-                "Your evidence-backed asset assistant"
+                (assetName ?? "Your evidence-backed asset assistant")
               )}
             </p>
           </div>
