@@ -16,7 +16,7 @@
 4. **Effect Elsewhere:** Structural changes immediately scope selectors across Maintenance, Transfers, and Compliance; role changes control visible write actions while backend RBAC remains authoritative.
 
 ## 2. Asset Manager (`asset_manager`) — *SOURCE INSPECTED*
-1. **Daily Triage:** Start on **Overview** (`/`) or **Readiness** (`/readiness`) → filter KPI cards (`Not ready`, `Attention required`) → inspect **Intelligent Action Centre** blockers and click **Open target**.
+1. **Daily triage** starts on **Readiness**. Review **Focus today**, then open **Full queue**. Search by issue or asset and combine priority, issue, finding and overdue filters. Expand **Why this priority?** and use **View evidence** to reach the highlighted source. **Simulate impact** appears for supported interventions. Closing the simulation leaves recorded data untouched. See the [priority rules and demo](INTELLIGENT_ACTION_CENTRE.md).
 2. **Asset Stewardship:** Open **Assets** (`/assets`) → switch Gallery/Table views → register or edit an asset → open its **Digital Asset Passport** (`/assets/$assetId`) → print its QR label (`Print label`).
 3. **Compliance & Costs:** Review expiring/missing requirements on `/compliance`, upload/renew documents inside Passport, compare and **Save scenario** on `/costs`.
 4. **Effect Elsewhere:** Completing PMs, verifying documents, or creating WOs invalidates Readiness, Action Centre, Overview, and Audit caches.
@@ -34,7 +34,7 @@
 3. **Financial Planning:** Open **Costs** (`/costs`) → run **Repair-vs-Replace** comparisons (`Save scenario` is restricted to Admin/Asset Manager).
 
 ## 5. Auditor / Viewer (`auditor`) — *LIVE VERIFIED (Marcus Chen, Northstar Facilities)*
-1. **Readiness Investigation:** Open **Readiness** (`/readiness`) → filter by `Not ready` (`5` assets) → expand **Evidence** on `AST-CNC-002` → open **Intelligent Action Centre** (`7 blockers · 3 warnings`) → trigger **Generate OrbitBrief** once (explicit POST verified: `gemini-3.5-flash-lite`, 5.4s, 3 evidence links).
+1. **Readiness investigation** starts with the current findings under **Intelligent Action Centre**. Expand a finding and choose **Open OrbitBrief** to select the asset. **Ask OrbitBrief** requests an advisory explicitly. Counts vary with current records and deadlines.
 2. **Operational & Compliance Review:** Inspect **Maintenance** (`/maintenance`), **Transfers** (`/transfers` — shows `Read-only record`), and **Compliance** (`/compliance` — no verify/reject/add controls visible).
 3. **Costs Verification:** Open **Costs** (`/costs`) → review separated **Acquisition (`$1,391,800.00`)** vs **Non-acquisition (`$1,025.00`)** breakdown → confirm `Save scenario` is hidden and displays `Read-only role`.
 4. **Governance & Exports:** Open **Reports** (`/reports`) → choose from 4 grouped report domains → export CSV/PDF. Open **Audit** (`/audit`) → filter by event type → follow mono asset code links to Passports.

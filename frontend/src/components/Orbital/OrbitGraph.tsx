@@ -41,10 +41,14 @@ export function OrbitGraph({
   assetId,
   compact = false,
   simulation = false,
+  intervention,
+  label,
 }: {
   assetId?: string
   compact?: boolean
   simulation?: boolean
+  intervention?: string
+  label?: string
 }) {
   const { activeOrg } = useOrganization()
   const [open, setOpen] = useState(false)
@@ -66,7 +70,7 @@ export function OrbitGraph({
           className={compact ? "h-8 px-2 text-xs" : ""}
         >
           <Icon className="text-teal-700 dark:text-teal-300" />
-          {simulation ? "OrbitSim" : "OrbitGraph"}
+          {label ?? (simulation ? "OrbitSim" : "OrbitGraph")}
         </Button>
       </DialogTrigger>
       <DialogContent
@@ -104,6 +108,7 @@ export function OrbitGraph({
             key={activeOrg.id}
             org={activeOrg.id}
             initial={assetId}
+            intervention={intervention}
             sim={sim}
             setSim={setSim}
             close={() => setOpen(false)}
@@ -117,12 +122,14 @@ export function OrbitGraph({
 function Workspace({
   org,
   initial,
+  intervention,
   sim,
   setSim,
   close,
 }: {
   org: string
   initial?: string
+  intervention?: string
   sim: boolean
   setSim: (value: boolean) => void
   close: () => void
@@ -174,6 +181,7 @@ function Workspace({
       key={data.focus_id}
       org={org}
       assetId={data.focus_id}
+      intervention={initial === data.focus_id ? intervention : undefined}
       graph={data}
       focus={focusAsset}
       exit={() => setSim(false)}
@@ -546,7 +554,11 @@ function Editor({
         await OrbitgraphService.addDependency({ path: { org_id: org }, body })
     },
     onSuccess: async () => {
-      await cache.invalidateQueries({ queryKey: ["org", org, "orbitgraph"] })
+      await Promise.all(
+        ["orbitgraph", "actions"].map((key) =>
+          cache.invalidateQueries({ queryKey: ["org", org, key] }),
+        ),
+      )
       done(
         remove ? root.id : up ? target : source,
         remove ? undefined : up ? source : target,

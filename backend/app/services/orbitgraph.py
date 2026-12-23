@@ -5,6 +5,7 @@ from graphlib import CycleError, TopologicalSorter
 from uuid import UUID
 
 from pydantic import BaseModel
+from sqlmodel import Session, col, select
 
 from app.models import AssetDependency
 
@@ -20,7 +21,24 @@ class Reach(BaseModel):
     cycle: bool
 
 
-def explore(root: UUID, edges: list[AssetDependency], *, upstream: bool) -> Reach:
+def visible_edges(
+    session: Session, org: UUID, visible: set[UUID]
+) -> list[AssetDependency]:
+    return [
+        e
+        for e in session.exec(
+            select(AssetDependency)
+            .where(AssetDependency.organization_id == org)
+            .order_by(col(AssetDependency.id))
+        )
+        if e.source_id in visible and e.target_id in visible
+    ]
+
+
+Adjacency = dict[UUID, list[tuple[UUID, UUID]]]
+
+
+def adjacency(edges: list[AssetDependency], *, upstream: bool) -> Adjacency:
     adjacent: dict[UUID, list[tuple[UUID, UUID]]] = defaultdict(list)
     for edge in edges:
         start, end = edge.source_id, edge.target_id
@@ -28,6 +46,14 @@ def explore(root: UUID, edges: list[AssetDependency], *, upstream: bool) -> Reac
             start, end = end, start
         adjacent[start].append((end, edge.id))
 
+    return adjacent
+
+
+def explore(root: UUID, edges: list[AssetDependency], *, upstream: bool) -> Reach:
+    return traverse(root, adjacency(edges, upstream=upstream))
+
+
+def traverse(root: UUID, adjacent: Adjacency) -> Reach:
     # One predecessor per asset keeps even long chains linear in memory.
     seen = {root}
     queue = deque([(root, 0)])
@@ -35,7 +61,7 @@ def explore(root: UUID, edges: list[AssetDependency], *, upstream: bool) -> Reac
     topology: TopologicalSorter[UUID] = TopologicalSorter()
     while queue:
         current, depth = queue.popleft()
-        for other, edge_id in sorted(adjacent[current]):
+        for other, edge_id in sorted(adjacent.get(current, [])):
             topology.add(other, current)
             if other not in seen:
                 seen.add(other)

@@ -12,6 +12,7 @@ from app.core.db import engine, init_db
 from app.models import (
     Asset,
     AssetDependency,
+    ComplianceRequirement,
     Organization,
     PreventiveSchedule,
     WorkOrder,
@@ -59,6 +60,29 @@ def main() -> None:
                 interval_unit="monthly",
                 interval_value=3,
                 next_due_date=datetime.now(UTC) - timedelta(days=5),
+                created_by_user_id=org.created_by_user_id,
+            )
+        )
+        for code, days, title in [
+            ("CMP-002", -3, "Synthetic B - compressor maintenance"),
+            ("HVC-003", 10, "Synthetic C - ventilation service"),
+        ]:
+            session.add(
+                PreventiveSchedule(
+                    organization_id=org.id,
+                    asset_id=assets[code],
+                    title=title,
+                    next_due_date=datetime.now(UTC) + timedelta(days=days),
+                    created_by_user_id=org.created_by_user_id,
+                )
+            )
+        category = session.get(Asset, assets["CMP-002"])
+        assert category and category.category_id
+        session.add(
+            ComplianceRequirement(
+                organization_id=org.id,
+                category_id=category.category_id,
+                title="Synthetic E - shared compressor permit",
                 created_by_user_id=org.created_by_user_id,
             )
         )

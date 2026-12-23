@@ -22,6 +22,7 @@ import {
 } from "@/components/Common/StateFeedback"
 import { StatusBadge } from "@/components/Common/StatusBadge"
 import { PriorityActionList } from "@/components/Orbital"
+import { sourceLink } from "@/components/Orbital/ActionCentre"
 import {
   AssetVisual,
   InventoryDistribution,
@@ -68,6 +69,8 @@ function Dashboard() {
       (await ReadinessService.getActionCentre({ path: { org_id: orgId } }))
         .data,
     enabled: !!orgId,
+    staleTime: 0,
+    refetchInterval: 60000,
   })
   const schedules = useQuery({
     queryKey: ["org", orgId, "overview-schedules"],
@@ -205,12 +208,11 @@ function Dashboard() {
             actions={(actions.data?.items ?? []).slice(0, 3).map((item) => ({
               id: `${item.asset_id}-${item.record_type}-${item.record_id}`,
               title: item.asset_code + " · " + item.title,
-              description: item.recommended_action,
+              description: `${item.priority.toUpperCase()} · ${item.recommended_action}`,
               severity: item.severity === "blocker" ? "critical" : "attention",
               kind:
                 item.record_type === "work_order" ? "maintenance" : "general",
-              onSelect: () =>
-                void navigate({ to: item.destination_route as "/" }),
+              onSelect: () => void navigate(sourceLink(item)),
             }))}
             headerAction={
               <Link to="/readiness" className="ao-section-link">

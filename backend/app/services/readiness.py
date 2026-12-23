@@ -65,10 +65,10 @@ def load_readiness(
     facts = compliance or get_asset_compliance_facts(
         session, organization_id, asset, now=current
     )
-    return _load_records(session, organization_id, {asset.id: facts})[asset.id]
+    return load_records(session, organization_id, {asset.id: facts})[asset.id]
 
 
-def _load_records(
+def load_records(
     session: Session,
     organization_id: uuid.UUID,
     facts: dict[uuid.UUID, AssetComplianceFacts],
@@ -384,5 +384,5 @@ def evaluate_organization_readiness(
     facts = get_organization_compliance_facts(
         session, organization_id, assets, now=current
     )
-    records = _load_records(session, organization_id, facts)
+    records = load_records(session, organization_id, facts)
     return [assess(asset, records[asset.id], current) for asset in assets]

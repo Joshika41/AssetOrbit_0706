@@ -49,6 +49,7 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { useOrganization } from "@/contexts/OrganizationContext"
 import useCustomToast from "@/hooks/useCustomToast"
+import { useEvidenceTarget } from "@/hooks/useEvidenceTarget"
 import { cn } from "@/lib/utils"
 import { handleError } from "@/utils"
 
@@ -130,6 +131,7 @@ function MaintenanceWorkspace({
   const reduced = useReducedMotion()
 
   const orgId = activeOrg.id
+  const evidence = useEvidenceTarget()
   const canExecute =
     activeOrg.role === "admin" ||
     activeOrg.role === "asset_manager" ||
@@ -649,7 +651,7 @@ function MaintenanceWorkspace({
       {/* 2:1 desktop layout: Main tabbed queue + Upcoming/Overdue rail */}
       <div className="grid min-w-0 gap-4 lg:grid-cols-12">
         <div className="min-w-0 lg:col-span-8">
-          <Tabs defaultValue="work-orders" className="space-y-3">
+          <Tabs defaultValue={evidence.tab} className="space-y-3">
             <TabsList className="h-auto w-full flex-wrap justify-start bg-muted/70 p-1 sm:w-fit">
               <TabsTrigger value="work-orders" className="gap-1.5 text-xs">
                 Work orders
@@ -774,7 +776,13 @@ function MaintenanceWorkspace({
                     const asset = assetById.get(wo.asset_id)
                     const isExpanded = expandedWoId === wo.id
                     return (
-                      <li key={wo.id} className="min-w-0 p-3.5">
+                      <li
+                        key={wo.id}
+                        {...evidence.target(
+                          `work_order-${wo.asset_id}-${wo.id}`,
+                        )}
+                        className="data-[evidence=selected]:bg-teal-500/10 data-[evidence=selected]:ring-2 data-[evidence=selected]:ring-inset data-[evidence=selected]:ring-teal-600 min-w-0 p-3.5"
+                      >
                         <div className="flex flex-col gap-2">
                           <div className="flex flex-wrap items-start justify-between gap-2">
                             <div className="flex min-w-0 flex-wrap items-center gap-1.5">
@@ -1029,7 +1037,10 @@ function MaintenanceWorkspace({
                     return (
                       <li
                         key={s.id}
-                        className="flex flex-wrap items-center justify-between gap-3 p-3.5"
+                        {...evidence.target(
+                          `preventive_schedule-${s.asset_id}-${s.id}`,
+                        )}
+                        className="data-[evidence=selected]:bg-teal-500/10 data-[evidence=selected]:ring-2 data-[evidence=selected]:ring-inset data-[evidence=selected]:ring-teal-600 flex flex-wrap items-center justify-between gap-3 p-3.5"
                       >
                         <div className="min-w-0 space-y-1">
                           <div className="flex flex-wrap items-center gap-2">
@@ -1153,7 +1164,10 @@ function MaintenanceWorkspace({
                     return (
                       <li
                         key={insp.id}
-                        className="flex flex-wrap items-center justify-between gap-3 p-3.5"
+                        {...evidence.target(
+                          `inspection-${insp.asset_id}-${insp.id}`,
+                        )}
+                        className="data-[evidence=selected]:bg-teal-500/10 data-[evidence=selected]:ring-2 data-[evidence=selected]:ring-inset data-[evidence=selected]:ring-teal-600 flex flex-wrap items-center justify-between gap-3 p-3.5"
                       >
                         <div className="min-w-0 space-y-1">
                           <div className="flex flex-wrap items-center gap-2">

@@ -68,3 +68,8 @@
 
 - [Policy v2 and verification matrix](../review/READINESS_POLICY.md) supersede the Stage 3 threshold discrepancy. Passport, summary, OrbitBrief, OrbitSim and operational reports share one evaluator. Actions count findings per affected asset.
 - 138 tests passed on isolated PostgreSQL. Chromium smoke passed against the isolated demo. Historical QA deferrals remain unchanged.
+
+## Stage 4 - Intelligent Action Centre
+
+- [Priority rules, evidence and walkthrough](../review/INTELLIGENT_ACTION_CENTRE.md) cover Focus today, source links, scoped exposure and contextual simulation. Readiness policy v2 remains authoritative.
+- Disposable PostgreSQL passed 145 tests. Ruff, mypy, TypeScript, changed-file Biome, Vite and extended Chromium smoke passed. Local captures cover 1440, 1280 and 390 pixels. Existing QR, lifecycle and privileged visual deferrals remain unchanged.

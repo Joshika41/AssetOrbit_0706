@@ -80,10 +80,10 @@ def get_asset_compliance_facts(
 def load_compliance(
     session: Session, organization_id: uuid.UUID, asset: Asset
 ) -> tuple[list[ComplianceRequirement], dict[uuid.UUID, AssetDocument]]:
-    return _load_compliance_batch(session, organization_id, [asset])[asset.id]
+    return load_compliance_batch(session, organization_id, [asset])[asset.id]
 
 
-def _load_compliance_batch(
+def load_compliance_batch(
     session: Session, organization_id: uuid.UUID, assets: list[Asset]
 ) -> dict[
     uuid.UUID, tuple[list[ComplianceRequirement], dict[uuid.UUID, AssetDocument]]
@@ -186,7 +186,7 @@ def get_organization_compliance_facts(
     current = now or datetime.now(UTC)
     return {
         asset_id: compliance_facts(asset_id, reqs, docs, current)
-        for asset_id, (reqs, docs) in _load_compliance_batch(
+        for asset_id, (reqs, docs) in load_compliance_batch(
             session, organization_id, assets
         ).items()
     }

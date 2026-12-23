@@ -1584,12 +1584,30 @@ class OrganizationReadinessPublic(SQLModel):
     assets: list[AssetReadinessPublic]
 
 
+class ActionPriority(StrEnum):
+    critical = "critical"
+    high = "high"
+    medium = "medium"
+    low = "low"
+
+
+class RecommendedAction(ReadinessFinding):
+    priority: ActionPriority
+    work_priority: WorkOrderPriority | None
+    readiness: ReadinessState
+    reason: str
+    deadline_status: str
+    direct: int
+    indirect: int
+    intervention: str | None
+
+
 class ActionCentrePublic(SQLModel):
     evaluated_at: datetime
     policy_version: str
     blocker_count: int
     warning_count: int
-    items: list[ReadinessFinding]
+    items: list[RecommendedAction]
 
 
 # =============================================================================

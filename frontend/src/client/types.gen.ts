@@ -27,8 +27,13 @@ export type ActionCentrePublic = {
     /**
      * Items
      */
-    items: Array<ReadinessFinding>;
+    items: Array<RecommendedAction>;
 };
+
+/**
+ * ActionPriority
+ */
+export type ActionPriority = 'critical' | 'high' | 'medium' | 'low';
 
 /**
  * AssetCategoriesPublic
@@ -2589,6 +2594,80 @@ export type ReadinessSummaryPublic = {
      * Not Applicable
      */
     not_applicable: number;
+};
+
+/**
+ * RecommendedAction
+ */
+export type RecommendedAction = {
+    /**
+     * Record Type
+     */
+    record_type: string;
+    /**
+     * Record Id
+     */
+    record_id: string;
+    /**
+     * Asset Id
+     */
+    asset_id: string;
+    /**
+     * Asset Code
+     */
+    asset_code: string;
+    /**
+     * Asset Name
+     */
+    asset_name: string;
+    asset_criticality: AssetCriticality;
+    /**
+     * Severity
+     */
+    severity: string;
+    /**
+     * Title
+     */
+    title: string;
+    /**
+     * Detail
+     */
+    detail: string;
+    /**
+     * Due Date
+     */
+    due_date?: string | null;
+    /**
+     * Recommended Action
+     */
+    recommended_action: string;
+    /**
+     * Destination Route
+     */
+    destination_route: string;
+    priority: ActionPriority;
+    work_priority: WorkOrderPriority | null;
+    readiness: ReadinessState;
+    /**
+     * Reason
+     */
+    reason: string;
+    /**
+     * Deadline Status
+     */
+    deadline_status: string;
+    /**
+     * Direct
+     */
+    direct: number;
+    /**
+     * Indirect
+     */
+    indirect: number;
+    /**
+     * Intervention
+     */
+    intervention: string | null;
 };
 
 /**

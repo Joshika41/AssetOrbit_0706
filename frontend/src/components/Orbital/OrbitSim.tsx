@@ -14,7 +14,7 @@ import {
   TriangleAlert,
   Wrench,
 } from "lucide-react"
-import { type ReactNode, useState } from "react"
+import { type ReactNode, useEffect, useRef, useState } from "react"
 import {
   type AssetReadinessPublic,
   type Graph,
@@ -105,6 +105,7 @@ function Finding({ item, added }: { item: ReadinessFinding; added: boolean }) {
 export function OrbitSim({
   org,
   assetId,
+  intervention,
   graph,
   focus,
   exit,
@@ -112,6 +113,7 @@ export function OrbitSim({
 }: {
   org: string
   assetId: string
+  intervention?: string
   graph: Graph
   focus: (id: string) => void
   exit: () => void
@@ -135,6 +137,15 @@ export function OrbitSim({
     placeholderData: keepPreviousData,
   })
   const sim = result.data
+  const pending = useRef(intervention)
+  useEffect(() => {
+    if (!sim || !pending.current) return
+    const key = pending.current
+    pending.current = undefined
+    if (sim.options.some((option) => option.key === key)) {
+      setScenario({ selected: [key], revision: sim.revision })
+    }
+  }, [sim])
   const reset = () => {
     if (selected.length) setScenario({ selected: [] })
     else void result.refetch()

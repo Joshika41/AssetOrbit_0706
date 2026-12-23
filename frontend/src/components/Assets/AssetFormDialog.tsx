@@ -173,6 +173,14 @@ export function AssetFormDialog({
     },
     onSuccess: (saved) => {
       queryClient.invalidateQueries({ queryKey: ["org", orgId, "assets"] })
+      for (const key of [
+        "readiness",
+        "actions",
+        "asset-readiness",
+        "orbitgraph",
+      ]) {
+        void queryClient.invalidateQueries({ queryKey: ["org", orgId, key] })
+      }
       if (isEdit && asset) {
         queryClient.invalidateQueries({
           queryKey: ["org", orgId, "asset", asset.id],

@@ -1,14 +1,15 @@
 import { expect, test } from "@playwright/test"
+import { checkActions } from "./actions"
 
 const DEMO_EMAIL = process.env.SMOKE_EMAIL ?? "marcus.chen@assetorbit.demo"
 const DEMO_PASSWORD = process.env.SMOKE_PASSWORD ?? "DemoUser123!"
-const SHOT_DIR =
-  process.env.SMOKE_SCREENSHOT_DIR ?? "qa-screenshots"
+const SHOT_DIR = process.env.SMOKE_SCREENSHOT_DIR ?? "qa-screenshots"
 
 test.describe("AssetOrbit Non-Destructive Smoke Suite", () => {
   test("protected route redirects to /login and authenticates cleanly", async ({
     page,
   }) => {
+    if (process.env.ACTION_DEMO === "1") test.setTimeout(150000)
     const consoleErrors: string[] = []
     page.on("console", (msg) => {
       if (msg.type() === "error") consoleErrors.push(msg.text())
@@ -32,7 +33,9 @@ test.describe("AssetOrbit Non-Destructive Smoke Suite", () => {
     await expect(page).toHaveURL("http://localhost:8080/", { timeout: 15000 })
 
     // 4. Overview & Sidebar toggle persistence
-    await expect(page.getByRole("heading", { name: "Operational overview" })).toBeVisible({ timeout: 15000 })
+    await expect(
+      page.getByRole("heading", { name: "Operational overview" }),
+    ).toBeVisible({ timeout: 15000 })
     await page.screenshot({ path: `${SHOT_DIR}/smoke-overview-dark.png` })
 
     await page
@@ -40,7 +43,9 @@ test.describe("AssetOrbit Non-Destructive Smoke Suite", () => {
       .click()
     await page.waitForTimeout(200)
     await page.reload()
-    await expect(page.getByRole("heading", { name: "Operational overview" })).toBeVisible({ timeout: 15000 })
+    await expect(
+      page.getByRole("heading", { name: "Operational overview" }),
+    ).toBeVisible({ timeout: 15000 })
 
     // 5. Asset Registry & Digital Asset Passport
     await page.getByRole("link", { name: "Assets", exact: true }).click()
@@ -126,6 +131,7 @@ test.describe("AssetOrbit Non-Destructive Smoke Suite", () => {
     }
     await page.keyboard.press("Escape")
 
+    if (process.env.ACTION_DEMO === "1") await checkActions(page, SHOT_DIR)
     await page.goto("/costs")
     await expect(
       page.getByRole("heading", { name: "Lifecycle Cost Intelligence" }),

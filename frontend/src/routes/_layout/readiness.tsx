@@ -3,18 +3,15 @@ import { createFileRoute, Link as RouterLink } from "@tanstack/react-router"
 import {
   Activity,
   AlertTriangle,
-  CalendarClock,
   CheckCircle2,
   ChevronDown,
   ChevronUp,
   Clock,
   ExternalLink,
-  FileCheck2,
   HelpCircle,
   Search,
   ShieldAlert,
   Sparkles,
-  Wrench,
   X,
 } from "lucide-react"
 import { motion, useReducedMotion } from "motion/react"
@@ -33,7 +30,6 @@ import {
 
 import {
   type AssetReadinessPublic,
-  type ReadinessFinding,
   ReadinessService,
   type ReadinessState,
 } from "@/client"
@@ -47,6 +43,7 @@ import {
   type SemanticStatus,
   StatusBadge,
 } from "@/components/Common/StatusBadge"
+import { ActionCentre, FocusToday } from "@/components/Orbital/ActionCentre"
 import { Panel } from "@/components/Orbital/Intelligence"
 import { OrbitBriefPanel } from "@/components/Orbital/OrbitBriefPanel"
 import { OrbitGraph } from "@/components/Orbital/OrbitGraph"
@@ -133,18 +130,6 @@ const ELIGIBLE_STATES: ReadonlyArray<ReadinessState> = [
   "insufficient_evidence",
 ]
 
-const RECORD_TYPE_LABELS: Record<string, string> = {
-  work_order: "Work order",
-  preventive_schedule: "Preventive schedule",
-  compliance_requirement: "Compliance",
-  inspection: "Inspection",
-  asset: "Asset lifecycle",
-}
-
-function formatRecordType(type: string): string {
-  return RECORD_TYPE_LABELS[type] ?? type.replace(/_/g, " ")
-}
-
 function formatPercent(count: number, total: number): string | null {
   if (total <= 0) return null
   return `${Math.round((count / total) * 100)}%`
@@ -160,30 +145,6 @@ function formatDateTime(iso?: string): string | null {
     hour: "2-digit",
     minute: "2-digit",
   })
-}
-
-function formatDateOnly(iso?: string | null): string | null {
-  if (!iso) return null
-  const parsed = new Date(iso)
-  if (Number.isNaN(parsed.getTime())) return iso
-  return parsed.toLocaleDateString(undefined, {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-  })
-}
-
-function FindingTypeIcon({ recordType }: { recordType: string }) {
-  switch (recordType) {
-    case "work_order":
-    case "preventive_schedule":
-    case "inspection":
-      return <Wrench className="size-3.5 shrink-0" aria-hidden="true" />
-    case "compliance_requirement":
-      return <FileCheck2 className="size-3.5 shrink-0" aria-hidden="true" />
-    default:
-      return <CalendarClock className="size-3.5 shrink-0" aria-hidden="true" />
-  }
 }
 
 function ReadinessPage() {
@@ -202,20 +163,13 @@ function ReadinessPage() {
 function ReadinessWorkspace({
   activeOrg,
 }: {
-  activeOrg: { id: string; name: string }
+  activeOrg: { id: string; name: string; role: string; slug: string }
 }) {
   const orgId = activeOrg.id
   const reduced = useReducedMotion()
 
   const [stateFilter, setStateFilter] = useState<string>("all")
   const [assetSearch, setAssetSearch] = useState("")
-  const [actionSeverity, setActionSeverity] = useState<
-    "all" | "blocker" | "warning"
-  >("all")
-  const [actionType, setActionType] = useState<string>("all")
-  const [actionSearch, setActionSearch] = useState("")
-  const [showAllActions, setShowAllActions] = useState(false)
-  const [expandedActionId, setExpandedActionId] = useState<string | null>(null)
   const [expandedAssetId, setExpandedAssetId] = useState<string | null>(null)
   const [selectedBriefAssetId, setSelectedBriefAssetId] = useState<string>("")
 
@@ -230,6 +184,8 @@ function ReadinessWorkspace({
         })
       ).data,
     enabled: Boolean(orgId),
+    staleTime: 0,
+    refetchInterval: 60000,
   })
 
   const actionsQuery = useQuery({
@@ -238,6 +194,8 @@ function ReadinessWorkspace({
       (await ReadinessService.getActionCentre({ path: { org_id: orgId } }))
         .data,
     enabled: Boolean(orgId),
+    staleTime: 0,
+    refetchInterval: 60000,
   })
 
   const allAssets = readinessQuery.data?.assets ?? []
@@ -284,34 +242,11 @@ function ReadinessWorkspace({
     })
   }, [allAssets, stateFilter, assetSearch])
 
-  const allActions: ReadinessFinding[] = actionsQuery.data?.items ?? []
-
-  const availableRecordTypes = useMemo(() => {
-    const seen = new Set<string>()
-    for (const item of allActions) seen.add(item.record_type)
-    return Array.from(seen)
-  }, [allActions])
-
-  const filteredActions = useMemo(() => {
-    const query = actionSearch.trim().toLowerCase()
-    return allActions.filter((item) => {
-      if (actionSeverity !== "all" && item.severity !== actionSeverity) {
-        return false
-      }
-      if (actionType !== "all" && item.record_type !== actionType) return false
-      if (!query) return true
-      return (
-        item.asset_code.toLowerCase().includes(query) ||
-        item.asset_name.toLowerCase().includes(query) ||
-        item.title.toLowerCase().includes(query) ||
-        item.detail.toLowerCase().includes(query)
-      )
-    })
-  }, [allActions, actionSeverity, actionType, actionSearch])
-
-  const visibleActions = showAllActions
-    ? filteredActions
-    : filteredActions.slice(0, 8)
+  const queue = {
+    items: actionsQuery.data?.items ?? [],
+    loading: actionsQuery.isLoading,
+    error: actionsQuery.isError,
+  }
 
   const toggleStateFilter = (state: string) => {
     setStateFilter((prev) => (prev === state ? "all" : state))
@@ -369,7 +304,7 @@ function ReadinessWorkspace({
       {/* Header + policy/as-of metadata */}
       <PageHeader
         title="Readiness Intelligence"
-        description={`Evidence-backed operational readiness and prioritized actions for ${activeOrg.name}.`}
+        description={`Evidence-backed operational readiness and prioritized actions for ${activeOrg.name}.${["northstar-facilities", "meridian-campus"].includes(activeOrg.slug) ? " Synthetic demo data." : ""}`}
         actions={
           <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
             <OrbitGraph />
@@ -501,6 +436,7 @@ function ReadinessWorkspace({
         ) : null}
       </section>
 
+      <FocusToday {...queue} />
       {/* Row 2: 5 / 3 / 4 Intelligence Composition */}
       <div className="grid min-w-0 gap-4 lg:grid-cols-12">
         {/* 5 cols: Readiness distribution */}
@@ -789,237 +725,15 @@ function ReadinessWorkspace({
         </div>
       </div>
 
-      {/* Row 3: Prioritized Action Centre (5 cols, first on mobile) + Asset Readiness Breakdown (7 cols) */}
-      <div className="grid min-w-0 gap-4 lg:grid-cols-12">
-        {/* 5 cols: Intelligent Action Centre */}
-        <section
-          aria-label="Intelligent Action Centre"
-          className="order-1 flex min-w-0 flex-col rounded-xl border border-border bg-card p-5 lg:col-span-5"
-        >
-          <div className="flex flex-wrap items-start justify-between gap-2">
-            <div>
-              <h2
-                className="text-base font-semibold tracking-[-0.01em] text-foreground"
-                style={{ fontFamily: "var(--font-display)" }}
-              >
-                Intelligent Action Centre
-              </h2>
-              <p className="mt-0.5 text-xs text-muted-foreground">
-                Each finding counts once per affected asset.
-              </p>
-            </div>
-            {actionsQuery.data ? (
-              <div className="flex items-center gap-1.5 text-[11px] font-semibold tabular-nums">
-                <span className="rounded-full border border-critical-border bg-critical-bg px-2 py-0.5 text-critical">
-                  {actionsQuery.data.blocker_count} blockers
-                </span>
-                <span className="rounded-full border border-attention-border bg-attention-bg px-2 py-0.5 text-attention">
-                  {actionsQuery.data.warning_count} warnings
-                </span>
-              </div>
-            ) : null}
-          </div>
-
-          {/* Action filters */}
-          <div className="mt-3.5 space-y-2">
-            <div className="relative min-w-0">
-              <Search
-                className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground"
-                aria-hidden="true"
-              />
-              <Input
-                value={actionSearch}
-                onChange={(e) => setActionSearch(e.target.value)}
-                placeholder="Search asset code, name, or action…"
-                aria-label="Search action queue"
-                className="h-9 pl-8 text-xs"
-              />
-            </div>
-            <div className="grid gap-2 sm:grid-cols-2">
-              <Select
-                value={actionSeverity}
-                onValueChange={(v) =>
-                  setActionSeverity(v as "all" | "blocker" | "warning")
-                }
-              >
-                <SelectTrigger
-                  aria-label="Filter by severity"
-                  className="h-9 w-full text-xs"
-                >
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">All severities</SelectItem>
-                  <SelectItem value="blocker">Blockers</SelectItem>
-                  <SelectItem value="warning">Warnings</SelectItem>
-                </SelectContent>
-              </Select>
-              {availableRecordTypes.length > 1 ? (
-                <Select value={actionType} onValueChange={setActionType}>
-                  <SelectTrigger
-                    aria-label="Filter by record type"
-                    className="h-9 w-full text-xs"
-                  >
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">All types</SelectItem>
-                    {availableRecordTypes.map((type) => (
-                      <SelectItem key={type} value={type}>
-                        {formatRecordType(type)}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              ) : null}
-            </div>
-          </div>
-
-          {/* Queue list */}
-          <div className="mt-3.5 flex-1">
-            {actionsQuery.isLoading ? (
-              <LoadingPanelSkeleton rows={5} />
-            ) : actionsQuery.isError ? (
-              <ErrorState onRetry={() => void actionsQuery.refetch()} />
-            ) : filteredActions.length === 0 ? (
-              <EmptyState
-                title={
-                  allActions.length === 0
-                    ? "No active blockers or warnings"
-                    : "No matching actions"
-                }
-                description={
-                  allActions.length === 0
-                    ? "All assessed assets are clear of overdue maintenance, open work orders, and compliance gaps."
-                    : "Try clearing the severity, type, or search filter."
-                }
-                className="border-dashed py-8"
-              />
-            ) : (
-              <>
-                <ul className="divide-y divide-border rounded-lg border border-border">
-                  {visibleActions.map((item) => {
-                    const rowId = `${item.asset_id}-${item.record_type}-${item.record_id}`
-                    const isExpanded = expandedActionId === rowId
-                    const isBlocker = item.severity === "blocker"
-                    const dueLabel = formatDateOnly(item.due_date)
-
-                    return (
-                      <li key={rowId} className="min-w-0 p-3">
-                        <div className="flex items-start gap-2.5">
-                          <span
-                            className={cn(
-                              "mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-md border",
-                              isBlocker
-                                ? "border-critical-border bg-critical-bg text-critical"
-                                : "border-attention-border bg-attention-bg text-attention",
-                            )}
-                            title={isBlocker ? "Blocker" : "Warning"}
-                          >
-                            <FindingTypeIcon recordType={item.record_type} />
-                          </span>
-
-                          <div className="min-w-0 flex-1 space-y-1">
-                            <div className="flex flex-wrap items-center gap-1.5">
-                              <span
-                                className={cn(
-                                  "rounded px-1.5 py-0.5 text-[11px] font-semibold",
-                                  isBlocker
-                                    ? "bg-critical-bg text-critical"
-                                    : "bg-attention-bg text-attention",
-                                )}
-                              >
-                                {isBlocker ? "Blocker" : "Warning"}
-                              </span>
-                              <span className="orbital-mono whitespace-nowrap rounded border border-border bg-muted/60 px-1.5 py-0.5 text-[11px] text-foreground">
-                                {item.asset_code}
-                              </span>
-                              {dueLabel ? (
-                                <span className="text-[11px] tabular-nums text-muted-foreground">
-                                  Due {dueLabel}
-                                </span>
-                              ) : null}
-                            </div>
-
-                            <p className="text-sm font-semibold leading-snug text-foreground">
-                              {item.title}
-                            </p>
-                            <p className="text-xs text-muted-foreground">
-                              {item.asset_name} ·{" "}
-                              {formatRecordType(item.record_type)}
-                            </p>
-
-                            {isExpanded ? (
-                              <div className="mt-2 space-y-1.5 rounded-md border border-border/70 bg-muted/30 p-2.5 text-xs">
-                                <p className="leading-relaxed text-foreground">
-                                  {item.detail}
-                                </p>
-                                <p className="text-muted-foreground">
-                                  <strong className="text-foreground">
-                                    Next step:
-                                  </strong>{" "}
-                                  {item.recommended_action}
-                                </p>
-                              </div>
-                            ) : null}
-
-                            <div className="flex flex-wrap items-center gap-2 pt-1">
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  setExpandedActionId(isExpanded ? null : rowId)
-                                }
-                                aria-expanded={isExpanded}
-                                className="inline-flex min-h-7 items-center gap-1 text-xs font-medium text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                              >
-                                {isExpanded ? (
-                                  <>
-                                    Hide detail{" "}
-                                    <ChevronUp className="size-3.5" />
-                                  </>
-                                ) : (
-                                  <>
-                                    Details <ChevronDown className="size-3.5" />
-                                  </>
-                                )}
-                              </button>
-                              <RouterLink
-                                to={item.destination_route as "/"}
-                                className="inline-flex min-h-7 items-center gap-1 text-xs font-semibold text-primary hover:underline"
-                              >
-                                Open target
-                                <ExternalLink
-                                  className="size-3"
-                                  aria-hidden="true"
-                                />
-                              </RouterLink>
-                            </div>
-                          </div>
-                        </div>
-                      </li>
-                    )
-                  })}
-                </ul>
-                {filteredActions.length > 8 ? (
-                  <div className="mt-3 flex justify-center">
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() => setShowAllActions((v) => !v)}
-                      className="text-xs"
-                    >
-                      {showAllActions
-                        ? "Show top 8 actions"
-                        : `Show all ${filteredActions.length} actions`}
-                    </Button>
-                  </div>
-                ) : null}
-              </>
-            )}
-          </div>
-        </section>
-
-        {/* 7 cols: Asset Readiness Breakdown */}
+      <ActionCentre
+        {...queue}
+        brief={handleSelectForOrbitBrief}
+        retry={() => void actionsQuery.refetch()}
+        canAct={["admin", "asset_manager", "technician"].includes(
+          activeOrg.role,
+        )}
+      />
+      <div className="min-w-0">
         <section
           aria-label="Asset Readiness Breakdown"
           className="order-2 flex min-w-0 flex-col rounded-xl border border-border bg-card p-5 lg:col-span-7"

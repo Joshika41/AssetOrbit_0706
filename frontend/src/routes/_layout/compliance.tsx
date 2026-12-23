@@ -46,6 +46,7 @@ import {
 } from "@/components/ui/select"
 import { useOrganization } from "@/contexts/OrganizationContext"
 import useCustomToast from "@/hooks/useCustomToast"
+import { useEvidenceTarget } from "@/hooks/useEvidenceTarget"
 import { cn } from "@/lib/utils"
 import { handleError } from "@/utils"
 
@@ -146,6 +147,7 @@ function ComplianceWorkspace({
   const { showSuccessToast, showErrorToast } = useCustomToast()
   const reduced = useReducedMotion()
   const orgId = activeOrg.id
+  const evidence = useEvidenceTarget()
 
   const [search, setSearch] = useState("")
   const [stateFilter, setStateFilter] = useState("all")
@@ -604,7 +606,10 @@ function ComplianceWorkspace({
                   return (
                     <tr
                       key={`${item.asset_id}-${item.requirement_id}`}
-                      className="hover:bg-accent/25"
+                      {...evidence.target(
+                        `compliance_requirement-${item.asset_id}-${item.requirement_id}`,
+                      )}
+                      className="data-[evidence=selected]:bg-teal-500/10 data-[evidence=selected]:ring-2 data-[evidence=selected]:ring-inset data-[evidence=selected]:ring-teal-600 hover:bg-accent/25"
                     >
                       <td className="px-4 py-3">
                         <RouterLink

@@ -9,7 +9,7 @@ from sqlmodel import col, select
 
 from app.api.deps import OrgContext, SessionDep, VerifiedOrgContext, require_org_roles
 from app.models import Asset, AssetDependency, OrganizationRole
-from app.services.orbitgraph import Reach, explore
+from app.services.orbitgraph import Reach, explore, visible_edges
 
 router = APIRouter(prefix="/organizations/{org_id}/dependencies", tags=["orbitgraph"])
 Writer = Annotated[
@@ -67,15 +67,7 @@ def read_graph(
     visible = {a.id for a in assets}
     if asset_id is not None and asset_id not in visible:
         raise HTTPException(404, "Asset not found")
-    edges = [
-        e
-        for e in session.exec(
-            select(AssetDependency)
-            .where(AssetDependency.organization_id == org)
-            .order_by(col(AssetDependency.id))
-        )
-        if e.source_id in visible and e.target_id in visible
-    ]
+    edges = visible_edges(session, org, visible)
     if asset_id is None and assets:
         sources = {e.source_id for e in edges}
         asset_id = next((a.id for a in assets if a.id in sources), assets[0].id)
