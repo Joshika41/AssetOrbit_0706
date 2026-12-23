@@ -287,7 +287,7 @@ export function OrbitBriefPanel({
   className,
 }: OrbitBriefPanelProps) {
   const reduced = Boolean(useReducedMotion())
-  const cacheKey = `${orgId}:${assetId}`
+  const cacheKey = `${orgId}:${assetId}:${readinessState}:${blockerCount}:${warningCount}`
   const activeKeyRef = useRef(cacheKey)
   activeKeyRef.current = cacheKey
 

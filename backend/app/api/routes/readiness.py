@@ -36,10 +36,9 @@ _CRIT_RANK = {
 
 def _scoped_assets(session: SessionDep, ctx: VerifiedOrgContext) -> list[Asset]:
     query = select(Asset).where(Asset.organization_id == ctx.organization.id)
-    if (
-        ctx.role == OrganizationRole.department_manager
-        and ctx.membership.department_id is not None
-    ):
+    if ctx.role == OrganizationRole.department_manager:
+        if ctx.membership.department_id is None:
+            raise HTTPException(404, "Department unavailable")
         query = query.where(
             Asset.department_id == ctx.membership.department_id
         )
@@ -93,10 +92,9 @@ def _asset(session: SessionDep, ctx: VerifiedOrgContext, asset_id: uuid.UUID) ->
         Asset.id == asset_id,
         Asset.organization_id == ctx.organization.id,
     )
-    if (
-        ctx.role == OrganizationRole.department_manager
-        and ctx.membership.department_id is not None
-    ):
+    if ctx.role == OrganizationRole.department_manager:
+        if ctx.membership.department_id is None:
+            raise HTTPException(404, "Department unavailable")
         query = query.where(Asset.department_id == ctx.membership.department_id)
     asset = session.exec(query).first()
     if not asset:
@@ -114,11 +112,6 @@ def simulate_readiness(
     ctx: VerifiedOrgContext,
 ) -> Simulation:
     """Compare hypothetical interventions against the current Passport assessment."""
-    if (
-        ctx.role == OrganizationRole.department_manager
-        and ctx.membership.department_id is None
-    ):
-        raise HTTPException(404, "Asset not found")
     return simulate(session, _asset(session, ctx, asset_id), scenario)
 
 
@@ -130,15 +123,12 @@ def get_action_centre(
     """Return deduplicated, prioritized operational actions from live readiness."""
     now = datetime.now(UTC)
     assets = _scoped_assets(session, ctx)
-    seen: set[tuple[str, uuid.UUID]] = set()
+    seen: set[tuple[uuid.UUID, str, uuid.UUID]] = set()
     items: list[ReadinessFinding] = []
 
-    for asset in assets:
-        res = evaluate_asset_readiness(
-            session, ctx.organization.id, asset, now=now
-        )
+    for res in evaluate_organization_readiness(session, ctx.organization.id, assets, now=now):
         for finding in [*res.blockers, *res.warnings]:
-            key = (finding.record_type, finding.record_id)
+            key = (finding.asset_id, finding.record_type, finding.record_id)
             if key not in seen:
                 seen.add(key)
                 items.append(finding)

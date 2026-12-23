@@ -63,3 +63,8 @@
 - 97 backend tests passed on disposable PostgreSQL. The extended Playwright smoke test passed on localhost:8080.
 - Passport and Readiness now expose the dependency map and list. [Verification and screenshot ledger](../review/ORBITGRAPH.md).
 - QR-06, QR-07, broader lifecycle E2E and privileged visual checks retain their prior statuses.
+
+## Stage 3.5 - Unified Readiness Intelligence
+
+- [Policy v2 and verification matrix](../review/READINESS_POLICY.md) supersede the Stage 3 threshold discrepancy. Passport, summary, OrbitBrief, OrbitSim and operational reports share one evaluator. Actions count findings per affected asset.
+- 138 tests passed on isolated PostgreSQL. Chromium smoke passed against the isolated demo. Historical QA deferrals remain unchanged.

@@ -276,7 +276,7 @@ export function OrbitSim({
               <div className="flex flex-wrap items-baseline justify-between gap-1">
                 <h2 className="text-lg font-bold">Readiness comparison</h2>
                 <span className="text-xs text-muted-foreground">
-                  Passport policy ·{" "}
+                  {sim.before.policy_version} ·{" "}
                   {new Date(sim.before.evaluated_at).toLocaleTimeString()}
                 </span>
               </div>

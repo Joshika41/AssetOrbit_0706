@@ -21,7 +21,10 @@ from app.models import (
     WorkOrder,
 )
 from app.services.costs import compute_asset_cost_breakdown
-from app.services.readiness import evaluate_asset_readiness
+from app.services.readiness import (
+    READINESS_POLICY_VERSION,
+    evaluate_organization_readiness,
+)
 
 REPORT_TYPES: dict[str, dict[str, str]] = {
     "asset_inventory": {
@@ -30,7 +33,7 @@ REPORT_TYPES: dict[str, dict[str, str]] = {
     },
     "operational_readiness": {
         "title": "Operational Readiness Report",
-        "definition": "Deterministic readiness verdicts (readiness-policy-v1) with blocker and warning counts.",
+        "definition": f"Deterministic readiness verdicts ({READINESS_POLICY_VERSION}) with blocker and warning counts.",
     },
     "maintenance_operations": {
         "title": "Preventive & Corrective Maintenance Report",
@@ -93,6 +96,7 @@ def generate_report(
     if report_type not in REPORT_TYPES:
         raise ValueError(f"Unsupported report_type: {report_type}")
 
+    generated_at = datetime.now(UTC)
     meta = REPORT_TYPES[report_type]
     applied_filters: dict[str, str] = {}
     if department_id:
@@ -139,20 +143,20 @@ def generate_report(
         summary = {"total_assets": len(assets)}
 
     elif report_type == "operational_readiness":
-        columns = ["Asset Code", "Name", "Lifecycle", "Readiness State", "Blockers", "Warnings"]
+        columns = ["Asset Code", "Name", "Lifecycle", "Readiness State", "Blockers", "Warnings", "Policy"]
         state_counts: dict[str, int] = {}
-        for a in assets:
-            r = evaluate_asset_readiness(session, org.id, a)
-            state_counts[r.state.value] = state_counts.get(r.state.value, 0) + 1
+        for r in evaluate_organization_readiness(session, org.id, assets, now=generated_at):
             if status and r.state.value != status:
                 continue
+            state_counts[r.state.value] = state_counts.get(r.state.value, 0) + 1
             rows.append([
-                a.asset_code,
-                a.name,
-                a.status,
+                r.asset_code,
+                r.asset_name,
+                r.lifecycle_status.value,
                 r.state.value,
                 str(len(r.blockers)),
                 str(len(r.warnings)),
+                r.policy_version,
             ])
         summary = {"state_counts": state_counts}
 
@@ -295,7 +299,7 @@ def generate_report(
         title=meta["title"],
         definition=meta["definition"],
         organization_name=org.name,
-        generated_at=datetime.now(UTC),
+        generated_at=generated_at,
         applied_filters=applied_filters,
         columns=columns,
         rows=rows,

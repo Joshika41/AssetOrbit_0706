@@ -37,6 +37,14 @@ _BRIEF_ROLES = (
 )
 
 
+def _report_department(ctx: OrgContext, requested: uuid.UUID | None) -> uuid.UUID | None:
+    if ctx.role != OrganizationRole.department_manager:
+        return requested
+    if ctx.membership.department_id is None:
+        raise HTTPException(404, "Department unavailable")
+    return ctx.membership.department_id
+
+
 class AuditEventItemPublic(BaseModel):
     id: uuid.UUID
     organization_id: uuid.UUID
@@ -71,11 +79,7 @@ def get_organization_report(
 ) -> ReportPayload:
     if report_type not in REPORT_TYPES:
         raise HTTPException(status_code=404, detail="Unknown report type")
-    effective_dept = (
-        org_ctx.membership.department_id
-        if org_ctx.role == OrganizationRole.department_manager
-        else department_id
-    )
+    effective_dept = _report_department(org_ctx, department_id)
     return generate_report(
         session,
         org_ctx.organization,
@@ -104,11 +108,7 @@ def export_organization_report(
 ) -> Response:
     if report_type not in REPORT_TYPES:
         raise HTTPException(status_code=404, detail="Unknown report type")
-    effective_dept = (
-        org_ctx.membership.department_id
-        if org_ctx.role == OrganizationRole.department_manager
-        else department_id
-    )
+    effective_dept = _report_department(org_ctx, department_id)
     report = generate_report(
         session,
         org_ctx.organization,
@@ -213,8 +213,8 @@ def create_asset_orbit_brief(
         raise HTTPException(status_code=404, detail="Asset not found")
     if (
         org_ctx.role == OrganizationRole.department_manager
-        and org_ctx.membership.department_id is not None
-        and asset.department_id != org_ctx.membership.department_id
+        and (org_ctx.membership.department_id is None
+             or asset.department_id != org_ctx.membership.department_id)
     ):
         raise HTTPException(status_code=403, detail="Asset outside your department scope")
     try:

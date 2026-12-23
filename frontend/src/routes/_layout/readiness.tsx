@@ -331,7 +331,7 @@ function ReadinessWorkspace({
   const policyVersion =
     readinessQuery.data?.policy_version ??
     actionsQuery.data?.policy_version ??
-    "readiness-policy-v1"
+    "Policy unavailable"
 
   const chartData = summary
     ? ELIGIBLE_STATES.map((state) => ({
@@ -805,7 +805,7 @@ function ReadinessWorkspace({
                 Intelligent Action Centre
               </h2>
               <p className="mt-0.5 text-xs text-muted-foreground">
-                Ordered by backend priority policy.
+                Each finding counts once per affected asset.
               </p>
             </div>
             {actionsQuery.data ? (
@@ -899,7 +899,7 @@ function ReadinessWorkspace({
               <>
                 <ul className="divide-y divide-border rounded-lg border border-border">
                   {visibleActions.map((item) => {
-                    const rowId = `${item.record_type}-${item.record_id}`
+                    const rowId = `${item.asset_id}-${item.record_type}-${item.record_id}`
                     const isExpanded = expandedActionId === rowId
                     const isBlocker = item.severity === "blocker"
                     const dueLabel = formatDateOnly(item.due_date)

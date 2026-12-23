@@ -19,7 +19,7 @@ Organizations managing physical equipment across multiple sites struggle with fr
 - **Separate Platform Role:** Superuser (`is_superuser`) for cross-platform account administration (`/admin`).
 
 ## 3. Primary Value Proposition & Differentiators
-- **Deterministic Readiness Intelligence (zero black-box scoring):** Readiness states (`ready`, `attention_required`, `not_ready`, `insufficient_evidence`, `not_applicable`) are computed strictly by backend policy (`readiness-policy-v1`) from recorded work orders, schedules, inspections, and mandatory compliance evidence. Every blocker links to the underlying record.
+- **Deterministic Readiness Intelligence (zero black-box scoring):** Readiness states (`ready`, `attention_required`, `not_ready`, `insufficient_evidence`, `not_applicable`) are computed strictly by backend policy ([`readiness-policy-v2`](READINESS_POLICY.md)) from recorded work orders, schedules, inspections, and mandatory compliance evidence. Every blocker links to the underlying record.
 - **Digital Asset Passport (`/assets/$assetId`):** Single permanent identity anchoring specs, QR label, layered 2.5D anatomy, lifecycle history, maintenance, compliance vault, readiness verdict, optional OrbitBrief advisory, and ownership costs.
 - **Optional, Evidence-Grounded Gemini Advisory (`OrbitBrief`):** Explicit-click advisory summarizing recorded readiness and cost facts with verifiable evidence references and rule-based fallback. Core operations work identically if AI is disabled or offline.
 - **Zero-WebGL Reliability:** Layered 2.5D SVG + Motion experiences for login orbital assembly and equipment anatomy ensure visual polish without brittle WebGL blank-canvas failures.

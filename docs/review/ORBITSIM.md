@@ -22,7 +22,7 @@ OrbitSim also opens from the Digital Asset Passport and from the current OrbitGr
 - Active preventive schedules with findings use the normal recurrence calculation from the assessment time. The next occurrence may still warrant a warning.
 - Only applicable mandatory requirements with an existing current document and a finding are eligible. Verification assumes an authorized review. Renewal assumes validity beyond the requirement's warning window without asserting a new expiry date. Missing documents remain missing.
 - OrbitGraph uses a separate scoped read. The simulator never edits a link, recalculates a neighbor's readiness, predicts failure or issues operating clearance. No result is persisted. Switching assets or organizations discards the workspace state.
-- The existing organization rollup uses a seven-day upcoming maintenance window and treats high-priority orders differently from the individual assessment. OrbitSim uses the Passport's 14-day window and individual blocker rules. The rollup was left unchanged. The two surfaces can therefore differ on some assets.
+- **Historical Stage 3 limitation, resolved in [Stage 3.5](READINESS_POLICY.md).** The existing organization rollup uses a seven-day upcoming maintenance window and treats high-priority orders differently from the individual assessment. OrbitSim uses the Passport's 14-day window and individual blocker rules. The rollup was left unchanged. The two surfaces can therefore differ on some assets.
 
 ## Verification
 

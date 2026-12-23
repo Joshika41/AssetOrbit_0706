@@ -10,7 +10,7 @@ from sqlmodel import Session
 from app.core.config import settings
 from app.models import Asset, Organization
 from app.services.costs import compute_asset_cost_breakdown
-from app.services.readiness import evaluate_asset_readiness
+from app.services.readiness import READINESS_POLICY_VERSION, evaluate_asset_readiness
 
 DEMO_ORG_SLUGS = {"northstar-facilities", "meridian-campus"}
 
@@ -70,8 +70,13 @@ def build_allowlisted_evidence(
         "criticality": asset.criticality,
         "lifecycle_status": asset.status,
         "readiness_state": readiness.state.value,
+        "policy_version": READINESS_POLICY_VERSION,
         "blocker_count": len(readiness.blockers),
         "warning_count": len(readiness.warnings),
+        "finding_types": {
+            str(f.record_id): [f.severity, f.record_type]
+            for f in [*readiness.blockers, *readiness.warnings]
+        },
         "evidence_ids": [r.record_id for r in refs],
     }
     if include_costs:
@@ -97,7 +102,7 @@ def _rule_based_brief(
     warnings = payload["warning_count"]
     summary = (
         f"Asset {asset.asset_code} ({asset.criticality} criticality, {asset.status}) "
-        f"is currently assessed as '{state}' with {blockers} blocker(s) and {warnings} warning(s)."
+        f"is currently assessed as '{state}' under {READINESS_POLICY_VERSION} with {blockers} blocker(s) and {warnings} warning(s)."
     )
     if "total_recorded_cost" in payload:
         cost_str = f"{payload['currency']} {payload['total_recorded_cost']}"
@@ -145,9 +150,8 @@ def generate_orbit_brief(
             http_options=types.HttpOptions(timeout=25_000),
         )
         prompt = (
-            "You are AssetOrbit OrbitBrief. Synthesize the following allowlisted, non-sensitive "
-            "asset evidence into a concise 2-3 sentence management brief. Do not invent numbers, "
-            "scores, or record IDs. Return JSON with keys 'summary' (string) and 'referenced_ids' (list of strings).\n"
+            "Choose supporting evidence for the recorded verdict. Return JSON with only "
+            "'referenced_ids' (a list of IDs from evidence_ids). Do not reassess readiness.\n"
             f"Evidence: {json.dumps(payload)}"
         )
         response = client.models.generate_content(
@@ -160,15 +164,16 @@ def generate_orbit_brief(
             ),
         )
         parsed = json.loads(response.text or "{}")
-        summary = str(parsed.get("summary", "")).strip()
-        if not summary:
-            return _rule_based_brief(asset, payload, refs, "empty AI response")
+        # Free-form model text cannot replace the recorded verdict or counts.
+        summary = _rule_based_brief(asset, payload, refs).summary
 
         valid_ids = {r.record_id for r in refs}
         returned_ids = [
             str(rid) for rid in parsed.get("referenced_ids", []) if str(rid) in valid_ids
         ]
-        filtered_refs = [r for r in refs if r.record_id in returned_ids] or refs
+        if not returned_ids:
+            return _rule_based_brief(asset, payload, refs)
+        filtered_refs = [r for r in refs if r.record_id in returned_ids]
 
         return OrbitBriefPublic(
             asset_id=asset.id,
@@ -178,7 +183,7 @@ def generate_orbit_brief(
             generated_at=datetime.now(UTC),
             summary=summary,
             evidence_refs=filtered_refs,
-            disclaimer="AI-synthesized advisory brief from allowlisted synthetic evidence. Verify against authoritative records.",
+            disclaimer="Policy summary with AI-assisted evidence selection. Verify against authoritative records.",
         )
     except Exception:
         return _rule_based_brief(asset, payload, refs, "AI provider unavailable")

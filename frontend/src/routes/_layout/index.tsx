@@ -203,7 +203,7 @@ function Dashboard() {
           <PriorityActionList
             title="Priority actions"
             actions={(actions.data?.items ?? []).slice(0, 3).map((item) => ({
-              id: item.record_type + "-" + item.record_id,
+              id: `${item.asset_id}-${item.record_type}-${item.record_id}`,
               title: item.asset_code + " · " + item.title,
               description: item.recommended_action,
               severity: item.severity === "blocker" ? "critical" : "attention",
@@ -317,8 +317,8 @@ function Dashboard() {
             </div>
             <p className="max-w-[68ch] text-xs leading-relaxed text-muted-foreground">
               Generate an on-demand, evidence-grounded summary of an asset's
-              readiness blockers, warnings, and recorded costs. Powered by
-              Gemini when configured, with deterministic rule-based fallback.
+              readiness blockers, warnings, and recorded costs. Gemini can
+              highlight supporting evidence when configured.
             </p>
           </div>
         </div>
