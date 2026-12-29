@@ -8,6 +8,8 @@ import sys
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
+from check_release import check_release
+
 BACKEND = Path(__file__).resolve().parents[1]
 
 
@@ -98,6 +100,8 @@ def main() -> int:
                     cwd=work,
                     env={**env, "DATABASE_URL": env["TEST_DATABASE_URL"]},
                 ).returncode
+            if sys.argv[1:] == ["--release-check"]:
+                return check_release(BACKEND, work, env)
             suites = [
                 str(BACKEND / "tests" / suite) for suite in ("unit", "api", "crud")
             ]
@@ -106,7 +110,9 @@ def main() -> int:
                 suites = [str(BACKEND / "tests" / "performance")]
                 options.append("-s")
             elif sys.argv[1:]:
-                raise SystemExit("Use --demo, --benchmark, or no arguments.")
+                raise SystemExit(
+                    "Use --demo, --benchmark, --release-check, or no arguments."
+                )
             return subprocess.run(
                 [sys.executable, "-m", "pytest", *options, *suites],
                 cwd=work,
