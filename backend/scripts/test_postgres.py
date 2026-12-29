@@ -98,18 +98,17 @@ def main() -> int:
                     cwd=work,
                     env={**env, "DATABASE_URL": env["TEST_DATABASE_URL"]},
                 ).returncode
+            suites = [
+                str(BACKEND / "tests" / suite) for suite in ("unit", "api", "crud")
+            ]
+            options = ["-q", "--tb=short"]
+            if sys.argv[1:] == ["--benchmark"]:
+                suites = [str(BACKEND / "tests" / "performance")]
+                options.append("-s")
+            elif sys.argv[1:]:
+                raise SystemExit("Use --demo, --benchmark, or no arguments.")
             return subprocess.run(
-                [
-                    sys.executable,
-                    "-m",
-                    "pytest",
-                    "-q",
-                    "--tb=short",
-                    *(
-                        str(BACKEND / "tests" / suite)
-                        for suite in ("unit", "api", "crud")
-                    ),
-                ],
+                [sys.executable, "-m", "pytest", *options, *suites],
                 cwd=work,
                 env=env,
             ).returncode

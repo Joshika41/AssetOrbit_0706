@@ -151,6 +151,14 @@ def list_organization_audit_events(
     stmt = select(AssetEvent).where(
         AssetEvent.organization_id == org_ctx.organization.id
     )
+    department_id = _report_department(org_ctx, None)
+    if department_id is not None:
+        stmt = stmt.where(col(AssetEvent.asset_id).in_(
+            select(col(Asset.id)).where(
+                Asset.organization_id == org_ctx.organization.id,
+                Asset.department_id == department_id,
+            )
+        ))
     if event_type:
         stmt = stmt.where(AssetEvent.event_type == event_type)
     if q:
@@ -174,13 +182,6 @@ def list_organization_audit_events(
     items: list[AuditEventItemPublic] = []
     for ev in events:
         asset = assets_map.get(ev.asset_id)
-        if (
-            org_ctx.role == OrganizationRole.department_manager
-            and org_ctx.membership.department_id is not None
-            and asset is not None
-            and asset.department_id != org_ctx.membership.department_id
-        ):
-            continue
         items.append(
             AuditEventItemPublic(
                 id=ev.id,

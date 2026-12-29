@@ -1,3 +1,4 @@
+import "./asset-qr-print.css"
 import { Printer } from "lucide-react"
 import QRCode from "qrcode"
 import { useEffect, useState } from "react"
@@ -41,7 +42,7 @@ export function AssetQrCode({ assetId, assetCode }: AssetQrCodeProps) {
   }, [passportUrl])
 
   return (
-    <div className="flex items-center gap-3">
+    <div className="asset-qr-label flex items-center gap-3">
       <div className="flex size-[72px] shrink-0 items-center justify-center overflow-hidden rounded-lg border border-border bg-white p-1">
         {dataUrl ? (
           <img
@@ -54,7 +55,11 @@ export function AssetQrCode({ assetId, assetCode }: AssetQrCodeProps) {
         )}
       </div>
       <div className="space-y-1">
-        <p className="text-xs font-semibold text-foreground">Asset Identity</p>
+        <p className="hidden font-semibold print:block">AssetOrbit</p>
+        <p className="hidden font-mono text-sm print:block">{assetCode}</p>
+        <p className="text-xs font-semibold text-foreground print:hidden">
+          Asset Identity
+        </p>
         <p className="text-[11px] leading-snug text-muted-foreground">
           Scan to open authorized passport
         </p>
@@ -63,7 +68,8 @@ export function AssetQrCode({ assetId, assetCode }: AssetQrCodeProps) {
           variant="ghost"
           size="sm"
           onClick={() => window.print()}
-          className="h-6 px-2 text-[11px] text-primary"
+          className="h-6 px-2 text-[11px] text-primary print:hidden"
+          disabled={!dataUrl}
         >
           <Printer className="size-3" aria-hidden="true" />
           Print label

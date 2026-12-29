@@ -137,14 +137,14 @@ def get_active_asset_or_400(
     session: Session,
     organization_id: uuid.UUID,
     asset_id: uuid.UUID,
+    *,
+    lock: bool = False,
 ) -> Asset:
     """Fetch an org-scoped asset and reject operational mutations on retired assets."""
-    asset = session.exec(
-        select(Asset).where(
-            Asset.id == asset_id,
-            Asset.organization_id == organization_id,
-        )
-    ).first()
+    query = select(Asset).where(
+        Asset.id == asset_id, Asset.organization_id == organization_id
+    )
+    asset = session.exec(query.with_for_update() if lock else query).first()
     if not asset:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail="Asset not found"

@@ -1,0 +1,31 @@
+@media print {
+  body:has(.asset-qr-label),
+  body:has(.asset-qr-label) *:has(.asset-qr-label) {
+    display: block;
+    min-height: 0;
+    height: auto;
+    overflow: visible;
+    background: white;
+  }
+
+  body:has(.asset-qr-label)
+    *:not(.asset-qr-label):not(.asset-qr-label *):not(:has(.asset-qr-label)) {
+    display: none;
+  }
+
+  .asset-qr-label {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: max-content;
+    max-width: 100%;
+    padding: 5mm;
+    border: 1px solid #222;
+    background: white;
+    color: #111;
+  }
+
+  .asset-qr-label p {
+    color: #111;
+  }
+}

@@ -13,7 +13,7 @@ from app.models import (
     WorkOrderPriority,
 )
 from app.services.compliance import compliance_facts, load_compliance_batch
-from app.services.orbitgraph import adjacency, traverse, visible_edges
+from app.services.orbitgraph import adjacency, downstream_counts, visible_edges
 from app.services.orbitsim import choices
 from app.services.readiness import assess, load_records
 
@@ -116,8 +116,7 @@ def prioritize(
         findings = result.blockers + result.warnings
         if not findings:
             continue
-        steps = traverse(asset.id, downstream).steps
-        direct = sum(s.distance == 1 for s in steps)
+        direct, indirect = downstream_counts(asset.id, downstream)
         reqs, docs = evidence[asset.id]
         titles = {r.id: r.title for r in reqs}
         options = {o.record_id: o.key for o in choices(asset, data, reqs, docs, result)}
@@ -151,7 +150,7 @@ def prioritize(
                     else "Plan upcoming maintenance"
                 )
             elif f.record_type == "compliance_requirement":
-                title = f"{f.title} · {titles[source]}"
+                title = f"{f.title} Â· {titles[source]}"
                 doc = docs.get(source)
                 if doc:
                     due = doc.expiry_date
@@ -165,7 +164,7 @@ def prioritize(
                 f.record_type,
                 due,
                 now,
-                len(steps),
+                direct + indirect,
             )
             items[asset.id, f.record_type, f.record_id] = (
                 RecommendedAction.model_validate(
@@ -180,7 +179,7 @@ def prioritize(
                         "reason": reason,
                         "deadline_status": deadline(due, now),
                         "direct": direct,
-                        "indirect": len(steps) - direct,
+                        "indirect": indirect,
                         "intervention": options.get(source),
                     }
                 )

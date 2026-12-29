@@ -72,3 +72,16 @@ def traverse(root: UUID, adjacent: Adjacency) -> Reach:
     except CycleError:
         return Reach(steps=steps, cycle=True)
     return Reach(steps=steps, cycle=False)
+
+
+def downstream_counts(root: UUID, adjacent: Adjacency) -> tuple[int, int]:
+    """Count distinct downstream equipment without building path or cycle metadata."""
+    direct = {other for other, _ in adjacent.get(root, []) if other != root}
+    seen = direct | {root}
+    pending = list(direct)
+    while pending:
+        for other, _ in adjacent.get(pending.pop(), []):
+            if other not in seen:
+                seen.add(other)
+                pending.append(other)
+    return len(direct), len(seen) - len(direct) - 1

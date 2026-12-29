@@ -52,8 +52,10 @@ def _get_scoped_asset(
         raise HTTPException(status_code=404, detail="Asset not found")
     if (
         org_ctx.role == OrganizationRole.department_manager
-        and org_ctx.membership.department_id is not None
-        and asset.department_id != org_ctx.membership.department_id
+        and (
+            org_ctx.membership.department_id is None
+            or asset.department_id != org_ctx.membership.department_id
+        )
     ):
         raise HTTPException(status_code=403, detail="Asset outside your department scope")
     return asset
@@ -72,6 +74,8 @@ def get_organization_cost_summary(
         if org_ctx.role == OrganizationRole.department_manager
         else None
     )
+    if org_ctx.role == OrganizationRole.department_manager and dept_id is None:
+        raise HTTPException(404, "Department unavailable")
     return compute_organization_cost_summary(
         session, org_ctx.organization.id, department_id=dept_id
     )

@@ -119,10 +119,9 @@ def create_asset_category(
 
 def _scoped_asset_base_query(ctx: VerifiedOrgContext) -> Any:
     query = select(Asset).where(Asset.organization_id == ctx.organization.id)
-    if (
-        ctx.role == OrganizationRole.department_manager
-        and ctx.membership.department_id is not None
-    ):
+    if ctx.role == OrganizationRole.department_manager:
+        if ctx.membership.department_id is None:
+            raise HTTPException(404, "Department unavailable")
         query = query.where(
             Asset.department_id == ctx.membership.department_id
         )

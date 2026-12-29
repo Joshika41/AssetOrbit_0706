@@ -1,8 +1,10 @@
 import uuid
 from typing import Any
+from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, status
-from sqlmodel import select
+from sqlmodel import col, select
+from sqlmodel.sql.expression import SelectOfScalar
 
 from app.api.deps import (
     OrgContext,
@@ -80,6 +82,15 @@ TransferApprovalCtx = Depends(
 )
 
 
+def _department_assets(ctx: OrgContext) -> SelectOfScalar[UUID]:
+    if ctx.membership.department_id is None:
+        raise HTTPException(404, "Department unavailable")
+    return select(col(Asset.id)).where(
+        Asset.organization_id == ctx.organization.id,
+        Asset.department_id == ctx.membership.department_id,
+    )
+
+
 # ---------------------------------------------------------------------------
 # Preventive Maintenance
 # ---------------------------------------------------------------------------
@@ -94,6 +105,10 @@ def list_preventive_schedules(
     query = select(PreventiveSchedule).where(
         PreventiveSchedule.organization_id == ctx.organization.id
     )
+    if ctx.role == OrganizationRole.department_manager:
+        query = query.where(
+            col(PreventiveSchedule.asset_id).in_(_department_assets(ctx))
+        )
     if asset_id is not None:
         query = query.where(PreventiveSchedule.asset_id == asset_id)
     rows = session.exec(
@@ -115,9 +130,7 @@ def create_preventive_schedule(
     ctx: OrgContext = AdminOrAssetManagerCtx,
 ) -> Any:
     get_active_asset_or_400(session, ctx.organization.id, body.asset_id)
-    validate_custodian_in_org(
-        session, ctx.organization.id, body.assigned_to_user_id
-    )
+    validate_custodian_in_org(session, ctx.organization.id, body.assigned_to_user_id)
     now = get_datetime_utc()
     schedule = PreventiveSchedule(
         organization_id=ctx.organization.id,
@@ -212,6 +225,10 @@ def list_maintenance_records(
     query = select(MaintenanceRecord).where(
         MaintenanceRecord.organization_id == ctx.organization.id
     )
+    if ctx.role == OrganizationRole.department_manager:
+        query = query.where(
+            col(MaintenanceRecord.asset_id).in_(_department_assets(ctx))
+        )
     if asset_id is not None:
         query = query.where(MaintenanceRecord.asset_id == asset_id)
     rows = session.exec(
@@ -232,9 +249,9 @@ def list_work_orders(
     ctx: VerifiedOrgContext,
     asset_id: uuid.UUID | None = None,
 ) -> Any:
-    query = select(WorkOrder).where(
-        WorkOrder.organization_id == ctx.organization.id
-    )
+    query = select(WorkOrder).where(WorkOrder.organization_id == ctx.organization.id)
+    if ctx.role == OrganizationRole.department_manager:
+        query = query.where(col(WorkOrder.asset_id).in_(_department_assets(ctx)))
     if asset_id is not None:
         query = query.where(WorkOrder.asset_id == asset_id)
     rows = session.exec(
@@ -255,12 +272,8 @@ def create_work_order(
     body: WorkOrderCreate,
     ctx: OrgContext = OpsExecutionCtx,
 ) -> Any:
-    asset = get_active_asset_or_400(
-        session, ctx.organization.id, body.asset_id
-    )
-    validate_custodian_in_org(
-        session, ctx.organization.id, body.assigned_to_user_id
-    )
+    asset = get_active_asset_or_400(session, ctx.organization.id, body.asset_id)
+    validate_custodian_in_org(session, ctx.organization.id, body.assigned_to_user_id)
 
     now = get_datetime_utc()
     wo = WorkOrder(
@@ -345,14 +358,10 @@ def update_work_order(
     if "status" in update_data and update_data["status"] is not None:
         current_st = WorkOrderStatus(wo.status)
         next_st = update_data["status"]
-        if (
-            next_st == WorkOrderStatus.verified
-            and ctx.role
-            not in {
-                OrganizationRole.admin,
-                OrganizationRole.asset_manager,
-            }
-        ):
+        if next_st == WorkOrderStatus.verified and ctx.role not in {
+            OrganizationRole.admin,
+            OrganizationRole.asset_manager,
+        }:
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail="Only Administrators and Asset Managers can verify work orders",
@@ -416,9 +425,9 @@ def list_inspections(
     ctx: VerifiedOrgContext,
     asset_id: uuid.UUID | None = None,
 ) -> Any:
-    query = select(Inspection).where(
-        Inspection.organization_id == ctx.organization.id
-    )
+    query = select(Inspection).where(Inspection.organization_id == ctx.organization.id)
+    if ctx.role == OrganizationRole.department_manager:
+        query = query.where(col(Inspection.asset_id).in_(_department_assets(ctx)))
     if asset_id is not None:
         query = query.where(Inspection.asset_id == asset_id)
     rows = session.exec(
@@ -440,9 +449,7 @@ def create_inspection(
     ctx: OrgContext = OpsExecutionCtx,
 ) -> Any:
     get_active_asset_or_400(session, ctx.organization.id, body.asset_id)
-    validate_custodian_in_org(
-        session, ctx.organization.id, body.inspector_user_id
-    )
+    validate_custodian_in_org(session, ctx.organization.id, body.inspector_user_id)
     now = get_datetime_utc()
     insp = Inspection(
         organization_id=ctx.organization.id,
@@ -461,9 +468,7 @@ def create_inspection(
     return insp
 
 
-@router.post(
-    "/inspections/{inspection_id}/complete", response_model=InspectionPublic
-)
+@router.post("/inspections/{inspection_id}/complete", response_model=InspectionPublic)
 def complete_inspection(
     *,
     inspection_id: uuid.UUID,
@@ -472,15 +477,20 @@ def complete_inspection(
     ctx: OrgContext = OpsExecutionCtx,
 ) -> Any:
     insp = session.exec(
-        select(Inspection).where(
+        select(Inspection)
+        .where(
             Inspection.id == inspection_id,
             Inspection.organization_id == ctx.organization.id,
         )
+        .with_for_update()
     ).first()
     if not insp:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail="Inspection not found"
         )
+
+    if insp.status == InspectionStatus.completed.value:
+        raise HTTPException(409, "Inspection is already completed")
 
     now = get_datetime_utc()
     insp.status = InspectionStatus.completed.value
@@ -520,10 +530,12 @@ def convert_failed_inspection_to_work_order(
 ) -> Any:
     """Idempotently convert a failed inspection into a linked corrective work order."""
     insp = session.exec(
-        select(Inspection).where(
+        select(Inspection)
+        .where(
             Inspection.id == inspection_id,
             Inspection.organization_id == ctx.organization.id,
         )
+        .with_for_update()
     ).first()
     if not insp:
         raise HTTPException(
@@ -591,6 +603,8 @@ def list_transfers(
     query = select(AssetTransfer).where(
         AssetTransfer.organization_id == ctx.organization.id
     )
+    if ctx.role == OrganizationRole.department_manager:
+        query = query.where(col(AssetTransfer.asset_id).in_(_department_assets(ctx)))
     if asset_id is not None:
         query = query.where(AssetTransfer.asset_id == asset_id)
     rows = session.exec(
@@ -612,19 +626,18 @@ def request_transfer(
     ctx: OrgContext = TransferApprovalCtx,
 ) -> Any:
     asset = get_active_asset_or_400(
-        session, ctx.organization.id, body.asset_id
+        session, ctx.organization.id, body.asset_id, lock=True
     )
+    if ctx.role == OrganizationRole.department_manager and (
+        ctx.membership.department_id is None
+        or asset.department_id != ctx.membership.department_id
+    ):
+        raise HTTPException(404, "Asset not found")
     validate_site_in_org(session, ctx.organization.id, body.to_site_id)
-    validate_department_in_org(
-        session, ctx.organization.id, body.to_department_id
-    )
-    validate_custodian_in_org(
-        session, ctx.organization.id, body.to_custodian_user_id
-    )
+    validate_department_in_org(session, ctx.organization.id, body.to_department_id)
+    validate_custodian_in_org(session, ctx.organization.id, body.to_custodian_user_id)
 
-    site_changed = (
-        body.to_site_id is not None and body.to_site_id != asset.site_id
-    )
+    site_changed = body.to_site_id is not None and body.to_site_id != asset.site_id
     dept_changed = (
         body.to_department_id is not None
         and body.to_department_id != asset.department_id
@@ -638,6 +651,25 @@ def request_transfer(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Transfer must change at least one of site, department, or custodian",
         )
+
+    duplicate = session.exec(
+        select(col(AssetTransfer.id))
+        .where(
+            AssetTransfer.organization_id == ctx.organization.id,
+            AssetTransfer.asset_id == asset.id,
+            col(AssetTransfer.status).in_(
+                [TransferStatus.pending.value, TransferStatus.approved.value]
+            ),
+            AssetTransfer.from_site_id == asset.site_id,
+            AssetTransfer.from_department_id == asset.department_id,
+            AssetTransfer.to_site_id == body.to_site_id,
+            AssetTransfer.to_department_id == body.to_department_id,
+            AssetTransfer.to_custodian_user_id == body.to_custodian_user_id,
+        )
+        .limit(1)
+    ).first()
+    if duplicate is not None:
+        raise HTTPException(409, "This transfer is already pending or approved")
 
     now = get_datetime_utc()
     transfer = AssetTransfer(
@@ -670,20 +702,19 @@ def request_transfer(
     return transfer
 
 
-@router.post(
-    "/transfers/{transfer_id}/approve", response_model=AssetTransferPublic
-)
+@router.post("/transfers/{transfer_id}/approve", response_model=AssetTransferPublic)
 def approve_transfer(
     transfer_id: uuid.UUID,
     session: SessionDep,
     ctx: OrgContext = TransferApprovalCtx,
 ) -> Any:
-    transfer = session.exec(
-        select(AssetTransfer).where(
-            AssetTransfer.id == transfer_id,
-            AssetTransfer.organization_id == ctx.organization.id,
-        )
-    ).first()
+    query = select(AssetTransfer).where(
+        AssetTransfer.id == transfer_id,
+        AssetTransfer.organization_id == ctx.organization.id,
+    )
+    if ctx.role == OrganizationRole.department_manager:
+        query = query.where(col(AssetTransfer.asset_id).in_(_department_assets(ctx)))
+    transfer = session.exec(query.with_for_update()).first()
     if not transfer:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail="Transfer not found"
@@ -715,20 +746,19 @@ def approve_transfer(
     return transfer
 
 
-@router.post(
-    "/transfers/{transfer_id}/reject", response_model=AssetTransferPublic
-)
+@router.post("/transfers/{transfer_id}/reject", response_model=AssetTransferPublic)
 def reject_transfer(
     transfer_id: uuid.UUID,
     session: SessionDep,
     ctx: OrgContext = TransferApprovalCtx,
 ) -> Any:
-    transfer = session.exec(
-        select(AssetTransfer).where(
-            AssetTransfer.id == transfer_id,
-            AssetTransfer.organization_id == ctx.organization.id,
-        )
-    ).first()
+    query = select(AssetTransfer).where(
+        AssetTransfer.id == transfer_id,
+        AssetTransfer.organization_id == ctx.organization.id,
+    )
+    if ctx.role == OrganizationRole.department_manager:
+        query = query.where(col(AssetTransfer.asset_id).in_(_department_assets(ctx)))
+    transfer = session.exec(query.with_for_update()).first()
     if not transfer:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail="Transfer not found"
@@ -759,21 +789,20 @@ def reject_transfer(
     return transfer
 
 
-@router.post(
-    "/transfers/{transfer_id}/receive", response_model=AssetTransferPublic
-)
+@router.post("/transfers/{transfer_id}/receive", response_model=AssetTransferPublic)
 def receive_transfer(
     transfer_id: uuid.UUID,
     session: SessionDep,
     ctx: OrgContext = OpsExecutionCtx,
 ) -> Any:
     """Acknowledge receipt and atomically update the asset's site/department/custodian."""
-    transfer = session.exec(
-        select(AssetTransfer).where(
-            AssetTransfer.id == transfer_id,
-            AssetTransfer.organization_id == ctx.organization.id,
-        )
-    ).first()
+    query = select(AssetTransfer).where(
+        AssetTransfer.id == transfer_id,
+        AssetTransfer.organization_id == ctx.organization.id,
+    )
+    if ctx.role == OrganizationRole.department_manager:
+        query = query.where(col(AssetTransfer.asset_id).in_(_department_assets(ctx)))
+    transfer = session.exec(query.with_for_update()).first()
     if not transfer:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail="Transfer not found"
@@ -785,8 +814,13 @@ def receive_transfer(
         )
 
     asset = get_active_asset_or_400(
-        session, ctx.organization.id, transfer.asset_id
+        session, ctx.organization.id, transfer.asset_id, lock=True
     )
+    if (asset.site_id, asset.department_id) != (
+        transfer.from_site_id,
+        transfer.from_department_id,
+    ):
+        raise HTTPException(409, "Asset location changed after the transfer request")
     now = get_datetime_utc()
     if transfer.to_site_id is not None:
         asset.site_id = transfer.to_site_id

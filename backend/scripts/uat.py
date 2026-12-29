@@ -295,7 +295,7 @@ async def serve() -> None:
         path = files.get_path(request.scope)
         if path.startswith("api/"):
             return Response(status_code=404)
-        if files.lookup_path(path)[1]:
+        if request.url.path != "/" and files.lookup_path(path)[1]:
             return await files.get_response(path, request.scope)
         return FileResponse(BUILD / "index.html", headers={"Cache-Control": "no-store"})
 

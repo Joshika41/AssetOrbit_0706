@@ -316,6 +316,11 @@ def export_report_csv(report: ReportPayload) -> bytes:
     return buf.getvalue().encode("utf-8-sig")
 
 
+def _pdf_text(value: str) -> str:
+    """Normalize text for the bundled Helvetica core font."""
+    return value.encode("cp1252", "replace").decode("cp1252")
+
+
 class _ReportPDF(FPDF):
     def __init__(self, report: ReportPayload) -> None:
         super().__init__(orientation="L", unit="mm", format="A4")
@@ -324,12 +329,16 @@ class _ReportPDF(FPDF):
 
     def header(self) -> None:
         self.set_font("Helvetica", "B", 12)
-        self.cell(0, 7, f"AssetOrbit - {self.report.title}", new_x="LMARGIN", new_y="NEXT")
+        self.cell(
+            0, 7, f"AssetOrbit - {self.report.title}", new_x="LMARGIN", new_y="NEXT"
+        )
         self.set_font("Helvetica", "", 8)
         self.cell(
             0,
             5,
-            f"Organization: {self.report.organization_name} | Generated: {self.report.generated_at.strftime('%Y-%m-%d %H:%M UTC')} | SYNTHETIC DEMO DATA",
+            _pdf_text(
+                f"Organization: {self.report.organization_name} | Generated: {self.report.generated_at.strftime('%Y-%m-%d %H:%M UTC')}"
+            ),
             new_x="LMARGIN",
             new_y="NEXT",
         )
@@ -343,14 +352,15 @@ class _ReportPDF(FPDF):
 
 def export_report_pdf(report: ReportPayload) -> bytes:
     pdf = _ReportPDF(report)
+    pdf.core_fonts_encoding = "cp1252"
     pdf.alias_nb_pages()
     pdf.add_page()
 
     pdf.set_font("Helvetica", "", 9)
-    pdf.multi_cell(0, 5, f"Definition: {report.definition}")
+    pdf.multi_cell(0, 5, _pdf_text(f"Definition: {report.definition}"))
     if report.applied_filters:
         filters_str = ", ".join(f"{k}={v}" for k, v in report.applied_filters.items())
-        pdf.multi_cell(0, 5, f"Applied Filters: {filters_str}")
+        pdf.multi_cell(0, 5, _pdf_text(f"Applied Filters: {filters_str}"))
     pdf.ln(3)
 
     col_count = max(len(report.columns), 1)
@@ -359,7 +369,7 @@ def export_report_pdf(report: ReportPayload) -> bytes:
 
     pdf.set_font("Helvetica", "B", 8)
     for col_name in report.columns:
-        pdf.cell(col_w, 7, col_name[:28], border=1)
+        pdf.cell(col_w, 7, _pdf_text(col_name[:28]), border=1)
     pdf.ln()
 
     pdf.set_font("Helvetica", "", 8)
@@ -369,8 +379,7 @@ def export_report_pdf(report: ReportPayload) -> bytes:
     else:
         for row in report.rows:
             for cell in row:
-                safe_text = cell.encode("latin-1", "replace").decode("latin-1")
-                pdf.cell(col_w, 6, safe_text[:32], border=1)
+                pdf.cell(col_w, 6, _pdf_text(cell[:32]), border=1)
             pdf.ln()
 
     return bytes(pdf.output())
