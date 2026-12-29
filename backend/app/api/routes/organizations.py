@@ -2,7 +2,7 @@ import uuid
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, status
-from sqlmodel import select
+from sqlmodel import col, select
 
 from app.api.deps import (
     CurrentUser,
@@ -12,6 +12,8 @@ from app.api.deps import (
     require_org_roles,
 )
 from app.models import (
+    Asset,
+    AssetTransfer,
     Department,
     DepartmentCreate,
     DepartmentPublic,
@@ -321,14 +323,42 @@ def delete_site(
 ) -> Any:
     """Delete a site strictly within the verified organization."""
     site = session.exec(
-        select(Site).where(
+        select(Site)
+        .where(
             Site.id == site_id,
             Site.organization_id == ctx.organization.id,
         )
+        .with_for_update()
     ).first()
     if not site:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail="Site not found"
+        )
+    if (
+        session.exec(
+            select(col(Asset.id)).where(Asset.site_id == site.id).limit(1)
+        ).first()
+        is not None
+        or session.exec(
+            select(col(Department.id)).where(Department.site_id == site.id).limit(1)
+        ).first()
+        is not None
+        or session.exec(
+            select(col(AssetTransfer.id))
+            .where(AssetTransfer.from_site_id == site.id)
+            .limit(1)
+        ).first()
+        is not None
+        or session.exec(
+            select(col(AssetTransfer.id))
+            .where(AssetTransfer.to_site_id == site.id)
+            .limit(1)
+        ).first()
+        is not None
+    ):
+        raise HTTPException(
+            409,
+            "This site is still referenced. Move dependent records before deleting it.",
         )
     session.delete(site)
     session.commit()
@@ -346,9 +376,7 @@ def list_departments(
     ctx: VerifiedOrgContext,
 ) -> Any:
     """List departments scoped to the organization (and own dept for scoped Dept Managers)."""
-    query = select(Department).where(
-        Department.organization_id == ctx.organization.id
-    )
+    query = select(Department).where(Department.organization_id == ctx.organization.id)
     if (
         ctx.role == OrganizationRole.department_manager
         and ctx.membership.department_id is not None
@@ -402,9 +430,7 @@ def create_department(
     return dept
 
 
-@router.patch(
-    "/{org_id}/departments/{department_id}", response_model=DepartmentPublic
-)
+@router.patch("/{org_id}/departments/{department_id}", response_model=DepartmentPublic)
 def update_department(
     *,
     department_id: uuid.UUID,
@@ -427,9 +453,7 @@ def update_department(
 
     update_data = dept_in.model_dump(exclude_unset=True)
     if "site_id" in update_data:
-        validate_site_in_org(
-            session, ctx.organization.id, update_data["site_id"]
-        )
+        validate_site_in_org(session, ctx.organization.id, update_data["site_id"])
     if "code" in update_data and update_data["code"] is not None:
         new_code = update_data["code"].strip().upper()
         conflict = session.exec(
@@ -456,9 +480,7 @@ def update_department(
     return dept
 
 
-@router.delete(
-    "/{org_id}/departments/{department_id}", response_model=Message
-)
+@router.delete("/{org_id}/departments/{department_id}", response_model=Message)
 def delete_department(
     department_id: uuid.UUID,
     session: SessionDep,
@@ -466,15 +488,45 @@ def delete_department(
 ) -> Any:
     """Delete a department strictly within the verified organization."""
     dept = session.exec(
-        select(Department).where(
+        select(Department)
+        .where(
             Department.id == department_id,
             Department.organization_id == ctx.organization.id,
         )
+        .with_for_update()
     ).first()
     if not dept:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Department not found",
+        )
+    if (
+        session.exec(
+            select(col(Asset.id)).where(Asset.department_id == dept.id).limit(1)
+        ).first()
+        is not None
+        or session.exec(
+            select(col(OrganizationMember.id))
+            .where(OrganizationMember.department_id == dept.id)
+            .limit(1)
+        ).first()
+        is not None
+        or session.exec(
+            select(col(AssetTransfer.id))
+            .where(AssetTransfer.from_department_id == dept.id)
+            .limit(1)
+        ).first()
+        is not None
+        or session.exec(
+            select(col(AssetTransfer.id))
+            .where(AssetTransfer.to_department_id == dept.id)
+            .limit(1)
+        ).first()
+        is not None
+    ):
+        raise HTTPException(
+            409,
+            "This department is still referenced. Move dependent records before deleting it.",
         )
     session.delete(dept)
     session.commit()
@@ -545,9 +597,7 @@ def add_member(
             detail="No existing account found for this email address",
         )
 
-    validate_department_in_org(
-        session, ctx.organization.id, member_in.department_id
-    )
+    validate_department_in_org(session, ctx.organization.id, member_in.department_id)
 
     existing = session.exec(
         select(OrganizationMember).where(
@@ -589,9 +639,7 @@ def add_member(
     )
 
 
-@router.patch(
-    "/{org_id}/members/{member_id}", response_model=OrganizationMemberPublic
-)
+@router.patch("/{org_id}/members/{member_id}", response_model=OrganizationMemberPublic)
 def update_member(
     *,
     member_id: uuid.UUID,
@@ -600,6 +648,22 @@ def update_member(
     ctx: OrgContext = AdminCtx,
 ) -> Any:
     """Update member role, department, or active state (Admin only; protects last admin)."""
+    # Serialize administrator checks across concurrent updates and removals.
+    session.exec(
+        select(Organization)
+        .where(Organization.id == ctx.organization.id)
+        .with_for_update()
+    ).one()
+    acting_admin = session.exec(
+        select(OrganizationMember).where(
+            OrganizationMember.organization_id == ctx.organization.id,
+            OrganizationMember.user_id == ctx.membership.user_id,
+            OrganizationMember.is_active == True,  # noqa: E712
+            OrganizationMember.role == OrganizationRole.admin.value,
+        )
+    ).first()
+    if acting_admin is None:
+        raise HTTPException(403, "Organization Administrator access is required")
     member = session.exec(
         select(OrganizationMember).where(
             OrganizationMember.id == member_id,
@@ -619,9 +683,7 @@ def update_member(
 
     new_role = update_data.get("role", OrganizationRole(member.role))
     new_active = update_data.get("is_active", member.is_active)
-    was_active_admin = (
-        member.role == OrganizationRole.admin.value and member.is_active
-    )
+    was_active_admin = member.role == OrganizationRole.admin.value and member.is_active
     stays_active_admin = new_role == OrganizationRole.admin and bool(new_active)
 
     if (
@@ -667,6 +729,22 @@ def remove_member(
     ctx: OrgContext = AdminCtx,
 ) -> Any:
     """Remove a member from the organization (Admin only; protects last admin)."""
+    # Serialize administrator checks across concurrent updates and removals.
+    session.exec(
+        select(Organization)
+        .where(Organization.id == ctx.organization.id)
+        .with_for_update()
+    ).one()
+    acting_admin = session.exec(
+        select(OrganizationMember).where(
+            OrganizationMember.organization_id == ctx.organization.id,
+            OrganizationMember.user_id == ctx.membership.user_id,
+            OrganizationMember.is_active == True,  # noqa: E712
+            OrganizationMember.role == OrganizationRole.admin.value,
+        )
+    ).first()
+    if acting_admin is None:
+        raise HTTPException(403, "Organization Administrator access is required")
     member = session.exec(
         select(OrganizationMember).where(
             OrganizationMember.id == member_id,

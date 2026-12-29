@@ -34,7 +34,7 @@ class OrbitBriefPublic(BaseModel):
 
 def is_synthetic_demo_org(org: Organization) -> bool:
     slug = (org.slug or "").lower()
-    return slug in DEMO_ORG_SLUGS
+    return org.id in settings.GEMINI_TRUSTED_DEMO_ORG_IDS and slug in DEMO_ORG_SLUGS
 
 
 def build_allowlisted_evidence(
@@ -107,8 +107,9 @@ def _rule_based_brief(
     if "total_recorded_cost" in payload:
         cost_str = f"{payload['currency']} {payload['total_recorded_cost']}"
         summary += f" Total recorded ownership expenditure is {cost_str} across {payload['repair_frequency']} corrective work order(s)."
+    disclaimer = "Deterministic rule-based evidence summary. Advisory only; does not modify readiness or financial records."
     if reason:
-        summary += f" (Rule-based fallback: {reason}.)"
+        disclaimer = f"{reason}. {disclaimer}"
     return OrbitBriefPublic(
         asset_id=asset.id,
         asset_code=asset.asset_code,
@@ -117,7 +118,7 @@ def _rule_based_brief(
         generated_at=datetime.now(UTC),
         summary=summary,
         evidence_refs=refs,
-        disclaimer="Deterministic rule-based evidence summary. Advisory only; does not modify readiness or financial records.",
+        disclaimer=disclaimer,
     )
 
 
@@ -129,17 +130,16 @@ def generate_orbit_brief(
     include_costs: bool = True,
 ) -> OrbitBriefPublic:
     """Generate an OrbitBrief using Gemini (if enabled & eligible) or deterministic fallback."""
-    if not is_synthetic_demo_org(org):
-        raise PermissionError(
-            "OrbitBrief AI advisory is restricted to verified synthetic demonstration organizations."
-        )
-
     payload, refs = build_allowlisted_evidence(
         session, org, asset, include_costs=include_costs
     )
 
+    if not is_synthetic_demo_org(org):
+        return _rule_based_brief(
+            asset, payload, refs, "External AI is unavailable for this organization"
+        )
     if not settings.GEMINI_ENABLED or not settings.GEMINI_API_KEY.strip():
-        return _rule_based_brief(asset, payload, refs)
+        return _rule_based_brief(asset, payload, refs, "External AI is not configured")
 
     try:
         from google import genai
@@ -169,7 +169,9 @@ def generate_orbit_brief(
 
         valid_ids = {r.record_id for r in refs}
         returned_ids = [
-            str(rid) for rid in parsed.get("referenced_ids", []) if str(rid) in valid_ids
+            str(rid)
+            for rid in parsed.get("referenced_ids", [])
+            if str(rid) in valid_ids
         ]
         if not returned_ids:
             return _rule_based_brief(asset, payload, refs)

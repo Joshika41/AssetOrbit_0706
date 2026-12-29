@@ -8,6 +8,10 @@ import {
   AssetsService,
   OrganizationsService,
 } from "@/client"
+import {
+  AddAssetCategory,
+  useAssetCategories,
+} from "@/components/Organizations/AssetCategories"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -27,6 +31,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
+import { useOrganization } from "@/contexts/OrganizationContext"
 import useCustomToast from "@/hooks/useCustomToast"
 import { handleError } from "@/utils"
 
@@ -108,13 +113,8 @@ export function AssetFormDialog({
     }
   }, [asset])
 
-  const categoriesQuery = useQuery({
-    queryKey: ["org", orgId, "asset-categories"],
-    queryFn: async () =>
-      (await AssetsService.listAssetCategories({ path: { org_id: orgId } }))
-        .data,
-    enabled: open,
-  })
+  const { activeOrg, canManageStructure } = useOrganization()
+  const categoriesQuery = useAssetCategories(orgId, open)
   const sitesQuery = useQuery({
     queryKey: ["org", orgId, "sites"],
     queryFn: async () =>
@@ -260,6 +260,13 @@ export function AssetFormDialog({
                   ))}
                 </SelectContent>
               </Select>
+              {activeOrg?.id === orgId && canManageStructure && (
+                <AddAssetCategory
+                  key={orgId}
+                  orgId={orgId}
+                  onCreated={(category) => setCategoryId(category.id)}
+                />
+              )}
             </div>
             <div className="space-y-1.5">
               <Label>Site</Label>

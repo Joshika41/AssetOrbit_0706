@@ -1,5 +1,6 @@
 import warnings
 from typing import Literal, Self
+from uuid import UUID
 
 from pydantic import (
     EmailStr,
@@ -48,6 +49,7 @@ class Settings(BaseSettings):
     EMAILS_FROM_EMAIL: EmailStr | None = None
     EMAILS_FROM_NAME: str | None = None
 
+    GEMINI_TRUSTED_DEMO_ORG_IDS: list[UUID] = []
     GEMINI_ENABLED: bool = False
     GEMINI_API_KEY: str = ""
     GEMINI_MODEL: str = "gemini-3.5-flash-lite"

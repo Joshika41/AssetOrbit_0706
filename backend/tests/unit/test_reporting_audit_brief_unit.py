@@ -67,13 +67,28 @@ def test_csv_formula_injection_and_pdf_export() -> None:
     assert pdf_bytes.startswith(b"%PDF")
 
 
-def test_orbit_brief_rejects_non_demo_org() -> None:
-    org = _make_org(slug="acme-production-corp")
-    assert is_synthetic_demo_org(org) is False
+@pytest.mark.parametrize("slug", ["ordinary-org", "northstar-facilities"])
+def test_untrusted_org_uses_local_advisory_even_with_provider_enabled(
+    slug: str,
+) -> None:
+    org = _make_org(slug=slug)
     asset = _make_asset(org.id)
-    session = MagicMock()
-    with pytest.raises(PermissionError):
-        generate_orbit_brief(session, org, asset)
+    payload = {"readiness_state": "ready", "blocker_count": 0, "warning_count": 0}
+    with (
+        patch("app.services.orbit_brief.settings.GEMINI_ENABLED", True),
+        patch("app.services.orbit_brief.settings.GEMINI_API_KEY", "mock-only"),
+        patch("app.services.orbit_brief.settings.GEMINI_TRUSTED_DEMO_ORG_IDS", []),
+        patch(
+            "app.services.orbit_brief.build_allowlisted_evidence",
+            return_value=(payload, []),
+        ),
+        patch("google.genai.Client") as provider,
+    ):
+        assert not is_synthetic_demo_org(org)
+        brief = generate_orbit_brief(MagicMock(), org, asset)
+        provider.assert_not_called()
+    assert brief.mode == "rule_based"
+    assert "External AI is unavailable for this organization" in brief.disclaimer
 
 
 @patch("app.services.orbit_brief.settings.GEMINI_ENABLED", False)
@@ -92,8 +107,14 @@ def test_orbit_brief_allowlist_excludes_pii_and_falls_back_when_disabled() -> No
         repair_frequency=0,
     )
     with (
-        patch("app.services.orbit_brief.evaluate_asset_readiness", return_value=mock_readiness),
-        patch("app.services.orbit_brief.compute_asset_cost_breakdown", return_value=mock_costs),
+        patch(
+            "app.services.orbit_brief.evaluate_asset_readiness",
+            return_value=mock_readiness,
+        ),
+        patch(
+            "app.services.orbit_brief.compute_asset_cost_breakdown",
+            return_value=mock_costs,
+        ),
     ):
         payload, _refs = build_allowlisted_evidence(session, org, asset)
         assert "email" not in payload
@@ -103,3 +124,36 @@ def test_orbit_brief_allowlist_excludes_pii_and_falls_back_when_disabled() -> No
         brief = generate_orbit_brief(session, org, asset)
         assert brief.mode == "rule_based"
         assert "AST-RPT-1" in brief.summary
+
+
+@pytest.mark.parametrize("status", [401, 403, 429, 503])
+def test_provider_http_error_keeps_rule_based_brief(status: int) -> None:
+    from google.genai.errors import APIError
+
+    org = _make_org(slug="northstar-facilities")
+    asset = _make_asset(org.id)
+    payload = {
+        "asset_code": asset.asset_code,
+        "readiness_state": ReadinessState.ready.value,
+        "blocker_count": 0,
+        "warning_count": 0,
+    }
+    with (
+        patch("app.services.orbit_brief.settings.GEMINI_ENABLED", True),
+        patch("app.services.orbit_brief.settings.GEMINI_API_KEY", "mock-only"),
+        patch(
+            "app.services.orbit_brief.build_allowlisted_evidence",
+            return_value=(payload, []),
+        ),
+        patch(
+            "app.services.orbit_brief.settings.GEMINI_TRUSTED_DEMO_ORG_IDS", [org.id]
+        ),
+        patch("google.genai.Client") as provider,
+    ):
+        provider.return_value.models.generate_content.side_effect = APIError(
+            status, {"error": {"message": "Simulated provider rejection"}}
+        )
+        brief = generate_orbit_brief(MagicMock(), org, asset)
+        provider.return_value.models.generate_content.assert_called_once()
+    assert brief.mode == "rule_based"
+    assert "AI provider unavailable" in brief.disclaimer

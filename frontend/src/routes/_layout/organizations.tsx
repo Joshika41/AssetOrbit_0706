@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { createFileRoute } from "@tanstack/react-router"
-import { Building2, MapPin, Plus, Trash2, Users } from "lucide-react"
+import { Building2, MapPin, Plus, Users } from "lucide-react"
 import { useState } from "react"
 
 import {
@@ -15,6 +15,8 @@ import {
   LoadingPanelSkeleton,
 } from "@/components/Common/StateFeedback"
 import { StatusBadge } from "@/components/Common/StatusBadge"
+import { AssetCategories } from "@/components/Organizations/AssetCategories"
+import { ConfirmRemoval } from "@/components/Organizations/ConfirmRemoval"
 import { CreateOrgDialog } from "@/components/Organizations/CreateOrgDialog"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -277,16 +279,13 @@ function SitesTab({ orgId, canManage }: { orgId: string; canManage: boolean }) {
                   </td>
                   {canManage ? (
                     <td className="px-4 py-3 text-right">
-                      <Button
-                        variant="ghost"
-                        size="icon-sm"
-                        aria-label={`Delete site ${site.name}`}
+                      <ConfirmRemoval
+                        label={`Delete site ${site.name}`}
+                        name={site.name}
+                        consequence="This removes the site from the organization. Sites referenced by another record cannot be deleted."
+                        confirm={() => deleteMutation.mutateAsync(site.id)}
                         disabled={deleteMutation.isPending}
-                        onClick={() => deleteMutation.mutate(site.id)}
-                        className="text-muted-foreground hover:text-critical"
-                      >
-                        <Trash2 className="size-4" aria-hidden="true" />
-                      </Button>
+                      />
                     </td>
                   ) : null}
                 </tr>
@@ -458,16 +457,13 @@ function DepartmentsTab({
                   </td>
                   {canManage ? (
                     <td className="px-4 py-3 text-right">
-                      <Button
-                        variant="ghost"
-                        size="icon-sm"
-                        aria-label={`Delete department ${dept.name}`}
+                      <ConfirmRemoval
+                        label={`Delete department ${dept.name}`}
+                        name={dept.name}
+                        consequence="This removes the department from the organization. Departments referenced by another record cannot be deleted."
+                        confirm={() => deleteMutation.mutateAsync(dept.id)}
                         disabled={deleteMutation.isPending}
-                        onClick={() => deleteMutation.mutate(dept.id)}
-                        className="text-muted-foreground hover:text-critical"
-                      >
-                        <Trash2 className="size-4" aria-hidden="true" />
-                      </Button>
+                      />
                     </td>
                   ) : null}
                 </tr>
@@ -690,16 +686,13 @@ function MembersTab({ orgId, isAdmin }: { orgId: string; isAdmin: boolean }) {
                   </td>
                   {isAdmin ? (
                     <td className="px-4 py-3 text-right">
-                      <Button
-                        variant="ghost"
-                        size="icon-sm"
-                        aria-label={`Remove ${member.email}`}
+                      <ConfirmRemoval
+                        label={`Remove ${member.email}`}
+                        name={member.email}
+                        consequence="This revokes the member’s access to this organization. Their user account remains available."
+                        confirm={() => removeMutation.mutateAsync(member.id)}
                         disabled={removeMutation.isPending}
-                        onClick={() => removeMutation.mutate(member.id)}
-                        className="text-muted-foreground hover:text-critical"
-                      >
-                        <Trash2 className="size-4" aria-hidden="true" />
-                      </Button>
+                      />
                     </td>
                   ) : null}
                 </tr>
@@ -807,6 +800,9 @@ function OrganizationsPage() {
             >
               Departments
             </TabsTrigger>
+            <TabsTrigger value="categories" className="rounded-md px-4 text-sm">
+              Categories
+            </TabsTrigger>
             {canViewMembers ? (
               <TabsTrigger value="members" className="rounded-md px-4 text-sm">
                 Members & Roles
@@ -814,6 +810,12 @@ function OrganizationsPage() {
             ) : null}
           </TabsList>
 
+          <TabsContent value="categories">
+            <AssetCategories
+              orgId={activeOrg.id}
+              canManage={canManageStructure}
+            />
+          </TabsContent>
           <TabsContent
             value="general"
             className="rounded-xl border border-border bg-card p-6 orbital-shadow-subtle"

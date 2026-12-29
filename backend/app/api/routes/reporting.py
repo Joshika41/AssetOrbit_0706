@@ -217,10 +217,7 @@ def create_asset_orbit_brief(
              or asset.department_id != org_ctx.membership.department_id)
     ):
         raise HTTPException(status_code=403, detail="Asset outside your department scope")
-    try:
-        include_costs = org_ctx.role != OrganizationRole.technician
-        return generate_orbit_brief(
-            session, org_ctx.organization, asset, include_costs=include_costs
-        )
-    except PermissionError as exc:
-        raise HTTPException(status_code=403, detail=str(exc)) from exc
+    include_costs = org_ctx.role != OrganizationRole.technician
+    return generate_orbit_brief(
+        session, org_ctx.organization, asset, include_costs=include_costs
+    )

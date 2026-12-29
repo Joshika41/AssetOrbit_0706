@@ -81,7 +81,10 @@ def create_asset_category(
     ctx: OrgContext = AdminOrAssetManagerCtx,
 ) -> Any:
     """Create an asset category within the verified organization."""
+    name = cat_in.name.strip()
     code = cat_in.code.strip().upper()
+    if not name or not code:
+        raise HTTPException(422, "Category name and code are required")
     existing = session.exec(
         select(AssetCategory).where(
             AssetCategory.organization_id == ctx.organization.id,
@@ -97,7 +100,7 @@ def create_asset_category(
     now = get_datetime_utc()
     cat = AssetCategory(
         organization_id=ctx.organization.id,
-        name=cat_in.name.strip(),
+        name=name,
         code=code,
         description=cat_in.description.strip() if cat_in.description else None,
         created_at=now,

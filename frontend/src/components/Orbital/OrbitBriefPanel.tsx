@@ -15,7 +15,6 @@ import {
 } from "lucide-react"
 import { motion, useReducedMotion } from "motion/react"
 import { type ReactNode, useEffect, useRef, useState } from "react"
-
 import {
   type OrbitBriefEvidenceRef,
   type OrbitBriefPublic,
@@ -28,6 +27,7 @@ import {
 } from "@/components/Common/StatusBadge"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
+import { extractErrorMessage } from "@/utils"
 
 /**
  * Session-only, in-memory cache keyed by orgId:assetId.
@@ -239,7 +239,7 @@ function formatModeBadge(brief: OrbitBriefPublic): {
   }
   if (brief.mode === "rule_based") {
     return {
-      label: "Rule-based fallback",
+      label: "Rule-based advisory",
       tone: "border-border bg-muted text-muted-foreground",
     }
   }
@@ -335,9 +335,9 @@ export function OrbitBriefPanel({
       setErrorMsg(null)
       setExpanded(false)
     },
-    onError: (_err, requestContext) => {
+    onError: (err, requestContext) => {
       if (activeKeyRef.current !== requestContext.key) return
-      setErrorMsg("Unable to generate an advisory. Try again.")
+      setErrorMsg(extractErrorMessage(err))
     },
   })
 
@@ -396,7 +396,7 @@ export function OrbitBriefPanel({
                   OrbitBrief
                 </h2>
                 <span className="rounded-full border border-[#20C7B5]/40 bg-[#20C7B5]/12 px-2 py-0.5 text-[10.5px] font-semibold text-[#124B50] dark:text-[#59BDB5]">
-                  Gemini AI
+                  Evidence advisory
                 </span>
               </div>
               {compact ? headerAction : null}
@@ -486,7 +486,7 @@ export function OrbitBriefPanel({
               <p className="font-semibold text-foreground">
                 Reading recorded evidence…
               </p>
-              <p>Optional Gemini call may take a few seconds.</p>
+              <p>Preparing the recorded evidence summary.</p>
             </div>
           </div>
         ) : null}

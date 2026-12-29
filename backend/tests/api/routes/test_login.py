@@ -1,3 +1,4 @@
+from datetime import timedelta
 from unittest.mock import patch
 
 from fastapi.testclient import TestClient
@@ -5,7 +6,7 @@ from pwdlib.hashers.bcrypt import BcryptHasher
 from sqlmodel import Session
 
 from app.core.config import settings
-from app.core.security import get_password_hash, verify_password
+from app.core.security import create_access_token, get_password_hash, verify_password
 from app.crud import create_user
 from app.models import User, UserCreate
 from app.utils import generate_password_reset_token
@@ -187,3 +188,18 @@ def test_login_with_argon2_password_keeps_hash(client: TestClient, db: Session) 
 
     assert user.hashed_password == original_hash
     assert user.hashed_password.startswith("$argon2")
+
+
+def test_missing_invalid_and_expired_authentication_returns_bearer_challenge(
+    client: TestClient,
+) -> None:
+    url = f"{settings.API_V1_STR}/users/me"
+    expired = create_access_token("expired-test", timedelta(seconds=-60))
+    for headers in (
+        {},
+        {"Authorization": "Bearer malformed"},
+        {"Authorization": f"Bearer {expired}"},
+    ):
+        response = client.get(url, headers=headers)
+        assert response.status_code == 401
+        assert response.headers["www-authenticate"] == "Bearer"

@@ -129,6 +129,7 @@ def test_recorded_consumers(case: Case, db: Session) -> None:
         assert len(brief["evidence_refs"]) == 3
     with (
         patch.object(settings, "GEMINI_ENABLED", True),
+        patch.object(settings, "GEMINI_TRUSTED_DEMO_ORG_IDS", [org.id]),
         patch.object(settings, "GEMINI_API_KEY", "test"),
         patch("google.genai.Client") as provider,
     ):
