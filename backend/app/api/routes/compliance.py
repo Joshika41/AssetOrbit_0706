@@ -1,6 +1,8 @@
+import re
 import uuid
 from datetime import datetime
 from typing import Annotated, Any
+from urllib.parse import quote
 
 from fastapi import (
     APIRouter,
@@ -50,6 +52,7 @@ from app.services.compliance import (
 from app.services.storage import (
     ALLOWED_DOC_MIMES,
     ALLOWED_PHOTO_MIMES,
+    MAX_UPLOAD_BYTES,
     build_org_storage_key,
     delete_private_bytes,
     download_private_bytes,
@@ -313,7 +316,7 @@ async def upload_asset_document(
                 detail="Requirement does not belong to this organization",
             )
 
-    raw_bytes = await file.read()
+    raw_bytes = await file.read(MAX_UPLOAD_BYTES + 1)
     mime_type, ext = validate_file_content(
         raw_bytes, file.content_type, ALLOWED_DOC_MIMES
     )
@@ -403,7 +406,7 @@ async def renew_asset_document(
         )
     _get_scoped_asset_or_404(session, ctx, doc.asset_id)
 
-    raw_bytes = await file.read()
+    raw_bytes = await file.read(MAX_UPLOAD_BYTES + 1)
     mime_type, ext = validate_file_content(
         raw_bytes, file.content_type, ALLOWED_DOC_MIMES
     )
@@ -579,7 +582,9 @@ def download_document(
         content=content,
         media_type=ver_row.mime_type,
         headers={
-            "Content-Disposition": f'inline; filename="{ver_row.original_filename}"'
+            "Content-Disposition": "attachment; filename*=UTF-8''" + quote(ver_row.original_filename, safe=""),
+            "Cache-Control": "private, no-store",
+            "X-Content-Type-Options": "nosniff",
         },
     )
 
@@ -597,7 +602,7 @@ async def upload_asset_photo(
     ctx: OrgContext = UploadEvidenceCtx,
 ) -> dict[str, str]:
     asset = _get_scoped_asset_or_404(session, ctx, asset_id)
-    raw_bytes = await file.read()
+    raw_bytes = await file.read(MAX_UPLOAD_BYTES + 1)
     mime_type, ext = validate_file_content(
         raw_bytes, file.content_type, ALLOWED_PHOTO_MIMES
     )
@@ -629,12 +634,16 @@ def get_asset_photo(
     ctx: VerifiedOrgContext,
 ) -> Response:
     asset = _get_scoped_asset_or_404(session, ctx, asset_id)
-    if not asset.photo_url:
+    photo_key = asset.photo_url
+    prefix = f"{asset.organization_id}/photos/{asset.id}/"
+    if not photo_key or not photo_key.startswith(prefix) or not re.fullmatch(
+        r"[0-9a-f]{32}\.(png|jpg|webp)", photo_key.removeprefix(prefix)
+    ):
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail="No photo uploaded"
         )
-    content = download_private_bytes(asset.photo_url)
-    ext = asset.photo_url.rsplit(".", 1)[-1].lower()
+    content = download_private_bytes(photo_key)
+    ext = photo_key.rsplit(".", 1)[-1]
     mime = (
         "image/png"
         if ext == "png"
@@ -642,4 +651,4 @@ def get_asset_photo(
         if ext == "webp"
         else "image/jpeg"
     )
-    return Response(content=content, media_type=mime)
+    return Response(content=content, media_type=mime, headers={"Cache-Control":"private, no-store", "X-Content-Type-Options":"nosniff"})

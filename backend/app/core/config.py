@@ -1,9 +1,11 @@
 import warnings
 from typing import Literal, Self
+from urllib.parse import urlsplit
 from uuid import UUID
 
 from pydantic import (
     EmailStr,
+    Field,
     HttpUrl,
     PostgresDsn,
     computed_field,
@@ -19,11 +21,12 @@ class Settings(BaseSettings):
         env_file="../.env",
         env_ignore_empty=True,
         extra="ignore",
+        hide_input_in_errors=True,
     )
     API_V1_STR: str = "/api/v1"
     SECRET_KEY: str
-    # 60 minutes * 24 hours * 8 days = 8 days
-    ACCESS_TOKEN_EXPIRE_MINUTES: int = 60 * 24 * 8
+    ACCESS_TOKEN_EXPIRE_MINUTES: int = Field(default=120, ge=1, le=11520)
+    PUBLIC_SIGNUP_ENABLED: bool | None = None
     FRONTEND_HOST: str = "http://localhost:5173"
     FASTAPI_ENV: Literal["development"] | None = None
 
@@ -60,7 +63,13 @@ class Settings(BaseSettings):
             self.EMAILS_FROM_NAME = self.PROJECT_NAME
         return self
 
-    EMAIL_RESET_TOKEN_EXPIRE_HOURS: int = 48
+    EMAIL_RESET_TOKEN_EXPIRE_HOURS: int = Field(default=1, ge=1, le=48)
+
+    @property
+    def public_signup_enabled(self) -> bool:
+        if self.PUBLIC_SIGNUP_ENABLED is not None:
+            return self.PUBLIC_SIGNUP_ENABLED
+        return self.FASTAPI_ENV == "development"
 
     @computed_field  # type: ignore[prop-decorator]
     @property
@@ -91,6 +100,28 @@ class Settings(BaseSettings):
             "FIRST_SUPERUSER_PASSWORD", self.FIRST_SUPERUSER_PASSWORD
         )
 
+        if self.FASTAPI_ENV != "development":
+            if (
+                len(self.SECRET_KEY.encode()) < 32
+                or len(self.FIRST_SUPERUSER_PASSWORD) < 16
+            ):
+                raise ValueError(
+                    "Production requires a strong signing secret and bootstrap password"
+                )
+            origin = urlsplit(self.FRONTEND_HOST)
+            if (
+                origin.scheme != "https"
+                or not origin.hostname
+                or origin.username
+                or origin.password
+                or origin.path
+                or origin.query
+                or origin.fragment
+                or "*" in origin.netloc
+            ):
+                raise ValueError(
+                    "FRONTEND_HOST must be an exact HTTPS origin without a trailing slash"
+                )
         return self
 
 

@@ -3,6 +3,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
+from uuid import UUID
 
 import emails
 import jwt
@@ -53,8 +54,7 @@ def send_email(
         smtp_options["user"] = settings.SMTP_USER
     if settings.SMTP_PASSWORD:
         smtp_options["password"] = settings.SMTP_PASSWORD
-    response = message.send(to=email_to, smtp=smtp_options)
-    logger.info(f"send email result: {response}")
+    message.send(to=email_to, smtp=smtp_options)
 
 
 def generate_test_email(email_to: str) -> EmailData:
@@ -102,24 +102,33 @@ def generate_new_account_email(
     return EmailData(html_content=html_content, subject=subject)
 
 
-def generate_password_reset_token(email: str) -> str:
-    delta = timedelta(hours=settings.EMAIL_RESET_TOKEN_EXPIRE_HOURS)
+def generate_password_reset_token(
+    user_id: UUID, hashed_password: str, email: str
+) -> str:
     now = datetime.now(UTC)
-    expires = now + delta
-    exp = expires.timestamp()
-    encoded_jwt = jwt.encode(
-        {"exp": exp, "nbf": now, "sub": email},
+    return jwt.encode(
+        {
+            "exp": now + timedelta(hours=settings.EMAIL_RESET_TOKEN_EXPIRE_HOURS),
+            "sub": str(user_id),
+            "purpose": "password-reset",
+            "credential": security.credential_stamp(hashed_password),
+            "email": email,
+        },
         settings.SECRET_KEY,
         algorithm=security.ALGORITHM,
     )
-    return encoded_jwt
 
 
-def verify_password_reset_token(token: str) -> str | None:
+def verify_password_reset_token(token: str) -> tuple[UUID, str, str] | None:
     try:
-        decoded_token = jwt.decode(
-            token, settings.SECRET_KEY, algorithms=[security.ALGORITHM]
+        decoded = jwt.decode(
+            token,
+            settings.SECRET_KEY,
+            algorithms=[security.ALGORITHM],
+            options={"require": ["exp", "sub", "purpose", "credential", "email"]},
         )
-        return str(decoded_token["sub"])
-    except InvalidTokenError:
-        return None
+        if decoded["purpose"] == "password-reset":
+            return UUID(decoded["sub"]), decoded["credential"], decoded["email"]
+    except InvalidTokenError, ValueError, TypeError:
+        pass
+    return None

@@ -1,7 +1,9 @@
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic.networks import EmailStr
+from sqlalchemy import text
+from sqlalchemy.exc import SQLAlchemyError
 
-from app.api.deps import get_current_active_superuser
+from app.api.deps import SessionDep, get_current_active_superuser
 from app.models import Message
 from app.utils import generate_test_email, send_email
 
@@ -27,5 +29,15 @@ def test_email(email_to: EmailStr) -> Message:
 
 
 @router.get("/health-check/")
-async def health_check() -> bool:
+def health_check(session: SessionDep) -> bool:
+    try:
+        revision = (
+            session.connection()
+            .execute(text("SELECT version_num FROM alembic_version"))
+            .first()
+        )
+    except SQLAlchemyError:
+        raise HTTPException(503, "Database unavailable") from None
+    if revision is None:
+        raise HTTPException(503, "Database is not initialized")
     return True

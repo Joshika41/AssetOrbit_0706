@@ -3,13 +3,15 @@
 import uuid
 
 from fastapi import HTTPException, status
-from sqlmodel import Session, select
+from sqlmodel import Session, col, select
 
 from app.models import (
     Department,
+    Organization,
     OrganizationMember,
     OrganizationRole,
     Site,
+    User,
 )
 
 
@@ -63,10 +65,33 @@ def count_active_admins(
 ) -> int:
     """Count active Organization Administrators for last-admin protection."""
     admins = session.exec(
-        select(OrganizationMember).where(
+        select(OrganizationMember)
+        .join(User, col(User.id) == col(OrganizationMember.user_id))
+        .where(
+            col(User.is_active).is_(True),
             OrganizationMember.organization_id == organization_id,
             OrganizationMember.role == OrganizationRole.admin.value,
             OrganizationMember.is_active.is_(True),  # type: ignore[attr-defined]
         )
     ).all()
     return len(admins)
+
+
+def protect_last_admin_account(session: Session, user_id: uuid.UUID) -> None:
+    # Use the same organization lock as member removal and role changes.
+    admin_orgs = select(col(OrganizationMember.organization_id)).where(
+        OrganizationMember.user_id == user_id,
+        OrganizationMember.role == OrganizationRole.admin.value,
+        col(OrganizationMember.is_active).is_(True),
+    )
+    org_ids = session.exec(
+        select(col(Organization.id))
+        .where(col(Organization.id).in_(admin_orgs))
+        .order_by(col(Organization.id))
+        .with_for_update()
+    ).all()
+    for org_id in org_ids:
+        if count_active_admins(session, org_id) <= 1:
+            raise HTTPException(
+                409, "Assign another active Organization Administrator first"
+            )

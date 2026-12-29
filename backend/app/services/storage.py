@@ -113,17 +113,20 @@ def upload_private_bytes(
     cfg = _supabase_config()
     if cfg:
         url, key, bucket = cfg
-        resp = httpx.post(
-            f"{url}/storage/v1/object/{bucket}/{storage_key}",
-            headers={
-                "Authorization": f"Bearer {key}",
-                "apikey": key,
-                "Content-Type": mime_type,
-                "x-upsert": "true",
-            },
-            content=data,
-            timeout=20.0,
-        )
+        try:
+            resp = httpx.post(
+                f"{url}/storage/v1/object/{bucket}/{storage_key}",
+                headers={
+                    "Authorization": f"Bearer {key}",
+                    "apikey": key,
+                    "Content-Type": mime_type,
+                    "x-upsert": "false",
+                },
+                content=data,
+                timeout=20.0,
+            )
+        except httpx.RequestError:
+            raise HTTPException(502, "Private storage is temporarily unavailable") from None
         if resp.status_code not in {200, 201}:
             raise HTTPException(
                 status_code=status.HTTP_502_BAD_GATEWAY,
@@ -132,7 +135,7 @@ def upload_private_bytes(
         return
 
     dest = (_LOCAL_VAULT_ROOT / storage_key).resolve()
-    if not str(dest).startswith(str(_LOCAL_VAULT_ROOT.resolve())):
+    if not dest.is_relative_to(_LOCAL_VAULT_ROOT.resolve()):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Invalid storage key",
@@ -146,20 +149,22 @@ def download_private_bytes(storage_key: str) -> bytes:
     cfg = _supabase_config()
     if cfg:
         url, key, bucket = cfg
-        resp = httpx.get(
-            f"{url}/storage/v1/object/authenticated/{bucket}/{storage_key}",
-            headers={"Authorization": f"Bearer {key}", "apikey": key},
-            timeout=20.0,
-        )
-        if resp.status_code != 200:
-            raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND,
-                detail="Stored file not found",
+        try:
+            resp = httpx.get(
+                f"{url}/storage/v1/object/authenticated/{bucket}/{storage_key}",
+                headers={"Authorization": f"Bearer {key}", "apikey": key},
+                timeout=20.0,
             )
+        except httpx.RequestError:
+            raise HTTPException(502, "Private storage is temporarily unavailable") from None
+        if resp.status_code == 404:
+            raise HTTPException(404, "Stored file not found")
+        if resp.status_code != 200:
+            raise HTTPException(502, "Private storage is temporarily unavailable")
         return resp.content
 
     src = (_LOCAL_VAULT_ROOT / storage_key).resolve()
-    if not str(src).startswith(str(_LOCAL_VAULT_ROOT.resolve())) or not src.is_file():
+    if not src.is_relative_to(_LOCAL_VAULT_ROOT.resolve()) or not src.is_file():
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Stored file not found",
@@ -172,13 +177,16 @@ def delete_private_bytes(storage_key: str) -> None:
     cfg = _supabase_config()
     if cfg:
         url, key, bucket = cfg
-        httpx.delete(
-            f"{url}/storage/v1/object/{bucket}/{storage_key}",
-            headers={"Authorization": f"Bearer {key}", "apikey": key},
-            timeout=10.0,
-        )
+        try:
+            httpx.delete(
+                f"{url}/storage/v1/object/{bucket}/{storage_key}",
+                headers={"Authorization": f"Bearer {key}", "apikey": key},
+                timeout=10.0,
+            )
+        except httpx.RequestError:
+            return
         return
 
     src = (_LOCAL_VAULT_ROOT / storage_key).resolve()
-    if str(src).startswith(str(_LOCAL_VAULT_ROOT.resolve())) and src.is_file():
+    if src.is_relative_to(_LOCAL_VAULT_ROOT.resolve()) and src.is_file():
         src.unlink(missing_ok=True)

@@ -50,7 +50,11 @@ def test_use_access_token(
 def test_recovery_password(
     client: TestClient, normal_user_token_headers: dict[str, str]
 ) -> None:
-    with patch("app.api.routes.login.send_email") as send_email:
+    with (
+        patch.object(settings, "SMTP_HOST", "mock-mail"),
+        patch.object(settings, "EMAILS_FROM_EMAIL", "sender@example.com"),
+        patch("app.api.routes.login.send_email") as send_email,
+    ):
         email = settings.EMAIL_TEST_USER
         r = client.post(
             f"{settings.API_V1_STR}/password-recovery/{email}",
@@ -67,10 +71,14 @@ def test_recovery_password_user_not_exits(
     client: TestClient, normal_user_token_headers: dict[str, str]
 ) -> None:
     email = "jVgQr@example.com"
-    r = client.post(
-        f"{settings.API_V1_STR}/password-recovery/{email}",
-        headers=normal_user_token_headers,
-    )
+    with (
+        patch.object(settings, "SMTP_HOST", "mock-mail"),
+        patch.object(settings, "EMAILS_FROM_EMAIL", "sender@example.com"),
+    ):
+        r = client.post(
+            f"{settings.API_V1_STR}/password-recovery/{email}",
+            headers=normal_user_token_headers,
+        )
     # Should return 200 with generic message to prevent email enumeration attacks
     assert r.status_code == 200
     assert r.json() == {
@@ -91,7 +99,7 @@ def test_reset_password(client: TestClient, db: Session) -> None:
         is_superuser=False,
     )
     user = create_user(session=db, user_create=user_create)
-    token = generate_password_reset_token(email=email)
+    token = generate_password_reset_token(user.id, user.hashed_password, user.email)
     headers = user_authentication_headers(client=client, email=email, password=password)
     data = {"new_password": new_password, "token": token}
 
@@ -107,6 +115,15 @@ def test_reset_password(client: TestClient, db: Session) -> None:
     db.refresh(user)
     verified, _ = verify_password(new_password, user.hashed_password)
     assert verified
+    assert (
+        client.get(f"{settings.API_V1_STR}/users/me", headers=headers).status_code
+        == 401
+    )
+    assert (
+        client.post(f"{settings.API_V1_STR}/reset-password/", json=data).status_code
+        == 400
+    )
+    user_authentication_headers(client=client, email=email, password=new_password)
 
 
 def test_reset_password_invalid_token(
@@ -203,3 +220,29 @@ def test_missing_invalid_and_expired_authentication_returns_bearer_challenge(
         response = client.get(url, headers=headers)
         assert response.status_code == 401
         assert response.headers["www-authenticate"] == "Bearer"
+
+
+def test_closed_registration_and_unavailable_recovery(client: TestClient) -> None:
+    prefix = settings.API_V1_STR
+    with patch.object(settings, "PUBLIC_SIGNUP_ENABLED", False):
+        result = client.post(
+            prefix + "/users/signup",
+            json={"email": "closed@example.com", "password": "sample-password"},
+        )
+    assert result.status_code == 403
+
+    with patch.object(settings, "SMTP_HOST", None):
+        unknown = client.post(prefix + "/password-recovery/unknown@example.com")
+        known = client.post(prefix + "/password-recovery/" + settings.FIRST_SUPERUSER)
+    assert unknown.status_code == known.status_code == 503
+    assert unknown.json() == known.json()
+
+
+def test_auth_body_limit_and_readiness(client: TestClient) -> None:
+    prefix = settings.API_V1_STR
+    assert client.get(prefix + "/utils/health-check/").json() is True
+    oversized = client.post(
+        prefix + "/login/access-token",
+        data={"username": "sample@example.com", "password": "x" * 17000},
+    )
+    assert oversized.status_code == 413

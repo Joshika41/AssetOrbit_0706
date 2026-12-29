@@ -7,7 +7,6 @@ import jwt
 from fastapi import Depends, HTTPException, Path, status
 from fastapi.security import OAuth2PasswordBearer
 from jwt.exceptions import InvalidTokenError
-from pydantic import ValidationError
 from sqlmodel import Session, select
 
 from app.core import security
@@ -17,7 +16,6 @@ from app.models import (
     Organization,
     OrganizationMember,
     OrganizationRole,
-    TokenPayload,
     User,
 )
 
@@ -38,17 +36,24 @@ TokenDep = Annotated[str, Depends(reusable_oauth2)]
 def get_current_user(session: SessionDep, token: TokenDep) -> User:
     try:
         payload = jwt.decode(
-            token, settings.SECRET_KEY, algorithms=[security.ALGORITHM]
+            token,
+            settings.SECRET_KEY,
+            algorithms=[security.ALGORITHM],
+            options={"require": ["exp", "sub", "purpose", "credential"]},
         )
-        token_data = TokenPayload(**payload)
-    except InvalidTokenError, ValidationError:
+        if payload["purpose"] != "access":
+            raise InvalidTokenError
+        user_id = uuid.UUID(payload["sub"])
+    except InvalidTokenError, ValueError, TypeError:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Could not validate credentials",
             headers={"WWW-Authenticate": "Bearer"},
         )
-    user = session.get(User, token_data.sub)
-    if not user:
+    user = session.get(User, user_id)
+    if not user or not security.matches_credential(
+        payload["credential"], user.hashed_password
+    ):
         raise HTTPException(
             401, "Could not validate credentials", {"WWW-Authenticate": "Bearer"}
         )

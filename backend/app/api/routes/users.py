@@ -24,6 +24,8 @@ from app.models import (
     UserUpdate,
     UserUpdateMe,
 )
+from app.services.organizations import protect_last_admin_account
+from app.services.request_limits import limit_auth
 from app.utils import generate_new_account_email, send_email
 
 router = APIRouter(prefix="/users", tags=["users"])
@@ -86,7 +88,9 @@ def update_user_me(
     Update own user.
     """
 
-    if user_in.email:
+    if user_in.email and user_in.email != current_user.email:
+        if settings.FASTAPI_ENV != "development":
+            raise HTTPException(403, "Ask an administrator to change your account email")
         existing_user = crud.get_user_by_email(session=session, email=user_in.email)
         if existing_user and existing_user.id != current_user.id:
             raise HTTPException(
@@ -138,16 +142,19 @@ def delete_user_me(session: SessionDep, current_user: CurrentUser) -> Any:
         raise HTTPException(
             status_code=403, detail="Super users are not allowed to delete themselves"
         )
+    protect_last_admin_account(session, current_user.id)
     session.delete(current_user)
     session.commit()
     return Message(message="User deleted successfully")
 
 
-@router.post("/signup", response_model=UserPublic)
+@router.post("/signup", response_model=UserPublic, dependencies=[Depends(limit_auth(10))])
 def register_user(session: SessionDep, user_in: UserRegister) -> Any:
     """
     Create new user without the need to be logged in.
     """
+    if not settings.public_signup_enabled:
+        raise HTTPException(403, "Public registration is closed. Ask an administrator for an account.")
     user = crud.get_user_by_email(session=session, email=user_in.email)
     if user:
         raise HTTPException(
@@ -207,6 +214,8 @@ def update_user(
                 status_code=409, detail="User with this email already exists"
             )
 
+    if db_user.is_active and user_in.is_active is False:
+        protect_last_admin_account(session, db_user.id)
     db_user = crud.update_user(session=session, db_user=db_user, user_in=user_in)
     return db_user
 
@@ -225,6 +234,8 @@ def delete_user(
         raise HTTPException(
             status_code=403, detail="Super users are not allowed to delete themselves"
         )
+    if user.is_active:
+        protect_last_admin_account(session, user.id)
     statement = delete(Item).where(col(Item.owner_id) == user_id)
     session.exec(statement)
     session.delete(user)

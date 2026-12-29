@@ -1,4 +1,4 @@
-"""Optional Gemini Advisory Service — OrbitBrief (Phase 7)."""
+"""Optional Gemini Advisory Service â€” OrbitBrief (Phase 7)."""
 
 import json
 import uuid
@@ -11,8 +11,10 @@ from app.core.config import settings
 from app.models import Asset, Organization
 from app.services.costs import compute_asset_cost_breakdown
 from app.services.readiness import READINESS_POLICY_VERSION, evaluate_asset_readiness
+from app.services.request_limits import RateLimit
 
 DEMO_ORG_SLUGS = {"northstar-facilities", "meridian-campus"}
+_PROVIDER_LIMIT = RateLimit(12)
 
 
 class OrbitBriefEvidenceRef(BaseModel):
@@ -141,6 +143,9 @@ def generate_orbit_brief(
     if not settings.GEMINI_ENABLED or not settings.GEMINI_API_KEY.strip():
         return _rule_based_brief(asset, payload, refs, "External AI is not configured")
 
+    if not _PROVIDER_LIMIT.allow(str(org.id)):
+        return _rule_based_brief(asset, payload, refs, "External AI is temporarily busy")
+
     try:
         from google import genai
         from google.genai import types
@@ -152,7 +157,11 @@ def generate_orbit_brief(
         prompt = (
             "Choose supporting evidence for the recorded verdict. Return JSON with only "
             "'referenced_ids' (a list of IDs from evidence_ids). Do not reassess readiness.\n"
-            f"Evidence: {json.dumps(payload)}"
+            f"Evidence: {json.dumps({
+                'readiness_state': payload.get('readiness_state'),
+                'finding_types': payload.get('finding_types', {}),
+                'evidence_ids': payload.get('evidence_ids', []),
+            })}"
         )
         response = client.models.generate_content(
             model=settings.GEMINI_MODEL,

@@ -321,3 +321,26 @@ def test_unassigned_department_manager_has_no_asset_scope(plant: Plant) -> None:
     ):
         response = plant.client.get(plant.url + url, headers=auth)
         assert response.status_code == 404, url
+
+
+def test_sole_admin_cannot_delete_account(plant: Plant) -> None:
+    result = plant.client.delete(f"{settings.API_V1_STR}/users/me", headers=plant.admin)
+    assert result.status_code == 409
+    assert plant.get("/members")["count"] == 1
+
+
+def test_photo_key_is_bound_to_its_own_asset(plant: Plant) -> None:
+    asset_id = plant.asset["id"]
+    path = f"/assets/{asset_id}/photo"
+    # Stale metadata pointing at a different asset is withheld before reaching storage.
+    other_asset = plant.post(
+        "/assets", {"name": "Other", "asset_code": "BINDING-OTHER"}
+    )
+    old_key = f"{plant.id}/photos/{other_asset['id']}/{uuid4().hex}.png"
+    updated = plant.client.patch(
+        plant.url + f"/assets/{asset_id}",
+        headers=plant.admin,
+        json={"photo_url": old_key},
+    )
+    assert updated.status_code == 200
+    assert plant.client.get(plant.url + path, headers=plant.admin).status_code == 404

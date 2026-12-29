@@ -1,3 +1,4 @@
+import hmac
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
@@ -19,9 +20,32 @@ password_hash = PasswordHash(
 ALGORITHM = "HS256"
 
 
-def create_access_token(subject: str | Any, expires_delta: timedelta) -> str:
+def credential_stamp(hashed_password: str) -> str:
+    return hmac.digest(
+        settings.SECRET_KEY.encode(),
+        b"assetorbit/credential/v1:" + hashed_password.encode(),
+        "sha256",
+    ).hex()
+
+
+def matches_credential(stamp: object, hashed_password: str) -> bool:
+    return (
+        isinstance(stamp, str)
+        and stamp.isascii()
+        and hmac.compare_digest(stamp, credential_stamp(hashed_password))
+    )
+
+
+def create_access_token(
+    subject: str | Any, expires_delta: timedelta, *, hashed_password: str = ""
+) -> str:
     expire = datetime.now(UTC) + expires_delta
-    to_encode = {"exp": expire, "sub": str(subject)}
+    to_encode = {
+        "exp": expire,
+        "sub": str(subject),
+        "purpose": "access",
+        "credential": credential_stamp(hashed_password),
+    }
     encoded_jwt = jwt.encode(to_encode, settings.SECRET_KEY, algorithm=ALGORITHM)
     return encoded_jwt
 

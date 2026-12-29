@@ -51,12 +51,16 @@ const useAuth = () => {
       void queryClient.invalidateQueries({ queryKey: ["myOrganizations"] })
       const params = new URLSearchParams(window.location.search)
       const redirectTo = params.get("redirect")
-      if (
-        redirectTo?.startsWith("/") &&
-        !redirectTo.startsWith("//")
-      ) {
-        window.location.href = redirectTo
-        return
+      if (redirectTo?.startsWith("/") && !redirectTo.startsWith("//")) {
+        try {
+          const destination = new URL(redirectTo, window.location.origin)
+          if (destination.origin === window.location.origin) {
+            window.location.assign(destination.href)
+            return
+          }
+        } catch {
+          // Invalid return destinations fall back to the dashboard.
+        }
       }
       navigate({ to: "/" })
     },
