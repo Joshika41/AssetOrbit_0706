@@ -21,10 +21,12 @@ from tests.api.routes.test_organizations_isolation import _create_user_and_heade
 
 
 class Plant:
-    def __init__(self, client: TestClient, db: Session) -> None:
+    def __init__(
+        self, client: TestClient, db: Session, admin: dict[str, str] | None = None
+    ) -> None:
         self.client = client
         self.db = db
-        self.admin = self.account()
+        self.admin = admin or self.account()
         created = client.post(
             f"{settings.API_V1_STR}/organizations/",
             headers=self.admin,
@@ -175,6 +177,9 @@ def test_stale_transfer_does_not_overwrite_location(plant: Plant) -> None:
     assert updated.status_code == 200
     plant.post(transfer_path + "/receive", {}, 409)
     assert plant.get(path)["site_id"] == new_site["id"]
+    # Characterize the current recovery gap, not desirable transfer behavior.
+    plant.post(transfer_path + "/reject", {}, 400)
+    assert plant.get("/transfers")["data"][0]["status"] == "approved"
 
 
 def test_post_maintenance_evidence_versions_and_exports(

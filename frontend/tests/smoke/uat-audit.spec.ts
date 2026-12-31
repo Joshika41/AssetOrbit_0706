@@ -104,6 +104,104 @@ async function account(request: APIRequestContext) {
   }
 }
 
+test("final acceptance opens the relevant workspace for each organization role", async ({
+  browser,
+  request,
+}) => {
+  test.setTimeout(90_000)
+  const owner = await account(request)
+  const org = await request.post(`${api}/organizations/`, {
+    headers: owner.headers,
+    data: { name: "Final acceptance plant", slug: `audit-${randomUUID()}` },
+  })
+  expect(org.status()).toBe(201)
+  const { id } = await org.json()
+  const root = `${api}/organizations/${id}`
+  const create = async (path: string, data: Record<string, string>) => {
+    const response = await request.post(root + path, {
+      headers: owner.headers,
+      data,
+    })
+    expect(response.status()).toBe(201)
+    return response.json()
+  }
+  const department = await create("/departments", { name: "Lab", code: "LAB" })
+  await create("/assets", {
+    name: "Visible pump",
+    asset_code: "P-01",
+    department_id: department.id,
+  })
+  await create("/assets", { name: "Unassigned valve", asset_code: "V-02" })
+  for (const role of [
+    "admin",
+    "asset_manager",
+    "department_manager",
+    "technician",
+    "auditor",
+  ]) {
+    const user = role === "admin" ? owner : await account(request)
+    if (role !== "admin") {
+      await create("/members", {
+        email: user.email,
+        role,
+        ...(role === "department_manager"
+          ? { department_id: department.id }
+          : {}),
+      })
+    }
+    const page = await browser.newPage({
+      baseURL: "http://localhost:8080",
+      viewport:
+        role === "technician"
+          ? { width: 390, height: 844 }
+          : { width: 1280, height: 900 },
+    })
+    try {
+      await page.goto("/login")
+      await page.locator("input[type=email]").fill(user.email)
+      await page.locator("input[type=password]").fill(user.password)
+      await page.getByRole("button", { name: "Sign in", exact: true }).click()
+      await expect(page).toHaveURL("http://localhost:8080/")
+      if (role === "admin") {
+        await page.goto("/organizations")
+        await expect(
+          page.getByRole("tab", { name: "Members & Roles" }),
+        ).toBeVisible()
+      } else if (role === "technician") {
+        await page.goto("/maintenance")
+        await expect(page.getByText("No work orders yet")).toBeVisible()
+      } else if (role === "auditor") {
+        await page.goto("/reports")
+        await expect(
+          page.getByRole("heading", { name: "Reports & Exports" }),
+        ).toBeVisible()
+      } else {
+        await page.goto("/assets")
+        await expect(
+          page.getByText("Visible pump", { exact: true }).first(),
+        ).toBeVisible()
+        const register = page.getByRole("button", {
+          name: "Register Asset",
+          exact: true,
+        })
+        if (role === "asset_manager") {
+          await expect(register).toBeVisible()
+          await expect(
+            page.getByText("Unassigned valve", { exact: true }).first(),
+          ).toBeVisible()
+        } else {
+          await expect(register).toHaveCount(0)
+          await expect(
+            page.getByText("Unassigned valve", { exact: true }),
+          ).toHaveCount(0)
+        }
+      }
+    } finally {
+      await page.close()
+    }
+  }
+})
+
 test("new tenant Asset Manager permissions and Passport OrbitBrief session", async ({
   page,
   request,
