@@ -1,0 +1,46 @@
+name: Linux Docker release validation
+
+on:
+  push:
+    branches: [ci/linux-release-265e4a5]
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Check out validation harness
+        uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+          sparse-checkout: backend/scripts
+
+      - name: Export the exact approved build inputs
+        shell: bash
+        run: |
+          set -euo pipefail
+          approved=265e4a5064d855d2d84d3df48ef6adadd5bf5f19
+          test "$(git rev-parse HEAD^)" = "$approved"
+          mkdir "$RUNNER_TEMP/assetorbit-release"
+          git archive "$approved" -- .dockerignore package.json bun.lock pyproject.toml uv.lock backend/Dockerfile backend/alembic.ini backend/pyproject.toml backend/app backend/scripts frontend packages/react-email \
+            | tar -xf - -C "$RUNNER_TEMP/assetorbit-release"
+          echo "Validating approved application commit $approved"
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2.2.0
+        with:
+          bun-version: 1.4.5
+
+      - name: Install smoke test dependencies
+        working-directory: ${{ runner.temp }}/assetorbit-release/frontend
+        run: |
+          bun ci
+          bunx playwright install --with-deps chromium
+
+      - name: Build and validate on disposable PostgreSQL
+        shell: pwsh
+        run: ./backend/scripts/verify-linux-release.ps1 -Repository "$env:RUNNER_TEMP/assetorbit-release" -CheckUpgrade
