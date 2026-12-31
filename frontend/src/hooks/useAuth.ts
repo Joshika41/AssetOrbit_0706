@@ -8,6 +8,7 @@ import {
   type UserRegister,
   UsersService,
 } from "@/client"
+import { clearAssetDraft, clearOtherUsersAssetDraft } from "@/lib/assetDraft"
 import { handleError } from "@/utils"
 import useCustomToast from "./useCustomToast"
 
@@ -22,7 +23,11 @@ const useAuth = () => {
 
   const { data: user } = useQuery<UserPublic | null, Error>({
     queryKey: ["currentUser"],
-    queryFn: async () => (await UsersService.readUserMe()).data,
+    queryFn: async () => {
+      const current = (await UsersService.readUserMe()).data
+      clearOtherUsersAssetDraft(current.id)
+      return current
+    },
     enabled: isLoggedIn(),
   })
 
@@ -68,6 +73,8 @@ const useAuth = () => {
   })
 
   const logout = () => {
+    clearAssetDraft()
+    queryClient.removeQueries({ queryKey: ["currentUser"] })
     localStorage.removeItem("access_token")
     navigate({ to: "/login" })
   }

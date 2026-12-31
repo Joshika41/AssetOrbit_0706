@@ -1,4 +1,6 @@
 import uuid
+from datetime import UTC
+from decimal import Decimal
 from typing import Any
 from uuid import UUID
 
@@ -17,6 +19,7 @@ from app.models import (
     AssetEventType,
     AssetStatus,
     AssetTransfer,
+    AssetTransferCancel,
     AssetTransferCreate,
     AssetTransferPublic,
     AssetTransfersPublic,
@@ -39,6 +42,7 @@ from app.models import (
     PreventiveSchedulePublic,
     PreventiveSchedulesPublic,
     TransferStatus,
+    User,
     WorkOrder,
     WorkOrderCreate,
     WorkOrderPriority,
@@ -49,6 +53,7 @@ from app.models import (
     get_datetime_utc,
 )
 from app.services.assets import record_asset_event, validate_custodian_in_org
+from app.services.costs import require_asset_currency
 from app.services.lifecycle import (
     compute_next_due_date,
     generate_wo_number,
@@ -129,7 +134,7 @@ def create_preventive_schedule(
     body: PreventiveScheduleCreate,
     ctx: OrgContext = AdminOrAssetManagerCtx,
 ) -> Any:
-    get_active_asset_or_400(session, ctx.organization.id, body.asset_id)
+    get_active_asset_or_400(session, ctx.organization.id, body.asset_id, lock=True)
     validate_custodian_in_org(session, ctx.organization.id, body.assigned_to_user_id)
     now = get_datetime_utc()
     schedule = PreventiveSchedule(
@@ -175,6 +180,41 @@ def complete_preventive_schedule(
             detail="Preventive schedule not found",
         )
 
+    asset = get_active_asset_or_400(
+        session, ctx.organization.id, schedule.asset_id, lock=True
+    )
+    session.refresh(schedule, with_for_update=True)
+    if not schedule.is_active:
+        raise HTTPException(409, "Preventive schedule is inactive")
+    currency = require_asset_currency(asset, body.currency)
+    notes = body.notes.strip() or None if body.notes else None
+    expected = body.expected_due_date
+    if expected != schedule.next_due_date:
+        previous = session.exec(
+            select(MaintenanceRecord).where(
+                MaintenanceRecord.organization_id == ctx.organization.id,
+                MaintenanceRecord.schedule_id == schedule.id,
+                MaintenanceRecord.due_date == expected,
+                MaintenanceRecord.status == MaintenanceRecordStatus.completed.value,
+            )
+        ).first()
+        if (
+            previous
+            and previous.notes == notes
+            and previous.currency == currency
+            and (
+                Decimal(str(previous.expense_amount))
+                if previous.expense_amount is not None
+                else None
+            )
+            == body.expense_amount
+        ):
+            return previous
+        raise HTTPException(
+            409,
+            "This maintenance occurrence has changed. Refresh the schedule before completing it.",
+        )
+
     now = get_datetime_utc()
     record = MaintenanceRecord(
         organization_id=ctx.organization.id,
@@ -185,9 +225,11 @@ def complete_preventive_schedule(
         due_date=schedule.next_due_date,
         completed_at=now,
         performed_by_user_id=ctx.user.id,
-        notes=body.notes.strip() if body.notes else None,
-        expense_amount=body.expense_amount,
-        currency=body.currency.strip().upper(),
+        notes=notes,
+        expense_amount=float(body.expense_amount)
+        if body.expense_amount is not None
+        else None,
+        currency=currency,
         created_at=now,
         updated_at=now,
     )
@@ -195,7 +237,7 @@ def complete_preventive_schedule(
 
     schedule.last_completed_at = now
     schedule.next_due_date = compute_next_due_date(
-        now,
+        max(now, schedule.next_due_date.astimezone(UTC)),
         PreventiveIntervalUnit(schedule.interval_unit),
         schedule.interval_value,
     )
@@ -249,7 +291,11 @@ def list_work_orders(
     ctx: VerifiedOrgContext,
     asset_id: uuid.UUID | None = None,
 ) -> Any:
-    query = select(WorkOrder).where(WorkOrder.organization_id == ctx.organization.id)
+    query = (
+        select(WorkOrder, User.full_name)
+        .join(User, col(User.id) == col(WorkOrder.assigned_to_user_id), isouter=True)
+        .where(WorkOrder.organization_id == ctx.organization.id)
+    )
     if ctx.role == OrganizationRole.department_manager:
         query = query.where(col(WorkOrder.asset_id).in_(_department_assets(ctx)))
     if asset_id is not None:
@@ -257,7 +303,10 @@ def list_work_orders(
     rows = session.exec(
         query.order_by(WorkOrder.created_at.desc())  # type: ignore[attr-defined]
     ).all()
-    data = [WorkOrderPublic.model_validate(r) for r in rows]
+    data = [
+        WorkOrderPublic.model_validate(order, update={"assigned_to_name": name})
+        for order, name in rows
+    ]
     return WorkOrdersPublic(data=data, count=len(data))
 
 
@@ -272,8 +321,16 @@ def create_work_order(
     body: WorkOrderCreate,
     ctx: OrgContext = OpsExecutionCtx,
 ) -> Any:
-    asset = get_active_asset_or_400(session, ctx.organization.id, body.asset_id)
-    validate_custodian_in_org(session, ctx.organization.id, body.assigned_to_user_id)
+    asset = get_active_asset_or_400(
+        session, ctx.organization.id, body.asset_id, lock=True
+    )
+    if body.assigned_to_user_id is not None and ctx.role == OrganizationRole.technician:
+        raise HTTPException(
+            403, "Only Administrators and Asset Managers can assign work orders"
+        )
+    _validate_work_order_assignee(
+        session, ctx.organization.id, body.assigned_to_user_id
+    )
 
     now = get_datetime_utc()
     wo = WorkOrder(
@@ -287,6 +344,7 @@ def create_work_order(
         assigned_to_user_id=body.assigned_to_user_id,
         due_date=body.due_date,
         sla_deadline=body.sla_deadline,
+        currency=asset.currency,
         created_by_user_id=ctx.user.id,
         assigned_at=now if body.assigned_to_user_id else None,
         created_at=now,
@@ -309,6 +367,20 @@ def create_work_order(
     return wo
 
 
+def _validate_work_order_assignee(
+    session: SessionDep, organization_id: UUID, user_id: UUID | None
+) -> None:
+    member = validate_custodian_in_org(session, organization_id, user_id)
+    if member and member.role not in {
+        OrganizationRole.admin,
+        OrganizationRole.asset_manager,
+        OrganizationRole.technician,
+    }:
+        raise HTTPException(
+            422, "Choose an active member who can execute maintenance work."
+        )
+
+
 @router.patch("/work-orders/{wo_id}", response_model=WorkOrderPublic)
 def update_work_order(
     *,
@@ -328,7 +400,23 @@ def update_work_order(
             status_code=status.HTTP_404_NOT_FOUND, detail="Work order not found"
         )
 
-    update_data = body.model_dump(exclude_unset=True)
+    asset = get_active_asset_or_400(
+        session, ctx.organization.id, wo.asset_id, lock=True
+    )
+    session.refresh(wo, with_for_update=True)
+    update_data = body.model_dump(exclude_unset=True, exclude={"currency"})
+    if body.currency is not None or "expense_amount" in update_data:
+        currency = require_asset_currency(asset, body.currency)
+        if "expense_amount" in update_data:
+            if wo.expense_amount is not None and wo.currency.upper() != currency:
+                raise HTTPException(
+                    409,
+                    "This work order has a historical expense in another currency. Review it before changing the amount.",
+                )
+            update_data["expense_amount"] = (
+                float(body.expense_amount) if body.expense_amount is not None else None
+            )
+            update_data["currency"] = currency
     now = get_datetime_utc()
 
     if (
@@ -350,11 +438,12 @@ def update_work_order(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail="Only Administrators and Asset Managers can reassign work orders",
             )
-        validate_custodian_in_org(
+        _validate_work_order_assignee(
             session, ctx.organization.id, update_data["assigned_to_user_id"]
         )
         wo.assigned_at = now if update_data["assigned_to_user_id"] else None
 
+    reopen_reason = None
     if "status" in update_data and update_data["status"] is not None:
         current_st = WorkOrderStatus(wo.status)
         next_st = update_data["status"]
@@ -370,6 +459,8 @@ def update_work_order(
         validate_work_order_transition(
             current_st, next_st, update_data.get("reopen_reason")
         )
+        if current_st in {WorkOrderStatus.resolved, WorkOrderStatus.verified} and next_st == WorkOrderStatus.in_progress:
+            reopen_reason = (body.reopen_reason or "").strip()
         update_data["status"] = next_st.value
 
         if next_st == WorkOrderStatus.in_progress and wo.started_at is None:
@@ -378,10 +469,8 @@ def update_work_order(
             wo.resolved_at = now
         elif next_st == WorkOrderStatus.verified:
             wo.verified_at = now
-            asset = session.get(Asset, wo.asset_id)
             if (
-                asset
-                and asset.status == AssetStatus.in_maintenance.value
+                asset.status == AssetStatus.in_maintenance.value
                 and not has_blocking_operational_issues(
                     session,
                     ctx.organization.id,
@@ -396,17 +485,21 @@ def update_work_order(
     if "priority" in update_data and update_data["priority"] is not None:
         update_data["priority"] = update_data["priority"].value
 
+    update_data.pop("reopen_reason", None)
     wo.sqlmodel_update(update_data)
     wo.updated_at = now
     session.add(wo)
 
+    summary = f"Work order {wo.wo_number} status: {wo.status}"
+    if reopen_reason:
+        summary += f". Reopened: {reopen_reason}"
     record_asset_event(
         session,
         organization_id=ctx.organization.id,
         asset_id=wo.asset_id,
         actor_user_id=ctx.user.id,
         event_type=AssetEventType.work_order_updated,
-        summary=f"Work order {wo.wo_number} status: {wo.status}",
+        summary=summary,
     )
 
     session.commit()
@@ -448,7 +541,7 @@ def create_inspection(
     body: InspectionCreate,
     ctx: OrgContext = OpsExecutionCtx,
 ) -> Any:
-    get_active_asset_or_400(session, ctx.organization.id, body.asset_id)
+    get_active_asset_or_400(session, ctx.organization.id, body.asset_id, lock=True)
     validate_custodian_in_org(session, ctx.organization.id, body.inspector_user_id)
     now = get_datetime_utc()
     insp = Inspection(
@@ -491,6 +584,7 @@ def complete_inspection(
 
     if insp.status == InspectionStatus.completed.value:
         raise HTTPException(409, "Inspection is already completed")
+    get_active_asset_or_400(session, ctx.organization.id, insp.asset_id, lock=True)
 
     now = get_datetime_utc()
     insp.status = InspectionStatus.completed.value
@@ -551,6 +645,9 @@ def convert_failed_inspection_to_work_order(
         existing_wo = session.get(WorkOrder, insp.linked_work_order_id)
         if existing_wo:
             return existing_wo
+    asset = get_active_asset_or_400(
+        session, ctx.organization.id, insp.asset_id, lock=True
+    )
 
     now = get_datetime_utc()
     wo = WorkOrder(
@@ -564,6 +661,7 @@ def convert_failed_inspection_to_work_order(
         priority=WorkOrderPriority.high.value,
         status=WorkOrderStatus.open.value,
         source_inspection_id=insp.id,
+        currency=asset.currency,
         created_by_user_id=ctx.user.id,
         created_at=now,
         updated_at=now,
@@ -662,6 +760,7 @@ def request_transfer(
             ),
             AssetTransfer.from_site_id == asset.site_id,
             AssetTransfer.from_department_id == asset.department_id,
+            AssetTransfer.from_custodian_user_id == asset.custodian_user_id,
             AssetTransfer.to_site_id == body.to_site_id,
             AssetTransfer.to_department_id == body.to_department_id,
             AssetTransfer.to_custodian_user_id == body.to_custodian_user_id,
@@ -677,6 +776,9 @@ def request_transfer(
         asset_id=asset.id,
         from_site_id=asset.site_id,
         from_department_id=asset.department_id,
+        from_custodian_user_id=asset.custodian_user_id,
+        custodian_snapshot_recorded=True,
+        destination_custodian_requested=body.to_custodian_user_id is not None,
         to_site_id=body.to_site_id,
         to_department_id=body.to_department_id,
         to_custodian_user_id=body.to_custodian_user_id,
@@ -821,6 +923,22 @@ def receive_transfer(
         transfer.from_department_id,
     ):
         raise HTTPException(409, "Asset location changed after the transfer request")
+    if transfer.destination_custodian_requested and transfer.to_custodian_user_id is None:
+        raise HTTPException(409, "The destination custodian is no longer available. Cancel and submit a new transfer.")
+    if transfer.to_custodian_user_id is not None:
+        if (
+            not transfer.custodian_snapshot_recorded
+            or asset.custodian_user_id != transfer.from_custodian_user_id
+        ):
+            raise HTTPException(
+                409,
+                "The original custodian cannot be confirmed. Cancel and submit a new transfer.",
+            )
+        validate_custodian_in_org(
+            session, ctx.organization.id, transfer.to_custodian_user_id, lock=True
+        )
+    validate_site_in_org(session, ctx.organization.id, transfer.to_site_id)
+    validate_department_in_org(session, ctx.organization.id, transfer.to_department_id)
     now = get_datetime_utc()
     if transfer.to_site_id is not None:
         asset.site_id = transfer.to_site_id
@@ -846,6 +964,46 @@ def receive_transfer(
         summary="Asset transfer received and location updated",
     )
 
+    session.commit()
+    session.refresh(transfer)
+    return transfer
+
+
+@router.post("/transfers/{transfer_id}/cancel", response_model=AssetTransferPublic)
+def cancel_transfer(
+    transfer_id: uuid.UUID,
+    body: AssetTransferCancel,
+    session: SessionDep,
+    ctx: OrgContext = AdminOrAssetManagerCtx,
+) -> Any:
+    """Close an approved transfer without changing the asset or its approval history."""
+    transfer = session.exec(
+        select(AssetTransfer)
+        .where(
+            AssetTransfer.id == transfer_id,
+            AssetTransfer.organization_id == ctx.organization.id,
+        )
+        .with_for_update()
+    ).first()
+    if not transfer:
+        raise HTTPException(404, "Transfer not found")
+    if transfer.status != TransferStatus.approved.value:
+        raise HTTPException(409, "Only approved transfers can be cancelled")
+    reason = body.reason.strip()
+    if len(reason) < 2:
+        raise HTTPException(422, "Enter a reason for cancelling the transfer")
+    transfer.status = TransferStatus.cancelled.value
+    transfer.cancellation_reason = reason
+    transfer.updated_at = get_datetime_utc()
+    session.add(transfer)
+    record_asset_event(
+        session,
+        organization_id=ctx.organization.id,
+        asset_id=transfer.asset_id,
+        actor_user_id=ctx.user.id,
+        event_type=AssetEventType.transfer_cancelled,
+        summary=f"Asset transfer cancelled: {reason}",
+    )
     session.commit()
     session.refresh(transfer)
     return transfer

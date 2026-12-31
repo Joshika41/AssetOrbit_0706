@@ -20,9 +20,14 @@ import {
   AssetsService,
   type InspectionOutcome,
   LifecycleService,
+  type OrganizationMemberPublic,
+  OrganizationsService,
   type PreventiveIntervalUnit,
+  type PreventiveSchedulePublic,
   type WorkOrderPriority,
+  type WorkOrderPublic,
   type WorkOrderStatus,
+  type WorkOrderUpdate,
 } from "@/client"
 import { PageHeader } from "@/components/Common/PageHeader"
 import {
@@ -36,6 +41,14 @@ import {
 } from "@/components/Common/StatusBadge"
 import { Distribution, Panel } from "@/components/Orbital/Intelligence"
 import { Button } from "@/components/ui/button"
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { LoadingButton } from "@/components/ui/loading-button"
@@ -48,6 +61,7 @@ import {
 } from "@/components/ui/select"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { useOrganization } from "@/contexts/OrganizationContext"
+import useAuth from "@/hooks/useAuth"
 import useCustomToast from "@/hooks/useCustomToast"
 import { useEvidenceTarget } from "@/hooks/useEvidenceTarget"
 import { cn } from "@/lib/utils"
@@ -58,7 +72,7 @@ export const Route = createFileRoute("/_layout/maintenance")({
   head: () => ({
     meta: [
       {
-        title: "Maintenance & Inspections — AssetOrbit",
+        title: "Maintenance & Inspections â€” AssetOrbit",
       },
     ],
   }),
@@ -90,14 +104,51 @@ const PRIORITY_BADGE: Record<WorkOrderPriority, string> = {
 }
 
 function fmtDate(iso?: string | null) {
-  if (!iso) return "—"
+  if (!iso) return "â€”"
   const d = new Date(iso)
-  if (Number.isNaN(d.getTime())) return "—"
+  if (Number.isNaN(d.getTime())) return "â€”"
   return d.toLocaleDateString(undefined, {
     year: "numeric",
     month: "short",
     day: "numeric",
   })
+}
+
+type MaintenanceAction =
+  | { kind: "complete"; schedule: PreventiveSchedulePublic; currency?: string }
+  | {
+      kind: "resolve" | "reopen" | "assign"
+      order: WorkOrderPublic
+      currency?: string
+    }
+
+function AssigneeSelect({
+  members,
+  value,
+  onChange,
+}: {
+  members: OrganizationMemberPublic[]
+  value: string
+  onChange: (value: string) => void
+}) {
+  return (
+    <div className="space-y-1.5">
+      <Label htmlFor="wo-assignee">Assigned technician</Label>
+      <Select value={value} onValueChange={onChange}>
+        <SelectTrigger id="wo-assignee">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value="none">Unassigned</SelectItem>
+          {members.map((member) => (
+            <SelectItem key={member.user_id} value={member.user_id}>
+              {member.full_name || member.email}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    </div>
+  )
 }
 
 function MaintenancePage() {
@@ -132,6 +183,9 @@ function MaintenanceWorkspace({
 
   const orgId = activeOrg.id
   const evidence = useEvidenceTarget()
+  const { user } = useAuth()
+  const [action, setAction] = useState<MaintenanceAction | null>(null)
+  const [reassignment, setReassignment] = useState("none")
   const canExecute =
     activeOrg.role === "admin" ||
     activeOrg.role === "asset_manager" ||
@@ -160,6 +214,22 @@ function MaintenanceWorkspace({
   // Create Inspection form
   const [inspAssetId, setInspAssetId] = useState("")
   const [inspTitle, setInspTitle] = useState("")
+
+  const [woAssignee, setWoAssignee] = useState("none")
+  const [woDue, setWoDue] = useState("")
+  const [woSla, setWoSla] = useState("")
+  const membersQuery = useQuery({
+    queryKey: ["org", orgId, "members"],
+    queryFn: async () =>
+      (await OrganizationsService.listMembers({ path: { org_id: orgId } }))
+        .data,
+    enabled: canManageStructure,
+  })
+  const assignees = (membersQuery.data?.data ?? []).filter(
+    (member) =>
+      member.is_active &&
+      ["admin", "asset_manager", "technician"].includes(member.role),
+  )
 
   const assetsQuery = useQuery({
     queryKey: ["org", orgId, "assets", "lifecycle-select"],
@@ -206,6 +276,16 @@ function MaintenanceWorkspace({
     void queryClient.invalidateQueries({ queryKey: ["org", orgId, "actions"] })
   }
 
+  const invalidateCosts = () => {
+    void queryClient.invalidateQueries({
+      queryKey: ["org", orgId, "asset-costs"],
+    })
+    void queryClient.invalidateQueries({
+      queryKey: ["org", orgId, "asset-events"],
+    })
+    void queryClient.invalidateQueries({ queryKey: ["cost-summary", orgId] })
+  }
+
   const createSchedMutation = useMutation({
     mutationFn: async () =>
       LifecycleService.createPreventiveSchedule({
@@ -215,7 +295,7 @@ function MaintenanceWorkspace({
           title: schedTitle.trim(),
           interval_unit: schedInterval,
           interval_value: 1,
-          next_due_date: new Date(`${schedDueDate}T09:00:00Z`).toISOString(),
+          next_due_date: new Date(`${schedDueDate}T09:00:00`).toISOString(),
         },
       }),
     onSuccess: () => {
@@ -231,16 +311,30 @@ function MaintenanceWorkspace({
   })
 
   const completeSchedMutation = useMutation({
-    mutationFn: async (scheduleId: string) =>
+    mutationFn: async ({
+      schedule,
+      notes,
+      amount,
+    }: {
+      schedule: PreventiveSchedulePublic
+      notes: string
+      amount: string
+    }) =>
       LifecycleService.completePreventiveSchedule({
-        path: { org_id: orgId, schedule_id: scheduleId },
-        body: { notes: "Completed via Maintenance workspace" },
+        path: { org_id: orgId, schedule_id: schedule.id },
+        body: {
+          expected_due_date: schedule.next_due_date,
+          notes: notes.trim() || null,
+          expense_amount: amount || null,
+        },
       }),
     onSuccess: () => {
       void queryClient.invalidateQueries({
         queryKey: ["org", orgId, "preventive-schedules"],
       })
       invalidateReadiness()
+      invalidateCosts()
+      setAction(null)
       showSuccessToast("Preventive maintenance completed; next due updated")
     },
     onError: handleError.bind(showErrorToast),
@@ -255,6 +349,9 @@ function MaintenanceWorkspace({
           title: woTitle.trim(),
           description: woDesc.trim(),
           priority: woPriority,
+          assigned_to_user_id: woAssignee === "none" ? null : woAssignee,
+          due_date: woDue ? new Date(woDue).toISOString() : null,
+          sla_deadline: woSla ? new Date(woSla).toISOString() : null,
         },
       }),
     onSuccess: (res) => {
@@ -264,6 +361,9 @@ function MaintenanceWorkspace({
       invalidateReadiness()
       setWoTitle("")
       setWoDesc("")
+      setWoAssignee("none")
+      setWoDue("")
+      setWoSla("")
       setShowCreateWo(false)
       showSuccessToast(`Opened ${res.data.wo_number}`)
     },
@@ -274,13 +374,15 @@ function MaintenanceWorkspace({
     mutationFn: async ({
       woId,
       status,
+      details,
     }: {
       woId: string
-      status: WorkOrderStatus
+      status?: WorkOrderStatus
+      details?: WorkOrderUpdate
     }) =>
       LifecycleService.updateWorkOrder({
         path: { org_id: orgId, wo_id: woId },
-        body: { status },
+        body: { status, ...details },
       }),
     onSuccess: (res) => {
       void queryClient.invalidateQueries({
@@ -288,7 +390,9 @@ function MaintenanceWorkspace({
       })
       void queryClient.invalidateQueries({ queryKey: ["org", orgId, "assets"] })
       invalidateReadiness()
-      showSuccessToast(`${res.data.wo_number} → ${res.data.status}`)
+      invalidateCosts()
+      setAction(null)
+      showSuccessToast(`${res.data.wo_number} updated`)
     },
     onError: handleError.bind(showErrorToast),
   })
@@ -324,7 +428,7 @@ function MaintenanceWorkspace({
           outcome,
           findings:
             outcome === "fail"
-              ? "Failed inspection check — follow-up required"
+              ? "Failed inspection check â€” follow-up required"
               : "Inspection passed",
         },
       }),
@@ -476,12 +580,12 @@ function MaintenanceWorkspace({
             className="mt-2 text-2xl font-bold tabular-nums text-foreground sm:text-[28px]"
             style={{ fontFamily: "var(--font-display)" }}
           >
-            {workOrdersQuery.data ? openWoCount : "—"}
+            {workOrdersQuery.data ? openWoCount : "â€”"}
           </p>
           <p className="mt-0.5 text-[11px] text-muted-foreground tabular-nums">
             {workOrdersQuery.data
               ? `${workOrders.length} total records`
-              : "Loading…"}
+              : "Loadingâ€¦"}
           </p>
         </div>
         <div className="rounded-xl border border-border bg-card p-3.5 sm:p-4">
@@ -496,7 +600,7 @@ function MaintenanceWorkspace({
             className="mt-2 text-2xl font-bold tabular-nums text-foreground sm:text-[28px]"
             style={{ fontFamily: "var(--font-display)" }}
           >
-            {workOrdersQuery.data ? criticalOpenWoCount : "—"}
+            {workOrdersQuery.data ? criticalOpenWoCount : "â€”"}
           </p>
           <p className="mt-0.5 text-[11px] text-muted-foreground">
             Open, active, or on hold
@@ -514,7 +618,7 @@ function MaintenanceWorkspace({
             className="mt-2 text-2xl font-bold tabular-nums text-foreground sm:text-[28px]"
             style={{ fontFamily: "var(--font-display)" }}
           >
-            {schedulesQuery.data ? overdueSchedules.length : "—"}
+            {schedulesQuery.data ? overdueSchedules.length : "â€”"}
           </p>
           <p className="mt-0.5 text-[11px] text-muted-foreground tabular-nums">
             {dueSoonSchedules.length} due within 7 days
@@ -532,7 +636,7 @@ function MaintenanceWorkspace({
             className="mt-2 text-2xl font-bold tabular-nums text-foreground sm:text-[28px]"
             style={{ fontFamily: "var(--font-display)" }}
           >
-            {inspectionsQuery.data ? failedUnlinkedInspections.length : "—"}
+            {inspectionsQuery.data ? failedUnlinkedInspections.length : "â€”"}
           </p>
           <p className="mt-0.5 text-[11px] text-muted-foreground">
             Failed inspections awaiting WO
@@ -579,6 +683,159 @@ function MaintenanceWorkspace({
         </Panel>
       ) : null}
 
+      <Dialog
+        open={Boolean(action)}
+        onOpenChange={(open) => {
+          if (!open) setAction(null)
+        }}
+      >
+        {action && (
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>
+                {action.kind === "complete"
+                  ? "Complete preventive maintenance"
+                  : action.kind === "resolve"
+                    ? "Resolve work order"
+                    : action.kind === "reopen"
+                      ? "Reopen work order"
+                      : "Assign work order"}
+              </DialogTitle>
+              <DialogDescription>
+                {action.kind === "complete"
+                  ? action.schedule.title
+                  : action.order.title}
+              </DialogDescription>
+            </DialogHeader>
+            <form
+              className="space-y-4"
+              onSubmit={(event) => {
+                event.preventDefault()
+                const form = new FormData(event.currentTarget)
+                const notes = String(form.get("notes") ?? "")
+                const amount = String(form.get("expense") ?? "")
+                if (action.kind === "complete") {
+                  completeSchedMutation.mutate({
+                    schedule: action.schedule,
+                    notes,
+                    amount,
+                  })
+                } else if (action.kind === "assign") {
+                  updateWoStatusMutation.mutate({
+                    woId: action.order.id,
+                    details: {
+                      assigned_to_user_id:
+                        reassignment === "none" ? null : reassignment,
+                    },
+                  })
+                } else if (action.kind === "reopen") {
+                  updateWoStatusMutation.mutate({
+                    woId: action.order.id,
+                    status: "in_progress",
+                    details: { reopen_reason: notes },
+                  })
+                } else {
+                  updateWoStatusMutation.mutate({
+                    woId: action.order.id,
+                    status: "resolved",
+                    details: {
+                      diagnosis:
+                        String(form.get("diagnosis") ?? "").trim() || null,
+                      resolution_notes: notes.trim() || null,
+                      ...(amount ? { expense_amount: amount } : {}),
+                    },
+                  })
+                }
+              }}
+            >
+              {action.kind === "assign" ? (
+                <AssigneeSelect
+                  members={assignees}
+                  value={reassignment}
+                  onChange={setReassignment}
+                />
+              ) : (
+                <>
+                  {action.kind === "resolve" && (
+                    <div className="space-y-1.5">
+                      <Label htmlFor="work-diagnosis">Diagnosis</Label>
+                      <textarea
+                        rows={3}
+                        className="w-full rounded-md border border-input bg-background p-2 text-sm focus-visible:ring-2 focus-visible:ring-ring"
+                        id="work-diagnosis"
+                        name="diagnosis"
+                        maxLength={1000}
+                        defaultValue={action.order.diagnosis ?? ""}
+                      />
+                    </div>
+                  )}
+                  <div className="space-y-1.5">
+                    <Label htmlFor="work-notes">
+                      {action.kind === "reopen"
+                        ? "Reopening reason"
+                        : action.kind === "resolve"
+                          ? "Resolution notes"
+                          : "Completion notes"}
+                    </Label>
+                    <textarea
+                      rows={3}
+                      className="w-full rounded-md border border-input bg-background p-2 text-sm focus-visible:ring-2 focus-visible:ring-ring"
+                      id="work-notes"
+                      name="notes"
+                      maxLength={action.kind === "reopen" ? 500 : 1000}
+                      required={action.kind === "reopen"}
+                      defaultValue={
+                        action.kind === "resolve"
+                          ? (action.order.resolution_notes ?? "")
+                          : ""
+                      }
+                    />
+                  </div>
+                  {action.kind !== "reopen" && (
+                    <div className="space-y-1.5">
+                      <Label htmlFor="work-expense">
+                        Expense ({action.currency || "asset currency"},
+                        optional)
+                      </Label>
+                      <Input
+                        id="work-expense"
+                        name="expense"
+                        type="number"
+                        min="0"
+                        step="0.01"
+                        defaultValue={
+                          action.kind === "resolve"
+                            ? (action.order.expense_amount ?? "")
+                            : ""
+                        }
+                      />
+                    </div>
+                  )}
+                </>
+              )}
+              <DialogFooter>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setAction(null)}
+                >
+                  Cancel
+                </Button>
+                <LoadingButton
+                  type="submit"
+                  loading={
+                    completeSchedMutation.isPending ||
+                    updateWoStatusMutation.isPending
+                  }
+                >
+                  Save
+                </LoadingButton>
+              </DialogFooter>
+            </form>
+          </DialogContent>
+        )}
+      </Dialog>
+
       {/* Expandable quick-create Work Order panel */}
       {canExecute && showCreateWo ? (
         <form
@@ -587,18 +844,18 @@ function MaintenanceWorkspace({
             if (!woAssetId) return
             createWoMutation.mutate()
           }}
-          className="grid gap-3 rounded-xl border border-primary/35 bg-card p-4 md:grid-cols-[1.1fr_1.1fr_1.3fr_0.8fr_auto] md:items-end"
+          className="grid gap-3 rounded-xl border border-primary/35 bg-card p-4 sm:grid-cols-2 lg:grid-cols-4 lg:items-end"
         >
           <div className="space-y-1.5">
-            <Label>Asset</Label>
+            <Label htmlFor="wo-asset">Asset</Label>
             <Select value={woAssetId} onValueChange={setWoAssetId}>
-              <SelectTrigger>
+              <SelectTrigger id="wo-asset">
                 <SelectValue placeholder="Select asset" />
               </SelectTrigger>
               <SelectContent>
                 {assets.map((a) => (
                   <SelectItem key={a.id} value={a.id}>
-                    {a.asset_code} · {a.name}
+                    {a.asset_code} Â· {a.name}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -640,6 +897,31 @@ function MaintenanceWorkspace({
                 <SelectItem value="critical">Critical</SelectItem>
               </SelectContent>
             </Select>
+          </div>
+          {canManageStructure && (
+            <AssigneeSelect
+              members={assignees}
+              value={woAssignee}
+              onChange={setWoAssignee}
+            />
+          )}
+          <div className="space-y-1.5">
+            <Label htmlFor="wo-due">Due date and time</Label>
+            <Input
+              type="datetime-local"
+              id="wo-due"
+              value={woDue}
+              onChange={(e) => setWoDue(e.target.value)}
+            />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="wo-sla">SLA deadline</Label>
+            <Input
+              type="datetime-local"
+              id="wo-sla"
+              value={woSla}
+              onChange={(e) => setWoSla(e.target.value)}
+            />
           </div>
           <LoadingButton type="submit" loading={createWoMutation.isPending}>
             <Plus className="size-4" aria-hidden="true" />
@@ -687,7 +969,7 @@ function MaintenanceWorkspace({
                   <Input
                     value={woSearch}
                     onChange={(e) => setWoSearch(e.target.value)}
-                    placeholder="Search WO #, title, or asset…"
+                    placeholder="Search WO #, title, or assetâ€¦"
                     aria-label="Search work orders"
                     className="h-9 pl-8 text-xs"
                   />
@@ -775,6 +1057,24 @@ function MaintenanceWorkspace({
                     const st = WO_STATUS_BADGE[wo.status]
                     const asset = assetById.get(wo.asset_id)
                     const isExpanded = expandedWoId === wo.id
+                    const canUpdate =
+                      canExecute &&
+                      asset?.status !== "retired" &&
+                      (canManageStructure ||
+                        !wo.assigned_to_user_id ||
+                        wo.assigned_to_user_id === user?.id)
+                    const assignee = assignees.find(
+                      (member) => member.user_id === wo.assigned_to_user_id,
+                    )
+                    const owner =
+                      wo.assigned_to_user_id === user?.id && user
+                        ? "Assigned to you"
+                        : wo.assigned_to_user_id
+                          ? wo.assigned_to_name ||
+                            assignee?.full_name ||
+                            assignee?.email ||
+                            "Assigned technician"
+                          : "Unassigned"
                     return (
                       <li
                         key={wo.id}
@@ -818,10 +1118,13 @@ function MaintenanceWorkspace({
                               {wo.title}
                             </p>
                             <p className="mt-0.5 text-xs text-muted-foreground">
-                              {asset ? asset.name : "Linked asset"} · Created{" "}
+                              {asset ? asset.name : "Linked asset"} Â· Created{" "}
                               <span className="tabular-nums">
                                 {fmtDate(wo.created_at)}
                               </span>
+                            </p>
+                            <p className="mt-0.5 text-xs text-muted-foreground">
+                              {owner}
                             </p>
                           </div>
 
@@ -829,6 +1132,29 @@ function MaintenanceWorkspace({
                             <div className="rounded-md border border-border/70 bg-muted/25 p-2.5 text-xs leading-relaxed text-foreground">
                               {wo.description ||
                                 "No additional description recorded."}
+                              {wo.due_date && (
+                                <p>
+                                  Due {new Date(wo.due_date).toLocaleString()}
+                                </p>
+                              )}
+                              {wo.sla_deadline && (
+                                <p>
+                                  SLA deadline{" "}
+                                  {new Date(wo.sla_deadline).toLocaleString()}
+                                </p>
+                              )}
+                              {wo.diagnosis && (
+                                <p>Diagnosis · {wo.diagnosis}</p>
+                              )}
+                              {wo.resolution_notes && (
+                                <p>Resolution · {wo.resolution_notes}</p>
+                              )}
+                              {wo.expense_amount != null && (
+                                <p>
+                                  Recorded expense · {wo.currency}{" "}
+                                  {wo.expense_amount}
+                                </p>
+                              )}
                             </div>
                           ) : null}
 
@@ -853,8 +1179,35 @@ function MaintenanceWorkspace({
                               )}
                             </button>
 
-                            {canExecute ? (
+                            {canUpdate ? (
                               <div className="flex flex-wrap items-center gap-1.5">
+                                {canManageStructure &&
+                                  wo.status !== "verified" && (
+                                    <Button
+                                      size="sm"
+                                      variant="outline"
+                                      onClick={() => {
+                                        setReassignment(
+                                          assignee ? assignee.user_id : "none",
+                                        )
+                                        setAction({ kind: "assign", order: wo })
+                                      }}
+                                    >
+                                      Assign
+                                    </Button>
+                                  )}
+                                {(wo.status === "resolved" ||
+                                  wo.status === "verified") && (
+                                  <Button
+                                    size="sm"
+                                    variant="outline"
+                                    onClick={() =>
+                                      setAction({ kind: "reopen", order: wo })
+                                    }
+                                  >
+                                    Reopen
+                                  </Button>
+                                )}
                                 {wo.status === "open" ? (
                                   <Button
                                     size="sm"
@@ -889,9 +1242,10 @@ function MaintenanceWorkspace({
                                       size="sm"
                                       className="h-7 text-xs"
                                       onClick={() =>
-                                        updateWoStatusMutation.mutate({
-                                          woId: wo.id,
-                                          status: "resolved",
+                                        setAction({
+                                          kind: "resolve",
+                                          order: wo,
+                                          currency: asset?.currency,
                                         })
                                       }
                                     >
@@ -952,21 +1306,21 @@ function MaintenanceWorkspace({
                     if (!schedAssetId || !schedDueDate) return
                     createSchedMutation.mutate()
                   }}
-                  className="grid gap-3 rounded-lg border border-border bg-muted/30 p-3.5 md:grid-cols-[1.2fr_1.3fr_0.8fr_0.9fr_auto] md:items-end"
+                  className="grid gap-3 rounded-lg border border-border bg-muted/30 p-3.5 sm:grid-cols-2 xl:grid-cols-3 sm:items-end"
                 >
                   <div className="space-y-1.5">
-                    <Label>Asset</Label>
+                    <Label htmlFor="schedule-asset">Asset</Label>
                     <Select
                       value={schedAssetId}
                       onValueChange={setSchedAssetId}
                     >
-                      <SelectTrigger>
+                      <SelectTrigger id="schedule-asset">
                         <SelectValue placeholder="Select asset" />
                       </SelectTrigger>
                       <SelectContent>
                         {assets.map((a) => (
                           <SelectItem key={a.id} value={a.id}>
-                            {a.asset_code} · {a.name}
+                            {a.asset_code} Â· {a.name}
                           </SelectItem>
                         ))}
                       </SelectContent>
@@ -1002,7 +1356,7 @@ function MaintenanceWorkspace({
                     </Select>
                   </div>
                   <div className="space-y-1.5">
-                    <Label htmlFor="sched-due">Next due</Label>
+                    <Label htmlFor="sched-due">Next due (9 a.m. local)</Label>
                     <Input
                       id="sched-due"
                       type="date"
@@ -1071,23 +1425,31 @@ function MaintenanceWorkspace({
                                 params={{ assetId: asset.id }}
                                 className="font-medium text-primary hover:underline"
                               >
-                                {asset.asset_code} · {asset.name}
+                                {asset.asset_code} Â· {asset.name}
                               </RouterLink>
                             ) : (
-                              "—"
+                              "â€”"
                             )}{" "}
-                            · Every {s.interval_value} {s.interval_unit} · Due{" "}
+                            Â· Every {s.interval_value} {s.interval_unit} Â· Due{" "}
                             <span className="orbital-mono text-foreground">
                               {fmtDate(s.next_due_date)}
                             </span>
                           </p>
                         </div>
-                        {canExecute ? (
+                        {canExecute &&
+                        s.is_active &&
+                        asset?.status !== "retired" ? (
                           <Button
                             size="sm"
                             variant="outline"
                             disabled={completeSchedMutation.isPending}
-                            onClick={() => completeSchedMutation.mutate(s.id)}
+                            onClick={() =>
+                              setAction({
+                                kind: "complete",
+                                schedule: s,
+                                currency: asset?.currency,
+                              })
+                            }
                           >
                             <CheckCircle2
                               className="size-3.5"
@@ -1126,7 +1488,7 @@ function MaintenanceWorkspace({
                       <SelectContent>
                         {assets.map((a) => (
                           <SelectItem key={a.id} value={a.id}>
-                            {a.asset_code} · {a.name}
+                            {a.asset_code} Â· {a.name}
                           </SelectItem>
                         ))}
                       </SelectContent>
@@ -1201,12 +1563,12 @@ function MaintenanceWorkspace({
                                 params={{ assetId: asset.id }}
                                 className="font-medium text-primary hover:underline"
                               >
-                                {asset.asset_code} · {asset.name}
+                                {asset.asset_code} Â· {asset.name}
                               </RouterLink>
                             ) : (
-                              "—"
+                              "â€”"
                             )}
-                            {insp.findings ? ` · ${insp.findings}` : ""}
+                            {insp.findings ? ` Â· ${insp.findings}` : ""}
                           </p>
                         </div>
 
@@ -1287,7 +1649,7 @@ function MaintenanceWorkspace({
                           </p>
                           <p className="mt-0.5 truncate text-[11px] text-muted-foreground">
                             {asset
-                              ? `${asset.asset_code} · ${asset.name}`
+                              ? `${asset.asset_code} Â· ${asset.name}`
                               : "Asset"}
                           </p>
                         </div>
@@ -1332,7 +1694,7 @@ function MaintenanceWorkspace({
                       </p>
                       <p className="mt-0.5 text-muted-foreground">
                         {asset
-                          ? `${asset.asset_code} · ${asset.name}`
+                          ? `${asset.asset_code} Â· ${asset.name}`
                           : "Asset"}
                       </p>
                     </li>

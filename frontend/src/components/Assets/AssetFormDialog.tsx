@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 
 import {
   type AssetCriticality,
@@ -32,7 +32,13 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { useOrganization } from "@/contexts/OrganizationContext"
+import useAuth from "@/hooks/useAuth"
 import useCustomToast from "@/hooks/useCustomToast"
+import {
+  clearAssetDraft,
+  getAssetDraft,
+  saveAssetDraft,
+} from "@/lib/assetDraft"
 import { handleError } from "@/utils"
 
 interface AssetFormDialogProps {
@@ -44,8 +50,21 @@ interface AssetFormDialogProps {
 
 function toDateInput(iso?: string | null) {
   if (!iso) return ""
-  return iso.slice(0, 10)
+  return new Date(iso).toISOString().slice(0, 10)
 }
+
+const assetCurrencies = [
+  "INR",
+  "USD",
+  "EUR",
+  "GBP",
+  "AUD",
+  "CAD",
+  "CHF",
+  "CNY",
+  "JPY",
+  "SGD",
+]
 
 export function AssetFormDialog({
   orgId,
@@ -57,6 +76,12 @@ export function AssetFormDialog({
   const queryClient = useQueryClient()
   const { showSuccessToast, showErrorToast } = useCustomToast()
 
+  const { user } = useAuth()
+  const openedAsset = useRef<string | null>(null)
+  const expectedUpdatedAt = useRef<string | null>(null)
+  const [draftMessage, setDraftMessage] = useState("")
+  const { activeOrg, canManageStructure } = useOrganization()
+
   const [assetCode, setAssetCode] = useState("")
   const [name, setName] = useState("")
   const [description, setDescription] = useState("")
@@ -67,6 +92,7 @@ export function AssetFormDialog({
   const [model, setModel] = useState("")
   const [serialNumber, setSerialNumber] = useState("")
   const [purchaseCost, setPurchaseCost] = useState("")
+  const [currency, setCurrency] = useState("INR")
   const [acquisitionDate, setAcquisitionDate] = useState("")
   const [installationDate, setInstallationDate] = useState("")
   const [warrantyExpiry, setWarrantyExpiry] = useState("")
@@ -74,6 +100,15 @@ export function AssetFormDialog({
   const [status, setStatus] = useState<AssetStatus>("active")
 
   useEffect(() => {
+    if (!open) {
+      openedAsset.current = null
+      return
+    }
+    const identity = asset?.id ?? "new"
+    if (openedAsset.current === identity) return
+    openedAsset.current = identity
+    expectedUpdatedAt.current = asset?.updated_at ?? null
+    setDraftMessage("")
     if (asset) {
       setAssetCode(asset.asset_code)
       setName(asset.name)
@@ -84,6 +119,7 @@ export function AssetFormDialog({
       setManufacturer(asset.manufacturer ?? "")
       setModel(asset.model ?? "")
       setSerialNumber(asset.serial_number ?? "")
+      setCurrency(asset.currency)
       setPurchaseCost(
         asset.purchase_cost !== null && asset.purchase_cost !== undefined
           ? String(asset.purchase_cost)
@@ -105,15 +141,45 @@ export function AssetFormDialog({
       setModel("")
       setSerialNumber("")
       setPurchaseCost("")
+      setCurrency("INR")
       setAcquisitionDate("")
       setInstallationDate("")
       setWarrantyExpiry("")
       setCriticality("medium")
       setStatus("active")
     }
-  }, [asset])
+    const draft = user ? getAssetDraft(user.id, orgId, asset?.id ?? null) : null
+    if (draft && draft.revision === expectedUpdatedAt.current) {
+      setStatus(draft.status)
+      setCriticality(draft.criticality)
+      if (!asset) setCurrency(draft.currency)
+      setDraftMessage(
+        "Restored lifecycle selections. Re-enter text, financial values, and other details you had changed.",
+      )
+    } else if (draft) {
+      setDraftMessage(
+        "The asset changed while you were signed out. Review the latest record before editing.",
+      )
+    }
+  }, [asset, open, orgId, user])
 
-  const { activeOrg, canManageStructure } = useOrganization()
+  useEffect(() => {
+    if (
+      !open &&
+      canManageStructure &&
+      user &&
+      getAssetDraft(user.id, orgId, asset?.id ?? null)
+    ) {
+      onOpenChange(true)
+    }
+  }, [asset?.id, canManageStructure, onOpenChange, open, orgId, user])
+
+  const closeForm = (nextOpen: boolean) => {
+    if (!nextOpen && user && getAssetDraft(user.id, orgId, asset?.id ?? null))
+      clearAssetDraft()
+    onOpenChange(nextOpen)
+  }
+
   const categoriesQuery = useAssetCategories(orgId, open)
   const sitesQuery = useQuery({
     queryKey: ["org", orgId, "sites"],
@@ -142,6 +208,7 @@ export function AssetFormDialog({
         model: model.trim() || null,
         serial_number: serialNumber.trim() || null,
         purchase_cost: purchaseCost.trim() ? Number(purchaseCost) : null,
+        currency,
         acquisition_date: acquisitionDate
           ? new Date(`${acquisitionDate}T00:00:00Z`).toISOString()
           : null,
@@ -159,7 +226,11 @@ export function AssetFormDialog({
         return (
           await AssetsService.updateAsset({
             path: { org_id: orgId, asset_id: asset.id },
-            body: payload,
+            body: {
+              ...payload,
+              expected_updated_at:
+                expectedUpdatedAt.current ?? asset.updated_at,
+            },
           })
         ).data
       }
@@ -194,13 +265,13 @@ export function AssetFormDialog({
           ? `Updated ${saved.asset_code}`
           : `Registered ${saved.asset_code}`,
       )
-      onOpenChange(false)
+      closeForm(false)
     },
     onError: handleError.bind(showErrorToast),
   })
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={closeForm}>
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-[640px]">
         <DialogHeader>
           <DialogTitle style={{ fontFamily: "var(--font-display)" }}>
@@ -216,10 +287,25 @@ export function AssetFormDialog({
         <form
           onSubmit={(e) => {
             e.preventDefault()
+            if (user)
+              saveAssetDraft({
+                userId: user.id,
+                orgId,
+                assetId: asset?.id ?? null,
+                revision: expectedUpdatedAt.current,
+                status,
+                criticality,
+                currency,
+              })
             mutation.mutate()
           }}
           className="space-y-4"
         >
+          {draftMessage && (
+            <p role="status" className="text-sm text-muted-foreground">
+              {draftMessage}
+            </p>
+          )}
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-1.5">
               <Label htmlFor="asset-code">Asset code</Label>
@@ -335,7 +421,26 @@ export function AssetFormDialog({
 
           <div className="grid gap-4 sm:grid-cols-4">
             <div className="space-y-1.5">
-              <Label htmlFor="asset-cost">Purchase cost (USD)</Label>
+              <Label htmlFor="asset-currency">Asset currency</Label>
+              {isEdit ? (
+                <Input id="asset-currency" value={currency} readOnly />
+              ) : (
+                <Select value={currency} onValueChange={setCurrency}>
+                  <SelectTrigger id="asset-currency">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {assetCurrencies.map((code) => (
+                      <SelectItem key={code} value={code}>
+                        {code}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              )}
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="asset-cost">Purchase cost ({currency})</Label>
               <Input
                 id="asset-cost"
                 type="number"
@@ -378,12 +483,12 @@ export function AssetFormDialog({
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-1.5">
-              <Label>Criticality</Label>
+              <Label htmlFor="asset-criticality">Criticality</Label>
               <Select
                 value={criticality}
                 onValueChange={(v) => setCriticality(v as AssetCriticality)}
               >
-                <SelectTrigger>
+                <SelectTrigger id="asset-criticality">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -428,7 +533,7 @@ export function AssetFormDialog({
             <Button
               type="button"
               variant="outline"
-              onClick={() => onOpenChange(false)}
+              onClick={() => closeForm(false)}
               disabled={mutation.isPending}
             >
               Cancel

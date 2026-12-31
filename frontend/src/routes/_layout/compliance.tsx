@@ -20,6 +20,7 @@ import {
   AssetsService,
   ComplianceService,
   type ComplianceState,
+  type OrganizationRole,
   type RequirementType,
 } from "@/client"
 import { PageHeader } from "@/components/Common/PageHeader"
@@ -34,6 +35,14 @@ import {
 } from "@/components/Common/StatusBadge"
 import { Distribution, Panel } from "@/components/Orbital/Intelligence"
 import { Button } from "@/components/ui/button"
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { LoadingButton } from "@/components/ui/loading-button"
@@ -140,7 +149,7 @@ function ComplianceWorkspace({
   activeOrg,
   canManageStructure,
 }: {
-  activeOrg: { id: string; name: string }
+  activeOrg: { id: string; name: string; role: OrganizationRole }
   canManageStructure: boolean
 }) {
   const queryClient = useQueryClient()
@@ -148,6 +157,12 @@ function ComplianceWorkspace({
   const reduced = useReducedMotion()
   const orgId = activeOrg.id
   const evidence = useEvidenceTarget()
+  const canUpload = canManageStructure || activeOrg.role === "technician"
+  const [uploadTarget, setUploadTarget] = useState<{
+    assetId: string
+    requirementId: string
+    title: string
+  } | null>(null)
 
   const [search, setSearch] = useState("")
   const [stateFilter, setStateFilter] = useState("all")
@@ -209,6 +224,37 @@ function ComplianceWorkspace({
     onError: handleError.bind(showErrorToast),
   })
 
+  const uploadMutation = useMutation({
+    mutationFn: ({ file, expiry }: { file: File; expiry: string }) => {
+      if (!uploadTarget)
+        throw new Error("Select a requirement before uploading")
+      return ComplianceService.uploadAssetDocument({
+        path: { org_id: orgId, asset_id: uploadTarget.assetId },
+        body: {
+          file,
+          requirement_id: uploadTarget.requirementId,
+          title: uploadTarget.title,
+          ...(expiry
+            ? { expiry_date: new Date(`${expiry}T23:59:59`).toISOString() }
+            : {}),
+        },
+      })
+    },
+    onSuccess: () => {
+      for (const key of [
+        "compliance",
+        "readiness",
+        "asset-readiness",
+        "actions",
+        "documents",
+      ]) {
+        void queryClient.invalidateQueries({ queryKey: ["org", orgId, key] })
+      }
+      setUploadTarget(null)
+      showSuccessToast("Evidence uploaded for verification")
+    },
+    onError: handleError.bind(showErrorToast),
+  })
   const verifyMutation = useMutation({
     mutationFn: async ({
       docId,
@@ -647,6 +693,21 @@ function ComplianceWorkspace({
                       </td>
                       <td className="px-4 py-3 text-right">
                         <div className="inline-flex items-center gap-1.5">
+                          {canUpload && !item.document_id && (
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() =>
+                                setUploadTarget({
+                                  assetId: item.asset_id,
+                                  requirementId: item.requirement_id,
+                                  title: item.requirement_title,
+                                })
+                              }
+                            >
+                              Upload evidence
+                            </Button>
+                          )}
                           {canManageStructure &&
                           item.document_id &&
                           item.state === "pending_verification" ? (
@@ -704,6 +765,61 @@ function ComplianceWorkspace({
           </div>
         )}
       </section>
+      <Dialog
+        open={Boolean(uploadTarget)}
+        onOpenChange={(open) => {
+          if (!open) setUploadTarget(null)
+        }}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Upload compliance evidence</DialogTitle>
+            <DialogDescription>{uploadTarget?.title}</DialogDescription>
+          </DialogHeader>
+          <form
+            className="space-y-4"
+            onSubmit={(event) => {
+              event.preventDefault()
+              const values = new FormData(event.currentTarget)
+              const file = values.get("file")
+              if (file instanceof File && file.size > 0)
+                uploadMutation.mutate({
+                  file,
+                  expiry: String(values.get("expiry") ?? ""),
+                })
+            }}
+          >
+            <div className="space-y-1.5">
+              <Label htmlFor="evidence-file">Evidence file</Label>
+              <Input
+                id="evidence-file"
+                name="file"
+                type="file"
+                accept="application/pdf,image/png,image/jpeg"
+                required
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="evidence-expiry">
+                Expiry date (if applicable)
+              </Label>
+              <Input id="evidence-expiry" name="expiry" type="date" />
+            </div>
+            <DialogFooter>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setUploadTarget(null)}
+              >
+                Cancel
+              </Button>
+              <LoadingButton type="submit" loading={uploadMutation.isPending}>
+                Upload
+              </LoadingButton>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
     </motion.div>
   )
 }

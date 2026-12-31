@@ -149,6 +149,10 @@ export type AssetCostBreakdownPublic = {
      * Has Missing Cost Data
      */
     has_missing_cost_data: boolean;
+    /**
+     * Other Currencies
+     */
+    other_currencies?: Array<string>;
 };
 
 /**
@@ -349,7 +353,7 @@ export type AssetEventPublic = {
 /**
  * AssetEventType
  */
-export type AssetEventType = 'registered' | 'updated' | 'archived' | 'maintenance_completed' | 'work_order_created' | 'work_order_updated' | 'inspection_completed' | 'transfer_requested' | 'transfer_approved' | 'transfer_rejected' | 'transfer_completed' | 'document_uploaded' | 'document_renewed' | 'document_verified' | 'document_rejected' | 'photo_updated';
+export type AssetEventType = 'registered' | 'updated' | 'archived' | 'maintenance_completed' | 'work_order_created' | 'work_order_updated' | 'inspection_completed' | 'transfer_requested' | 'transfer_approved' | 'transfer_rejected' | 'transfer_completed' | 'transfer_cancelled' | 'document_uploaded' | 'document_renewed' | 'document_verified' | 'document_rejected' | 'photo_updated';
 
 /**
  * AssetEventsPublic
@@ -388,7 +392,7 @@ export type AssetExpenseCreate = {
     /**
      * Currency
      */
-    currency?: string;
+    currency?: string | null;
     /**
      * Incurred At
      */
@@ -610,6 +614,16 @@ export type AssetSummaryPublic = {
 };
 
 /**
+ * AssetTransferCancel
+ */
+export type AssetTransferCancel = {
+    /**
+     * Reason
+     */
+    reason: string;
+};
+
+/**
  * AssetTransferCreate
  */
 export type AssetTransferCreate = {
@@ -639,6 +653,14 @@ export type AssetTransferCreate = {
  * AssetTransferPublic
  */
 export type AssetTransferPublic = {
+    /**
+     * From Custodian User Id
+     */
+    from_custodian_user_id?: string | null;
+    /**
+     * Cancellation Reason
+     */
+    cancellation_reason?: string | null;
     /**
      * Id
      */
@@ -724,6 +746,10 @@ export type AssetTransfersPublic = {
  * AssetUpdate
  */
 export type AssetUpdate = {
+    /**
+     * Expected Updated At
+     */
+    expected_updated_at: string;
     /**
      * Asset Code
      */
@@ -2357,17 +2383,21 @@ export type PreventiveIntervalUnit = 'daily' | 'weekly' | 'monthly' | 'custom_da
  */
 export type PreventiveScheduleComplete = {
     /**
+     * Expected Due Date
+     */
+    expected_due_date: string;
+    /**
      * Notes
      */
     notes?: string | null;
     /**
      * Expense Amount
      */
-    expense_amount?: number | null;
+    expense_amount?: number | string | null;
     /**
      * Currency
      */
-    currency?: string;
+    currency?: string | null;
 };
 
 /**
@@ -2890,7 +2920,7 @@ export type Token = {
 /**
  * TransferStatus
  */
-export type TransferStatus = 'pending' | 'approved' | 'rejected' | 'completed';
+export type TransferStatus = 'cancelled' | 'pending' | 'approved' | 'rejected' | 'completed';
 
 /**
  * UpdatePassword
@@ -3119,6 +3149,10 @@ export type WorkOrderPublic = {
      */
     wo_number: string;
     /**
+     * Assigned To Name
+     */
+    assigned_to_name?: string | null;
+    /**
      * Title
      */
     title: string;
@@ -3220,7 +3254,11 @@ export type WorkOrderUpdate = {
     /**
      * Expense Amount
      */
-    expense_amount?: number | null;
+    expense_amount?: number | string | null;
+    /**
+     * Currency
+     */
+    currency?: string | null;
     /**
      * Reopen Reason
      */
@@ -5351,6 +5389,42 @@ export type lifecycleReceiveTransferResponses = {
 };
 
 export type lifecycleReceiveTransferResponse = lifecycleReceiveTransferResponses[keyof lifecycleReceiveTransferResponses];
+
+export type lifecycleCancelTransferData = {
+    body: AssetTransferCancel;
+    path: {
+        /**
+         * Transfer Id
+         */
+        transfer_id: string;
+        /**
+         * Org Id
+         *
+         * Organization UUID
+         */
+        org_id: string;
+    };
+    query?: never;
+    url: '/api/v1/organizations/{org_id}/transfers/{transfer_id}/cancel';
+};
+
+export type lifecycleCancelTransferErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type lifecycleCancelTransferError = lifecycleCancelTransferErrors[keyof lifecycleCancelTransferErrors];
+
+export type lifecycleCancelTransferResponses = {
+    /**
+     * Successful Response
+     */
+    200: AssetTransferPublic;
+};
+
+export type lifecycleCancelTransferResponse = lifecycleCancelTransferResponses[keyof lifecycleCancelTransferResponses];
 
 export type complianceListComplianceRequirementsData = {
     body?: never;

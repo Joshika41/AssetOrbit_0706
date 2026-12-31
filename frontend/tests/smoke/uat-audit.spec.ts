@@ -1,5 +1,10 @@
 import { randomUUID } from "node:crypto"
-import { type APIRequestContext, expect, test } from "@playwright/test"
+import {
+  type APIRequestContext,
+  expect,
+  type Page,
+  test,
+} from "@playwright/test"
 
 const api = "http://127.0.0.1:8003/api/v1"
 test.skip(
@@ -202,6 +207,376 @@ test("final acceptance opens the relevant workspace for each organization role",
   }
 })
 
+test("Stage 5G roles collaborate on work and reconcile a single asset", async ({
+  browser,
+  request,
+}) => {
+  test.setTimeout(120_000)
+  const owner = await account(request)
+  const manager = await account(request)
+  const technician = await account(request)
+  const auditor = await account(request)
+  async function signIn(page: Page, user: Awaited<ReturnType<typeof account>>) {
+    await page.goto("/login")
+    await page.locator("input[type=email]").fill(user.email)
+    await page.locator("input[type=password]").fill(user.password)
+    await page.getByRole("button", { name: "Sign in", exact: true }).click()
+    await expect(page).toHaveURL("http://localhost:8080/")
+  }
+  const baseURL = "http://localhost:8080"
+  const admin = await browser.newPage({ baseURL })
+  const management = await browser.newPage({ baseURL })
+  const tech = await browser.newPage({ baseURL })
+  const audit = await browser.newPage({ baseURL })
+  for (const page of [admin, management, tech, audit])
+    page.setDefaultTimeout(12_000)
+  try {
+    await signIn(admin, owner)
+    await admin.goto("/organizations")
+    await admin.getByRole("button", { name: "New Organization" }).click()
+    const create = admin.getByRole("dialog", { name: "Create Organization" })
+    await create
+      .getByLabel("Organization name")
+      .fill(`Stabilization ${randomUUID().slice(0, 8)}`)
+    const created = admin.waitForResponse(
+      (response) =>
+        response.url().endsWith("/organizations/") &&
+        response.request().method() === "POST",
+    )
+    await create.getByRole("button", { name: "Create Organization" }).click()
+    const response = await created
+    expect(response.status()).toBe(201)
+    const { id } = await response.json()
+    const root = `${api}/organizations/${id}`
+    const fixture = async (path: string, data: Record<string, string>) => {
+      const result = await request.post(root + path, {
+        headers: owner.headers,
+        data,
+      })
+      expect(result.status()).toBe(201)
+      return result.json()
+    }
+    await admin.getByRole("tab", { name: "Members & Roles" }).click()
+    const memberForm = admin
+      .locator("form")
+      .filter({ has: admin.getByLabel("Existing user email") })
+    for (const [user, role] of [
+      [manager, "Asset Manager"],
+      [technician, "Technician"],
+      [auditor, "Auditor / Viewer"],
+    ] as const) {
+      await memberForm.getByLabel("Existing user email").fill(user.email)
+      await memberForm.getByRole("combobox").first().click()
+      await admin.getByRole("option", { name: role, exact: true }).click()
+      const added = admin.waitForResponse(
+        (r) => r.url().endsWith("/members") && r.request().method() === "POST",
+      )
+      await memberForm.getByRole("button", { name: "Add Member" }).click()
+      expect((await added).status()).toBe(201)
+    }
+    const destination = await fixture("/sites", {
+      name: "Second workshop",
+      code: "WS2",
+    })
+    await fixture("/departments", {
+      name: "Operations",
+      code: "OPS",
+      site_id: destination.id,
+    })
+
+    await signIn(management, manager)
+    await management.goto("/assets")
+    await management
+      .getByRole("button", { name: "Register Asset", exact: true })
+      .click()
+    const assetForm = management.getByRole("dialog", { name: "Register Asset" })
+    await assetForm.getByLabel("Asset code").fill("STABLE-PUMP")
+    await assetForm.getByLabel("Asset name").fill("Stabilization pump")
+    await assetForm.getByLabel("Purchase cost (INR)").fill("1000")
+    await assetForm
+      .getByLabel("Installation", { exact: true })
+      .fill("2025-04-15")
+    await assetForm.getByRole("button", { name: "Add category" }).click()
+    const category = management.getByRole("dialog", {
+      name: "Add asset category",
+    })
+    await category.getByLabel("Category name").fill("Service pumps")
+    await category.getByLabel("Category code").fill("PUMPS")
+    await category.getByRole("button", { name: "Create category" }).click()
+    await expect(
+      assetForm.getByRole("combobox").filter({ hasText: "Service pumps" }),
+    ).toBeVisible()
+    const assetSaved = management.waitForResponse(
+      (r) => r.url().endsWith("/assets") && r.request().method() === "POST",
+    )
+    await assetForm
+      .getByRole("button", { name: "Register Asset", exact: true })
+      .click()
+    const assetResponse = await assetSaved
+    expect(assetResponse.status()).toBe(201)
+    const asset = await assetResponse.json()
+    const passport = `/assets/${asset.id}`
+
+    await management.goto("/maintenance")
+    await management
+      .getByRole("button", { name: "Open work order", exact: true })
+      .click()
+    await management
+      .getByRole("combobox", { name: "Asset", exact: true })
+      .click()
+    await management.getByRole("option", { name: /STABLE-PUMP/ }).click()
+    await management.getByLabel("Fault title").fill("Inspect pump seals")
+    await management
+      .getByLabel("Description", { exact: true })
+      .fill("Visible wear on the seal")
+    await management
+      .getByRole("combobox", { name: "Assigned technician" })
+      .click()
+    await management
+      .getByRole("option", { name: technician.email, exact: true })
+      .click()
+    await management.getByLabel("Due date and time").fill("2027-10-01T09:00")
+    await management.getByLabel("SLA deadline").fill("2027-10-02T09:00")
+    await management.getByRole("button", { name: "Create WO" }).click()
+    await expect(
+      management.getByText("Inspect pump seals", { exact: true }),
+    ).toBeVisible()
+    await management.goto(passport)
+    await management
+      .getByRole("button", { name: "Archive", exact: true })
+      .click()
+    await expect(
+      management
+        .getByRole("alert")
+        .filter({ hasText: "close or verify work orders" }),
+    ).toBeVisible()
+
+    await signIn(tech, technician)
+    await tech.goto("/maintenance")
+    const order = tech
+      .getByRole("listitem")
+      .filter({ hasText: "Inspect pump seals" })
+    await expect(order.getByText("Assigned to you")).toBeVisible()
+    await order.getByRole("button", { name: "Start", exact: true }).click()
+    await order.getByRole("button", { name: "Resolve", exact: true }).click()
+    const resolution = tech.getByRole("dialog", { name: "Resolve work order" })
+    await resolution.getByLabel("Diagnosis").fill("Worn seal")
+    await resolution
+      .getByLabel("Resolution notes")
+      .fill("Installed replacement seal")
+    await resolution.getByLabel(/Expense/).fill("75.01")
+    await resolution.getByRole("button", { name: "Save", exact: true }).click()
+    await expect(order.getByText("Resolved", { exact: true })).toBeVisible()
+    await expect(
+      order.getByRole("button", { name: "Verify", exact: true }),
+    ).toHaveCount(0)
+
+    await management.goto("/maintenance")
+    const managerOrder = management
+      .getByRole("listitem")
+      .filter({ hasText: "Inspect pump seals" })
+    await managerOrder
+      .getByRole("button", { name: "Verify", exact: true })
+      .click()
+    await expect(
+      managerOrder.getByText("Verified", { exact: true }),
+    ).toBeVisible()
+    await management.getByRole("tab", { name: /Preventive/ }).click()
+    await management
+      .getByRole("combobox", { name: "Asset", exact: true })
+      .click()
+    await management.getByRole("option", { name: /STABLE-PUMP/ }).click()
+    await management
+      .getByLabel("Schedule title")
+      .fill("Seal preventive service")
+    await management.getByLabel("Next due").fill("2027-10-01")
+    const scheduled = management.waitForResponse(
+      (r) =>
+        r.url().endsWith("/preventive-schedules") &&
+        r.request().method() === "POST",
+    )
+    await management
+      .getByRole("tabpanel")
+      .getByRole("button", { name: "Add", exact: true })
+      .click()
+    expect((await scheduled).status()).toBe(201)
+
+    await tech.goto("/maintenance")
+    await tech.getByRole("tab", { name: /Preventive/ }).click()
+    await tech.getByRole("button", { name: "Complete occurrence" }).click()
+    const completion = tech.getByRole("dialog", {
+      name: "Complete preventive maintenance",
+    })
+    await completion.getByLabel("Completion notes").fill("Seal checked")
+    await completion.getByLabel(/Expense/).fill("50.25")
+    await completion.getByRole("button", { name: "Save", exact: true }).click()
+    await expect(completion).toBeHidden()
+
+    await management.goto(passport)
+    await management.getByRole("tab", { name: "Costs", exact: true }).click()
+    await expect(
+      management.getByText("INR 1125.26", { exact: true }),
+    ).toBeVisible()
+    await management
+      .getByRole("button", { name: "Record expense", exact: true })
+      .click()
+    const expense = management.getByRole("dialog", {
+      name: "Record asset expense",
+    })
+    await expense.getByLabel("Description").fill("Pressure check supplies")
+    await expense.getByLabel("Amount (INR)").fill("10.50")
+    await expense.getByRole("button", { name: "Record expense" }).click()
+    await expect(
+      management.getByText("INR 1135.76", { exact: true }),
+    ).toBeVisible()
+    await management.goto("/costs")
+    await expect(management.getByText(/1,135\.76/).first()).toBeVisible()
+
+    await management.goto("/compliance")
+    await management.getByRole("button", { name: "Add requirement" }).click()
+    const requirement = management
+      .locator("form")
+      .filter({ has: management.getByLabel("Requirement title") })
+    await requirement
+      .getByLabel("Requirement title")
+      .fill("Pump safety evidence")
+    await requirement.getByRole("combobox").nth(1).click()
+    await management.getByRole("option", { name: /STABLE-PUMP/ }).click()
+    await requirement.getByRole("button", { name: "Save", exact: true }).click()
+    await expect(
+      management.getByText("Pump safety evidence", { exact: true }).first(),
+    ).toBeVisible()
+
+    await tech.goto("/compliance")
+    await tech.getByRole("button", { name: "Upload evidence" }).click()
+    const upload = tech.getByRole("dialog", {
+      name: "Upload compliance evidence",
+    })
+    await upload.getByLabel("Evidence file").setInputFiles({
+      name: "test-evidence.pdf",
+      mimeType: "application/pdf",
+      buffer: Buffer.from("%PDF-1.4\n% Disposable evidence\n%%EOF"),
+    })
+    await upload.getByLabel("Expiry date (if applicable)").fill("2028-10-01")
+    await upload.getByRole("button", { name: "Upload", exact: true }).click()
+    await expect(upload).toBeHidden()
+    await management.reload()
+    await management
+      .getByRole("button", { name: "Verify", exact: true })
+      .click()
+    await expect(
+      management.getByRole("button", { name: "Verify", exact: true }),
+    ).toHaveCount(0)
+    await management.goto(passport)
+    await management
+      .getByRole("tab", { name: "Readiness", exact: true })
+      .click()
+    await management.getByRole("button", { name: "Ask OrbitBrief" }).click()
+    await expect(
+      management.getByText(/'ready' under readiness-policy-v2/),
+    ).toBeVisible()
+    await management
+      .getByRole("button", { name: "OrbitGraph", exact: true })
+      .click()
+    await expect(
+      management.getByRole("dialog", { name: "OrbitGraph" }),
+    ).toBeVisible()
+    await management.keyboard.press("Escape")
+    await management
+      .getByRole("button", { name: "OrbitSim", exact: true })
+      .click()
+    await expect(
+      management.getByRole("dialog", { name: "OrbitSim" }),
+    ).toBeVisible()
+    await management.keyboard.press("Escape")
+
+    await management
+      .getByRole("tab", { name: "Identity & Specs", exact: true })
+      .click()
+    await expect(
+      management.getByText("Installation Date", { exact: true }),
+    ).toBeVisible()
+    await management.getByRole("button", { name: "Edit Asset" }).click()
+    const edit = management.getByRole("dialog", { name: "Edit STABLE-PUMP" })
+    await edit.getByRole("combobox", { name: "Criticality" }).click()
+    await management.getByRole("option", { name: "High", exact: true }).click()
+    await edit.getByLabel("Asset name").fill("Transient private form text")
+    await management.evaluate(() =>
+      localStorage.setItem("access_token", "invalid-disposable-fixture"),
+    )
+    await edit.getByRole("button", { name: "Save Changes" }).click()
+    await expect(management).toHaveURL(/\/login\?redirect=/)
+    await management.locator("input[type=email]").fill(manager.email)
+    await management.locator("input[type=password]").fill(manager.password)
+    await management
+      .getByRole("button", { name: "Sign in", exact: true })
+      .click()
+    await expect(edit).toBeVisible()
+    await expect(
+      edit.getByRole("combobox", { name: "Criticality" }),
+    ).toContainText("High")
+    await expect(edit.getByLabel("Asset name")).toHaveValue(
+      "Stabilization pump",
+    )
+    await edit.getByRole("button", { name: "Cancel", exact: true }).click()
+
+    await management.goto("/transfers")
+    await management
+      .getByRole("combobox", { name: "Asset", exact: true })
+      .click()
+    await management.getByRole("option", { name: /STABLE-PUMP/ }).click()
+    await management
+      .getByRole("combobox")
+      .filter({ hasText: "Keep current site" })
+      .click()
+    await management.getByRole("option", { name: "Second workshop" }).click()
+    await management
+      .getByRole("combobox", { name: "Destination department" })
+      .click()
+    await management
+      .getByRole("option", { name: "Operations", exact: true })
+      .click()
+    await management
+      .getByLabel("Reason", { exact: true })
+      .fill("Move for regular operation")
+    await management.getByRole("button", { name: "Request transfer" }).click()
+    await management
+      .getByRole("button", { name: "Approve", exact: true })
+      .click()
+    await tech.goto("/transfers")
+    await tech.getByRole("button", { name: "Confirm receipt" }).click()
+    await expect(tech.getByText("Read-only record")).toBeVisible()
+
+    await signIn(audit, auditor)
+    await audit.goto(passport)
+    await expect(
+      audit.getByText("Second workshop · Operations", { exact: true }),
+    ).toBeVisible()
+    await expect(
+      audit.getByRole("button", { name: "Archive", exact: true }),
+    ).toHaveCount(0)
+    await audit.goto("/reports")
+    const exportFile = audit.waitForEvent("download")
+    await audit.getByRole("button", { name: "Export CSV" }).click()
+    expect((await exportFile).suggestedFilename()).toMatch(/\.csv$/)
+
+    await management.goto(passport)
+    await management
+      .getByRole("button", { name: "Archive", exact: true })
+      .click()
+    await expect(
+      management.getByText("Retired", { exact: true }).first(),
+    ).toBeVisible()
+  } finally {
+    await Promise.all([
+      admin.close(),
+      management.close(),
+      tech.close(),
+      audit.close(),
+    ])
+  }
+})
+
 test("new tenant Asset Manager permissions and Passport OrbitBrief session", async ({
   page,
   request,
@@ -322,7 +697,11 @@ test("new tenant Asset Manager permissions and Passport OrbitBrief session", asy
     localStorage.setItem("access_token", "invalid-audit-token"),
   )
   await page.reload()
-  await expect(page).toHaveURL("http://localhost:8080/login")
+  await expect(page).toHaveURL(
+    (url) =>
+      url.pathname === "/login" &&
+      url.searchParams.get("redirect") === `/assets/${assetId}`,
+  )
 })
 
 test("operational records, private documents and retirement round trip", async ({
@@ -410,7 +789,10 @@ test("operational records, private documents and retirement round trip", async (
       })
     ).status(),
   ).toBe(404)
-  await call("PATCH", path, 200, { name: "Audit Pump Updated" })
+  await call("PATCH", path, 200, {
+    name: "Audit Pump Updated",
+    expected_updated_at: asset.updated_at,
+  })
   const req = await (
     await call("POST", "/compliance/requirements", 201, {
       title: "Audit certificate",
@@ -443,6 +825,7 @@ test("operational records, private documents and retirement round trip", async (
     })
   ).json()
   await call("POST", `/preventive-schedules/${schedule.id}/complete`, 200, {
+    expected_due_date: schedule.next_due_date,
     notes: "Audit completion",
   })
   const inspection = await (

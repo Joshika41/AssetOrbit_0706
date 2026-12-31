@@ -40,17 +40,18 @@ def validate_custodian_in_org(
     session: Session,
     organization_id: uuid.UUID,
     custodian_user_id: uuid.UUID | None,
+    *,
+    lock: bool = False,
 ) -> OrganizationMember | None:
     """Ensure a referenced custodian is an active member of this organization."""
     if custodian_user_id is None:
         return None
-    member = session.exec(
-        select(OrganizationMember).where(
-            OrganizationMember.organization_id == organization_id,
-            OrganizationMember.user_id == custodian_user_id,
-            OrganizationMember.is_active.is_(True),  # type: ignore[attr-defined]
-        )
-    ).first()
+    query = select(OrganizationMember).where(
+        OrganizationMember.organization_id == organization_id,
+        OrganizationMember.user_id == custodian_user_id,
+        OrganizationMember.is_active.is_(True),  # type: ignore[attr-defined]
+    )
+    member = session.exec(query.with_for_update() if lock else query).first()
     if not member:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,

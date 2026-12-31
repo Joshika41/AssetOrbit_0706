@@ -1,13 +1,15 @@
+from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 import pytest
 from fastapi.testclient import TestClient
 from sqlmodel import Session
 
 from app.core.config import settings
+from app.models import MaintenanceRecord
 from app.services import storage
 from tests.api.routes.test_industrial_workflows import Plant
 from tests.api.routes.test_industrial_workflows import plant as plant
@@ -46,7 +48,11 @@ def test_full_lifecycle_across_roles(
     edited = client.patch(
         plant.url + passport,
         headers=manager,
-        json={"category_id": category["id"], "installation_date": installed},
+        json={
+            "category_id": category["id"],
+            "installation_date": installed,
+            "expected_updated_at": plant.asset["updated_at"],
+        },
     )
     assert edited.status_code == 200
     installation_date = plant.get(passport, department)["installation_date"]
@@ -61,7 +67,7 @@ def test_full_lifecycle_across_roles(
     )
     plant.post(
         f"/preventive-schedules/{schedule['id']}/complete",
-        {"expense_amount": 85},
+        {"expected_due_date": schedule["next_due_date"], "expense_amount": 85},
         200,
         technician,
     )
@@ -200,10 +206,7 @@ def test_full_lifecycle_across_roles(
         }
 
 
-def test_observed_retry_and_retirement_leave_operational_side_effects(
-    plant: Plant,
-) -> None:
-    """Characterize existing gaps for owner review. These are not desired outcomes."""
+def test_preventive_completion_is_idempotent(plant: Plant) -> None:
     asset = plant.asset["id"]
     passport = f"/assets/{asset}"
     schedule = plant.post(
@@ -215,54 +218,201 @@ def test_observed_retry_and_retirement_leave_operational_side_effects(
         },
     )
     complete = f"/preventive-schedules/{schedule['id']}/complete"
-    first = plant.post(complete, {"expense_amount": 85}, 200)
-    repeated = plant.post(complete, {"expense_amount": 85}, 200)
-    assert repeated["id"] != first["id"] and repeated["due_date"] != first["due_date"]
+    body = {
+        "expected_due_date": schedule["next_due_date"],
+        "expense_amount": "85.01",
+        "notes": "Inspected",
+    }
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        first, repeated = pool.map(lambda _: plant.post(complete, body, 200), range(2))
+    assert first["id"] == repeated["id"]
+    plant.post(complete, {**body, "expense_amount": "99"}, 409)
+    assert plant.get("/maintenance-records")["count"] == 1
     assert Decimal(
         plant.get(passport + "/costs")["preventive_maintenance_cost"]
-    ) == Decimal("170.00")
+    ) == Decimal("85.01")
+    next_due = plant.get("/preventive-schedules")["data"][0]["next_due_date"]
+    following = plant.post(complete, {"expected_due_date": next_due}, 200)
+    assert following["id"] != first["id"]
+    assert datetime.fromisoformat(following["due_date"]) == datetime.fromisoformat(
+        next_due
+    )
 
+
+def test_retirement_requires_closing_current_work_and_transfers(plant: Plant) -> None:
+    asset = plant.asset["id"]
+    passport = f"/assets/{asset}"
     work = plant.post(
         "/work-orders",
-        {
-            "asset_id": asset,
-            "title": "Outstanding repair",
-            "description": "Replace gasket",
-            "priority": "high",
-        },
+        {"asset_id": asset, "title": "Repair", "description": "Replace gasket"},
     )
+    transfer = plant.post(
+        "/transfers",
+        {"asset_id": asset, "to_site_id": plant.sites[1]["id"], "reason": "Move asset"},
+    )
+    error = plant.post(passport + "/archive", {}, 409)
+    assert (
+        work["wo_number"] in error["detail"]
+        and "outstanding transfers" in error["detail"]
+    )
+    assert (
+        plant.client.patch(
+            plant.url + passport,
+            headers=plant.admin,
+            json={
+                "status": "retired",
+                "expected_updated_at": plant.get(passport)["updated_at"],
+            },
+        ).status_code
+        == 409
+    )
+    assert plant.get(passport)["status"] == "active"
+    for next_status in ("in_progress", "resolved", "verified"):
+        assert (
+            plant.client.patch(
+                plant.url + f"/work-orders/{work['id']}",
+                headers=plant.admin,
+                json={"status": next_status},
+            ).status_code
+            == 200
+        )
+    plant.post(passport + "/archive", {}, 409)
+    plant.post(f"/transfers/{transfer['id']}/reject", {}, 200)
     plant.post(passport + "/archive", {}, 200)
     assert plant.get(passport + "/readiness")["state"] == "not_applicable"
-    assert plant.get("/work-orders")["data"][0]["status"] == work["status"]
+    assert plant.get("/work-orders")["data"][0]["status"] == "verified"
     assert (
         plant.client.patch(
             plant.url + f"/work-orders/{work['id']}",
             headers=plant.admin,
-            json={"status": "in_progress"},
+            json={"status": "in_progress", "reopen_reason": "Observed again"},
         ).status_code
+        == 400
+    )
+    plant.post("/inspections", {"asset_id": asset, "title": "New inspection"}, 400)
+
+
+def test_stale_asset_edit_keeps_newer_value(plant: Plant) -> None:
+    path = f"/assets/{plant.asset['id']}"
+    body = {"expected_updated_at": plant.get(path)["updated_at"], "name": "Newer name"}
+    assert (
+        plant.client.patch(plant.url + path, headers=plant.admin, json=body).status_code
         == 200
     )
+    stale = plant.client.patch(
+        plant.url + path, headers=plant.admin, json={**body, "name": "Stale name"}
+    )
+    assert stale.status_code == 409
+    assert plant.get(path)["name"] == "Newer name"
 
 
-def test_observed_preventive_expense_is_counted_under_asset_currency(
-    plant: Plant,
-) -> None:
-    """Demonstrate mislabelled costs without requiring a choice of exchange policy."""
-    asset = plant.asset["id"]
+def test_financial_activity_uses_asset_currency(plant: Plant) -> None:
+    asset = plant.post(
+        "/assets",
+        {
+            "name": "INR pump",
+            "asset_code": "INR-PUMP",
+            "currency": "INR",
+            "purchase_cost": 0,
+        },
+    )
+    path = f"/assets/{asset['id']}"
     schedule = plant.post(
         "/preventive-schedules",
         {
-            "asset_id": asset,
+            "asset_id": asset["id"],
             "title": "Test service",
             "next_due_date": datetime.now(UTC).isoformat(),
         },
     )
-    record = plant.post(
-        f"/preventive-schedules/{schedule['id']}/complete",
-        {"expense_amount": 50, "currency": "EUR"},
-        200,
+    complete = f"/preventive-schedules/{schedule['id']}/complete"
+    body = {"expected_due_date": schedule["next_due_date"], "expense_amount": "50.25"}
+    plant.post(complete, {**body, "currency": "EUR"}, 422)
+    assert plant.get("/maintenance-records")["count"] == 0
+    assert plant.post(complete, body, 200)["currency"] == "INR"
+    expense = {
+        "asset_id": asset["id"],
+        "expense_type": "other",
+        "description": "Invoice",
+        "amount": "0",
+    }
+    plant.post("/costs/expenses", {**expense, "currency": "USD"}, 422)
+    assert plant.post("/costs/expenses", expense)["currency"] == "INR"
+    work = plant.post(
+        "/work-orders",
+        {"asset_id": asset["id"], "title": "Test repair", "description": "Seal"},
     )
-    assert record["currency"] == "EUR"
-    costs = plant.get(f"/assets/{asset}/costs")
-    assert costs["currency"] == plant.asset["currency"] == "USD"
-    assert Decimal(costs["preventive_maintenance_cost"]) == Decimal("50.00")
+    url = plant.url + f"/work-orders/{work['id']}"
+    assert (
+        plant.client.patch(
+            url,
+            headers=plant.admin,
+            json={"expense_amount": "75.01", "currency": "USD"},
+        ).status_code
+        == 422
+    )
+    update = plant.client.patch(
+        url, headers=plant.admin, json={"expense_amount": "75.01"}
+    )
+    assert update.status_code == 200 and update.json()["currency"] == "INR"
+    assert (
+        plant.client.patch(
+            plant.url + path,
+            headers=plant.admin,
+            json={"currency": "USD", "expected_updated_at": asset["updated_at"]},
+        ).status_code
+        == 409
+    )
+    costs = plant.get(path + "/costs")
+    assert costs["currency"] == "INR" and Decimal(costs["acquisition_cost"]) == 0
+    assert Decimal(costs["total_recorded_ownership_cost"]) == Decimal("125.26")
+    summary = plant.get("/costs/summary")
+    assert {
+        row["currency"]: Decimal(row["total_recorded_ownership"])
+        for row in summary["currency_totals"]
+    } == {"INR": Decimal("125.26"), "USD": Decimal("8500.00")}
+    assert [
+        (row["currency"], Decimal(row["total_cost"]))
+        for row in summary["monthly_expenditure"]
+    ] == [("INR", Decimal("125.26"))]
+
+    # Simulate a historic mismatch using only disposable fixture data.
+    record_id = plant.get("/maintenance-records")["data"][0]["id"]
+    legacy = plant.db.get(MaintenanceRecord, UUID(record_id))
+    assert legacy
+    legacy.currency = "EUR"
+    plant.db.add(legacy)
+    plant.db.commit()
+    breakdown = plant.get(path + "/costs")
+    assert breakdown["other_currencies"] == ["EUR"]
+    assert Decimal(breakdown["total_recorded_ownership_cost"]) == Decimal("75.01")
+    summary = plant.get("/costs/summary")
+    assert {
+        row["currency"]: Decimal(row["preventive_total"])
+        for row in summary["currency_totals"]
+    } == {"USD": Decimal("0"), "INR": Decimal("0"), "EUR": Decimal("50.25")}
+    assert plant.db.get(MaintenanceRecord, legacy.id).currency == "EUR"
+
+    report = plant.get("/reports/lifecycle_expenditure")
+    row = next(row for row in report["rows"] if row[0] == asset["asset_code"])
+    assert row[2] == "INR" and Decimal(row[-2]) == Decimal("75.01") and row[-1] == "EUR"
+    brief = plant.post(path + "/orbit-brief", {}, 200)
+    assert brief["mode"] == "rule_based"
+    assert (
+        "INR 75.01" in brief["summary"]
+        and "Expenses in EUR are excluded" in brief["summary"]
+    )
+
+    scenario = {
+        "asset_id": asset["id"],
+        "analysis_period_years": 2,
+        "immediate_repair_estimate": "25.10",
+        "existing_annual_maintenance": "10.25",
+        "replacement_quotation": "200",
+        "replacement_annual_maintenance": "0",
+    }
+    plant.post("/costs/scenarios/compare", {**scenario, "currency": "USD"}, 422)
+    comparison = plant.post("/costs/scenarios/compare", scenario, 200)
+    assert comparison["currency"] == "INR"
+    assert Decimal(comparison["retain_total_projected"]) == Decimal("45.60")
+    assert Decimal(comparison["historical_total_recorded"]) == Decimal("75.01")

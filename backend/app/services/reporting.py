@@ -251,6 +251,7 @@ def generate_report(
             "Corrective",
             "Other",
             "Total Recorded",
+            "Other Recorded Currencies",
         ]
         for a in assets:
             b = compute_asset_cost_breakdown(session, org.id, a)
@@ -265,6 +266,7 @@ def generate_report(
                 str(b.total_recorded_ownership_cost)
                 if b.total_recorded_ownership_cost is not None
                 else "—",
+                ", ".join(b.other_currencies),
             ])
         summary = {"assets_evaluated": len(rows)}
 

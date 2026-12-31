@@ -26,7 +26,9 @@ from app.services.costs import (
     compare_repair_vs_replace,
     compute_asset_cost_breakdown,
     compute_organization_cost_summary,
+    require_asset_currency,
 )
+from app.services.lifecycle import get_active_asset_or_400
 
 router = APIRouter(tags=["costs"])
 
@@ -50,14 +52,13 @@ def _get_scoped_asset(
     asset = session.get(Asset, asset_id)
     if not asset or asset.organization_id != org_ctx.organization.id:
         raise HTTPException(status_code=404, detail="Asset not found")
-    if (
-        org_ctx.role == OrganizationRole.department_manager
-        and (
-            org_ctx.membership.department_id is None
-            or asset.department_id != org_ctx.membership.department_id
-        )
+    if org_ctx.role == OrganizationRole.department_manager and (
+        org_ctx.membership.department_id is None
+        or asset.department_id != org_ctx.membership.department_id
     ):
-        raise HTTPException(status_code=403, detail="Asset outside your department scope")
+        raise HTTPException(
+            status_code=403, detail="Asset outside your department scope"
+        )
     return asset
 
 
@@ -104,14 +105,17 @@ def create_asset_expense(
     org_ctx: Annotated[OrgContext, Depends(require_org_roles(*_COST_WRITE_ROLES))],
     payload: AssetExpenseCreate,
 ) -> AssetExpense:
-    asset = _get_scoped_asset(session, org_ctx, payload.asset_id)
+    asset = get_active_asset_or_400(
+        session, org_ctx.organization.id, payload.asset_id, lock=True
+    )
+    currency = require_asset_currency(asset, payload.currency)
     expense = AssetExpense(
         organization_id=org_ctx.organization.id,
         asset_id=asset.id,
         expense_type=payload.expense_type,
         description=payload.description,
         amount=payload.amount,
-        currency=payload.currency.upper(),
+        currency=currency,
         created_by_user_id=org_ctx.user.id,
     )
     if payload.incurred_at is not None:
@@ -122,7 +126,7 @@ def create_asset_expense(
         organization_id=org_ctx.organization.id,
         asset_id=asset.id,
         event_type=AssetEventType.updated,
-        summary=f"Recorded {payload.expense_type} expense ({payload.currency.upper()} {payload.amount})",
+        summary=f"Recorded {payload.expense_type} expense ({currency} {payload.amount})",
         actor_user_id=org_ctx.user.id,
     )
     session.commit()
@@ -153,7 +157,9 @@ def save_cost_scenario(
     org_ctx: Annotated[OrgContext, Depends(require_org_roles(*_COST_WRITE_ROLES))],
     payload: CostScenarioCompareRequest,
 ) -> CostScenario:
-    asset = _get_scoped_asset(session, org_ctx, payload.asset_id)
+    asset = get_active_asset_or_400(
+        session, org_ctx.organization.id, payload.asset_id, lock=True
+    )
     comp = compare_repair_vs_replace(session, org_ctx.organization.id, asset, payload)
     scenario = CostScenario(
         organization_id=org_ctx.organization.id,

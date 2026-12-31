@@ -347,7 +347,15 @@ def assess(
         explanation = f"{len(warnings)} warning(s) require attention."
     elif not has_assessment_data:
         state = ReadinessState.insufficient_evidence
-        explanation = "Insufficient qualifying evidence for this lifecycle status."
+        if lifecycle == AssetStatus.draft:
+            explanation = "This asset is still a draft. Review its lifecycle status and confirm the recorded evidence with an asset manager."
+        else:
+            explanation = (
+                "No active preventive schedule, passed inspection, or valid verified "
+                "compliance evidence was available for this assessment. Review the "
+                "asset's Maintenance and Compliance records. Ask an authorized team "
+                "member to record applicable evidence if it exists."
+            )
     else:
         state = ReadinessState.ready
         explanation = (

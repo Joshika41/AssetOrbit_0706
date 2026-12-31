@@ -26,7 +26,10 @@ const handleApiError = (error: Error) => {
     localStorage.getItem("access_token")
   ) {
     localStorage.removeItem("access_token")
-    window.location.href = "/login"
+    const returnTo = window.location.pathname
+    window.location.href = returnTo.startsWith("/assets")
+      ? `/login?redirect=${encodeURIComponent(returnTo)}`
+      : "/login"
   }
 }
 const queryClient = new QueryClient({

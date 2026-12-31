@@ -4,7 +4,7 @@ from datetime import UTC, datetime
 from decimal import Decimal
 from enum import StrEnum
 
-from pydantic import EmailStr, field_validator
+from pydantic import AwareDatetime, EmailStr, field_validator
 from sqlalchemy import (
     CheckConstraint,
     Column,
@@ -440,6 +440,7 @@ class AssetEventType(StrEnum):
     transfer_approved = "transfer_approved"
     transfer_rejected = "transfer_rejected"
     transfer_completed = "transfer_completed"
+    transfer_cancelled = "transfer_cancelled"
     document_uploaded = "document_uploaded"
     document_renewed = "document_renewed"
     document_verified = "document_verified"
@@ -635,6 +636,7 @@ class AssetCreate(SQLModel):
 
 
 class AssetUpdate(SQLModel):
+    expected_updated_at: AwareDatetime
     asset_code: str | None = Field(default=None, min_length=1, max_length=60)
     name: str | None = Field(default=None, min_length=1, max_length=160)
     description: str | None = Field(default=None, max_length=1000)
@@ -780,6 +782,7 @@ class InspectionOutcome(StrEnum):
 
 
 class TransferStatus(StrEnum):
+    cancelled = "cancelled"
     pending = "pending"
     approved = "approved"
     rejected = "rejected"
@@ -847,9 +850,12 @@ class PreventiveScheduleCreate(SQLModel):
 
 
 class PreventiveScheduleComplete(SQLModel):
+    expected_due_date: AwareDatetime
     notes: str | None = Field(default=None, max_length=1000)
-    expense_amount: float | None = Field(default=None, ge=0)
-    currency: str = Field(default="USD", min_length=3, max_length=10)
+    expense_amount: Decimal | None = Field(
+        default=None, ge=0, max_digits=12, decimal_places=2
+    )
+    currency: str | None = Field(default=None, min_length=3, max_length=10)
 
 
 class PreventiveSchedulePublic(SQLModel):
@@ -1039,7 +1045,10 @@ class WorkOrderUpdate(SQLModel):
     status: WorkOrderStatus | None = None
     diagnosis: str | None = Field(default=None, max_length=1000)
     resolution_notes: str | None = Field(default=None, max_length=1000)
-    expense_amount: float | None = Field(default=None, ge=0)
+    expense_amount: Decimal | None = Field(
+        default=None, ge=0, max_digits=12, decimal_places=2
+    )
+    currency: str | None = Field(default=None, min_length=3, max_length=10)
     reopen_reason: str | None = Field(default=None, max_length=500)
 
 
@@ -1048,6 +1057,7 @@ class WorkOrderPublic(SQLModel):
     organization_id: uuid.UUID
     asset_id: uuid.UUID
     wo_number: str
+    assigned_to_name: str | None = None
     title: str
     description: str
     priority: WorkOrderPriority
@@ -1185,6 +1195,9 @@ class AssetTransfer(SQLModel, table=True):
         nullable=True,
         ondelete="SET NULL",
     )
+    from_custodian_user_id: uuid.UUID | None = None
+    custodian_snapshot_recorded: bool = False
+    destination_custodian_requested: bool = False
     to_site_id: uuid.UUID | None = Field(
         default=None, foreign_key="site.id", nullable=True, ondelete="SET NULL"
     )
@@ -1198,6 +1211,7 @@ class AssetTransfer(SQLModel, table=True):
         default=None, foreign_key="user.id", nullable=True, ondelete="SET NULL"
     )
     reason: str = Field(min_length=2, max_length=500)
+    cancellation_reason: str | None = Field(default=None, max_length=500)
     status: str = Field(default=TransferStatus.pending.value, max_length=24)
     requested_by_user_id: uuid.UUID = Field(
         foreign_key="user.id", nullable=False, ondelete="RESTRICT"
@@ -1234,7 +1248,13 @@ class AssetTransferCreate(SQLModel):
     reason: str = Field(min_length=2, max_length=500)
 
 
+class AssetTransferCancel(SQLModel):
+    reason: str = Field(min_length=2, max_length=500)
+
+
 class AssetTransferPublic(SQLModel):
+    from_custodian_user_id: uuid.UUID | None = None
+    cancellation_reason: str | None = None
     id: uuid.UUID
     organization_id: uuid.UUID
     asset_id: uuid.UUID
@@ -1648,8 +1668,8 @@ class AssetExpenseCreate(SQLModel):
     asset_id: uuid.UUID
     expense_type: str = Field(default="other", min_length=2, max_length=60)
     description: str = Field(min_length=2, max_length=300)
-    amount: Decimal = Field(ge=0)
-    currency: str = Field(default="USD", min_length=3, max_length=3)
+    amount: Decimal = Field(ge=0, max_digits=14, decimal_places=2)
+    currency: str | None = Field(default=None, min_length=3, max_length=10)
     incurred_at: datetime | None = None
 
 
@@ -1776,6 +1796,7 @@ class AssetCostBreakdownPublic(SQLModel):
     total_recorded_ownership_cost: Decimal | None
     repair_frequency: int
     has_missing_cost_data: bool
+    other_currencies: list[str] = Field(default_factory=list)
 
 
 class MonthlyExpenditurePublic(SQLModel):

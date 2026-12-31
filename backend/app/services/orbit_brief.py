@@ -81,6 +81,8 @@ def build_allowlisted_evidence(
         },
         "evidence_ids": [r.record_id for r in refs],
     }
+    if readiness.state.value == "insufficient_evidence":
+        payload["assessment_guidance"] = readiness.explanation
     if include_costs:
         costs = compute_asset_cost_breakdown(session, org.id, asset)
         payload["currency"] = costs.currency
@@ -90,6 +92,8 @@ def build_allowlisted_evidence(
             else "unrecorded"
         )
         payload["repair_frequency"] = costs.repair_frequency
+        if costs.other_currencies:
+            payload["other_cost_currencies"] = ", ".join(costs.other_currencies)
     return payload, refs
 
 
@@ -106,9 +110,13 @@ def _rule_based_brief(
         f"Asset {asset.asset_code} ({asset.criticality} criticality, {asset.status}) "
         f"is currently assessed as '{state}' under {READINESS_POLICY_VERSION} with {blockers} blocker(s) and {warnings} warning(s)."
     )
+    if "assessment_guidance" in payload:
+        summary += f" {payload['assessment_guidance']}"
     if "total_recorded_cost" in payload:
         cost_str = f"{payload['currency']} {payload['total_recorded_cost']}"
         summary += f" Total recorded ownership expenditure is {cost_str} across {payload['repair_frequency']} corrective work order(s)."
+    if "other_cost_currencies" in payload:
+        summary += f" Expenses in {payload['other_cost_currencies']} are excluded from that asset-currency total."
     disclaimer = "Deterministic rule-based evidence summary. Advisory only; does not modify readiness or financial records."
     if reason:
         disclaimer = f"{reason}. {disclaimer}"

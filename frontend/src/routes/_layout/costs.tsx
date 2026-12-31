@@ -716,8 +716,8 @@ function LifecycleCostsWorkspace({
                 Highest recorded asset spend
               </h2>
               <p className="text-xs text-muted-foreground">
-                Ranked from backend cost summary records. Unrecorded values are
-                labelled honestly.
+                Ranked within each currency. Unrecorded values are labelled
+                honestly.
               </p>
             </div>
             {summary.highest_cost_assets.length === 0 ? (

@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { createFileRoute, Link as RouterLink } from "@tanstack/react-router"
+import { isAxiosError } from "axios"
 import { Archive, ArrowLeft, ArrowRight, Pencil, Sparkles } from "lucide-react"
 import { lazy, Suspense, useRef, useState } from "react"
 
@@ -30,6 +31,17 @@ import {
 } from "@/components/Orbital"
 import { OrbitGraph } from "@/components/Orbital/OrbitGraph"
 import { Button } from "@/components/ui/button"
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+import { LoadingButton } from "@/components/ui/loading-button"
 
 const AnatomyExplorer = lazy(
   () => import("@/components/Immersive/AnatomyExplorer"),
@@ -70,12 +82,21 @@ function fmtDate(iso?: string | null) {
   })
 }
 
+function fmtAssetDate(iso?: string | null) {
+  return iso
+    ? new Date(iso).toLocaleDateString(undefined, { timeZone: "UTC" })
+    : "—"
+}
+
 function DigitalAssetPassportPage() {
   const { assetId } = Route.useParams()
   const queryClient = useQueryClient()
   const { activeOrg, canManageStructure } = useOrganization()
   const { showSuccessToast, showErrorToast } = useCustomToast()
   const [editOpen, setEditOpen] = useState(false)
+  const [retirementBlocked, setRetirementBlocked] = useState<string | null>(
+    null,
+  )
   const [activeTab, setActiveTab] = useState("identity")
   const briefAnchorRef = useRef<HTMLDivElement | null>(null)
 
@@ -124,6 +145,7 @@ function DigitalAssetPassportPage() {
         path: { org_id: orgId, asset_id: assetId },
       }),
     onSuccess: (res) => {
+      setRetirementBlocked(null)
       queryClient.invalidateQueries({
         queryKey: ["org", orgId, "asset", assetId],
       })
@@ -133,7 +155,19 @@ function DigitalAssetPassportPage() {
       queryClient.invalidateQueries({ queryKey: ["org", orgId, "assets"] })
       showSuccessToast(`Archived ${res.data.asset_code}`)
     },
-    onError: handleError.bind(showErrorToast),
+    onError: (error) => {
+      if (
+        isAxiosError<{ detail?: string }>(error) &&
+        error.response?.status === 409
+      ) {
+        setRetirementBlocked(
+          error.response.data.detail ??
+            "Close open work and transfers before retiring this asset.",
+        )
+      } else {
+        handleError.call(showErrorToast, error)
+      }
+    },
   })
 
   if (!activeOrg) {
@@ -231,6 +265,22 @@ function DigitalAssetPassportPage() {
         }
       />
 
+      {retirementBlocked && (
+        <div
+          role="alert"
+          className="space-y-2 rounded-lg border border-border bg-card p-3 text-sm"
+        >
+          <p>{retirementBlocked}</p>
+          <div className="flex flex-wrap gap-3">
+            <RouterLink to="/maintenance" className="text-primary underline">
+              Open Maintenance
+            </RouterLink>
+            <RouterLink to="/transfers" className="text-primary underline">
+              Open Transfers
+            </RouterLink>
+          </div>
+        </div>
+      )}
       <AssetIdentityHeader
         name={asset.name}
         assetTag={asset.asset_code}
@@ -332,7 +382,15 @@ function DigitalAssetPassportPage() {
                   Acquisition Date
                 </dt>
                 <dd className="orbital-mono mt-0.5 text-foreground">
-                  {fmtDate(asset.acquisition_date)}
+                  {fmtAssetDate(asset.acquisition_date)}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-xs text-muted-foreground">
+                  Installation Date
+                </dt>
+                <dd className="orbital-mono mt-0.5 text-foreground">
+                  {fmtAssetDate(asset.installation_date)}
                 </dd>
               </div>
               <div>
@@ -340,7 +398,7 @@ function DigitalAssetPassportPage() {
                   Warranty Expiry
                 </dt>
                 <dd className="orbital-mono mt-0.5 text-foreground">
-                  {fmtDate(asset.warranty_expiry)}
+                  {fmtAssetDate(asset.warranty_expiry)}
                 </dd>
               </div>
             </dl>
@@ -378,7 +436,11 @@ function DigitalAssetPassportPage() {
           </TabsContent>
 
           <TabsContent value="costs">
-            <PassportCostsSection orgId={orgId} assetId={assetId} />
+            <PassportCostsSection
+              orgId={orgId}
+              assetId={assetId}
+              canRecord={canManageStructure && asset.status !== "retired"}
+            />
           </TabsContent>
         </Tabs>
       </div>
@@ -514,10 +576,15 @@ function PassportReadinessSection({
 function PassportCostsSection({
   orgId,
   assetId,
+  canRecord,
 }: {
   orgId: string
   assetId: string
+  canRecord: boolean
 }) {
+  const [expenseOpen, setExpenseOpen] = useState(false)
+  const queryClient = useQueryClient()
+  const { showSuccessToast, showErrorToast } = useCustomToast()
   const { data, isLoading, isError } = useQuery({
     queryKey: ["org", orgId, "asset-costs", assetId],
     queryFn: async () => {
@@ -527,6 +594,36 @@ function PassportCostsSection({
       return res.data
     },
     enabled: Boolean(orgId && assetId),
+  })
+  const addExpense = useMutation({
+    mutationFn: ({
+      amount,
+      description,
+    }: {
+      amount: string
+      description: string
+    }) =>
+      CostsService.createAssetExpense({
+        path: { org_id: orgId },
+        body: {
+          asset_id: assetId,
+          amount,
+          description,
+          currency: data?.currency,
+        },
+      }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({
+        queryKey: ["org", orgId, "asset-costs", assetId],
+      })
+      void queryClient.invalidateQueries({
+        queryKey: ["org", orgId, "asset-events", assetId],
+      })
+      void queryClient.invalidateQueries({ queryKey: ["cost-summary", orgId] })
+      setExpenseOpen(false)
+      showSuccessToast("Expense recorded")
+    },
+    onError: handleError.bind(showErrorToast),
   })
 
   if (isLoading) return <LoadingPanelSkeleton rows={3} />
@@ -541,6 +638,16 @@ function PassportCostsSection({
 
   return (
     <div className="space-y-4">
+      {Boolean(data.other_currencies?.length) && (
+        <p
+          role="status"
+          className="rounded-lg border border-border bg-card p-3 text-sm"
+        >
+          Historical expenses in {data.other_currencies?.join(", ")} are
+          excluded from this asset-currency total. View the Costs workspace for
+          separate currency totals.
+        </p>
+      )}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <div className="rounded-lg border border-border/70 bg-card p-4">
           <p className="text-xs text-muted-foreground">Acquisition</p>
@@ -563,6 +670,12 @@ function PassportCostsSection({
           </p>
         </div>
         <div className="rounded-lg border border-border/70 bg-card p-4">
+          <p className="text-xs text-muted-foreground">Additional Expenses</p>
+          <p className="mt-1 font-mono text-lg font-semibold">
+            {data.currency} {data.other_expense_cost}
+          </p>
+        </div>
+        <div className="rounded-lg border border-border/70 bg-card p-4">
           <p className="text-xs text-muted-foreground">Total Recorded</p>
           <p className="mt-1 font-mono text-lg font-semibold">
             {data.total_recorded_ownership_cost !== null
@@ -571,6 +684,64 @@ function PassportCostsSection({
           </p>
         </div>
       </div>
+      {canRecord && (
+        <Button onClick={() => setExpenseOpen(true)}>Record expense</Button>
+      )}
+      <Dialog open={expenseOpen} onOpenChange={setExpenseOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Record asset expense</DialogTitle>
+            <DialogDescription>
+              Record an additional cost in {data.currency}.
+            </DialogDescription>
+          </DialogHeader>
+          <form
+            className="space-y-4"
+            onSubmit={(event) => {
+              event.preventDefault()
+              const input = new FormData(event.currentTarget)
+              addExpense.mutate({
+                amount: String(input.get("amount")),
+                description: String(input.get("description")).trim(),
+              })
+            }}
+          >
+            <div className="space-y-1.5">
+              <Label htmlFor="expense-description">Description</Label>
+              <Input
+                id="expense-description"
+                name="description"
+                minLength={2}
+                maxLength={300}
+                required
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="expense-amount">Amount ({data.currency})</Label>
+              <Input
+                id="expense-amount"
+                name="amount"
+                type="number"
+                min="0"
+                step="0.01"
+                required
+              />
+            </div>
+            <DialogFooter>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setExpenseOpen(false)}
+              >
+                Cancel
+              </Button>
+              <LoadingButton type="submit" loading={addExpense.isPending}>
+                Record expense
+              </LoadingButton>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
       <div className="flex items-center justify-between rounded-lg border border-border/70 bg-card p-4 text-sm">
         <span className="text-muted-foreground">
           Recorded corrective work orders: {data.repair_frequency}

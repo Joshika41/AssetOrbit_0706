@@ -172,14 +172,72 @@ def test_stale_transfer_does_not_overwrite_location(plant: Plant) -> None:
     plant.post(transfer_path + "/approve", {}, 200)
     new_site = plant.post("/sites", {"name": "Unexpected relocation", "code": "S3"})
     updated = plant.client.patch(
-        plant.url + path, headers=plant.admin, json={"site_id": new_site["id"]}
+        plant.url + path, headers=plant.admin, json={"site_id": new_site["id"], "expected_updated_at": plant.get(path)["updated_at"]}
     )
     assert updated.status_code == 200
     plant.post(transfer_path + "/receive", {}, 409)
     assert plant.get(path)["site_id"] == new_site["id"]
-    # Characterize the current recovery gap, not desirable transfer behavior.
     plant.post(transfer_path + "/reject", {}, 400)
-    assert plant.get("/transfers")["data"][0]["status"] == "approved"
+    auditor = plant.role("auditor")
+    reason = {"reason": "Source site has changed"}
+    plant.post(transfer_path + "/cancel", reason, 403, auditor)
+    plant.post(transfer_path + "/cancel", {"reason": "   "}, 422)
+    cancelled = plant.post(transfer_path + "/cancel", reason, 200)
+    assert (
+        cancelled["status"] == "cancelled"
+        and cancelled["cancellation_reason"] == reason["reason"]
+    )
+    plant.post(transfer_path + "/receive", {}, 400)
+    assert plant.get("/transfers")["data"][0]["status"] == "cancelled"
+    events = plant.get(path + "/events")["data"]
+    assert any(event["event_type"] == "transfer_cancelled" for event in events)
+
+
+def test_custodian_transfer_rechecks_original_and_destination_membership(
+    plant: Plant,
+) -> None:
+    client = plant.client
+    passport = f"/assets/{plant.asset['id']}"
+    destination = plant.role("technician")
+    recipient = client.get(
+        settings.API_V1_STR + "/users/me", headers=destination
+    ).json()["id"]
+    manager = client.get(settings.API_V1_STR + "/users/me", headers=plant.admin).json()[
+        "id"
+    ]
+    body = {
+        "asset_id": plant.asset["id"],
+        "to_custodian_user_id": recipient,
+        "reason": "Custody handover",
+    }
+    first = plant.post("/transfers", body)
+    path = f"/transfers/{first['id']}"
+    plant.post(path + "/approve", {}, 200)
+    assert (
+        client.patch(
+            plant.url + passport,
+            headers=plant.admin,
+            json={"custodian_user_id": manager, "expected_updated_at": plant.get(passport)["updated_at"]},
+        ).status_code
+        == 200
+    )
+    plant.post(path + "/receive", {}, 409)
+    assert plant.get(passport)["custodian_user_id"] == manager
+    plant.post(path + "/cancel", {"reason": "Custodian was changed"}, 200)
+    second = plant.post("/transfers", body)
+    path = f"/transfers/{second['id']}"
+    plant.post(path + "/approve", {}, 200)
+    member = next(
+        row for row in plant.get("/members")["data"] if row["user_id"] == recipient
+    )
+    assert (
+        client.delete(
+            plant.url + f"/members/{member['id']}", headers=plant.admin
+        ).status_code
+        == 200
+    )
+    plant.post(path + "/receive", {}, 400)
+    assert plant.get(passport)["custodian_user_id"] == manager
 
 
 def test_post_maintenance_evidence_versions_and_exports(
@@ -203,8 +261,9 @@ def test_post_maintenance_evidence_versions_and_exports(
         },
     )
     pm_path = f"/preventive-schedules/{schedule['id']}/complete"
-    plant.post(pm_path, {"expense_amount": 85}, 403, auditor)
-    record = plant.post(pm_path, {"expense_amount": 85}, 200, tech)
+    completion = {"expected_due_date": schedule["next_due_date"], "expense_amount": 85}
+    plant.post(pm_path, completion, 403, auditor)
+    record = plant.post(pm_path, completion, 200, tech)
     assert record["due_date"] == schedule["next_due_date"]
     schedules = plant.get("/preventive-schedules")["data"]
     assert datetime.fromisoformat(schedules[0]["next_due_date"]) > now
@@ -345,7 +404,7 @@ def test_photo_key_is_bound_to_its_own_asset(plant: Plant) -> None:
     updated = plant.client.patch(
         plant.url + f"/assets/{asset_id}",
         headers=plant.admin,
-        json={"photo_url": old_key},
+        json={"photo_url": old_key, "expected_updated_at": plant.asset["updated_at"]},
     )
     assert updated.status_code == 200
     assert plant.client.get(plant.url + path, headers=plant.admin).status_code == 404

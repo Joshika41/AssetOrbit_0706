@@ -2,9 +2,11 @@
 
 import uuid
 from collections import defaultdict
+from collections.abc import Sequence
 from datetime import UTC, datetime
 from decimal import Decimal
 
+from fastapi import HTTPException
 from sqlmodel import Session, select
 
 from app.models import (
@@ -22,6 +24,29 @@ from app.models import (
 
 COST_SCENARIO_POLICY_VERSION = "cost-scenario-v1"
 ZERO = Decimal("0.00")
+ASSET_CURRENCIES = frozenset(
+    {"AUD", "CAD", "CHF", "CNY", "EUR", "GBP", "INR", "JPY", "SGD", "USD"}
+)
+
+
+def validate_asset_currency(currency: str) -> str:
+    code = currency.strip().upper()
+    if code not in ASSET_CURRENCIES:
+        raise HTTPException(
+            422,
+            "Choose a supported asset currency: " + ", ".join(sorted(ASSET_CURRENCIES)),
+        )
+    return code
+
+
+def require_asset_currency(asset: Asset, currency: str | None) -> str:
+    code = asset.currency.upper()
+    if currency is not None and currency.strip().upper() != code:
+        raise HTTPException(
+            422,
+            f"Use {code}, the asset's recorded currency. Amounts are not converted.",
+        )
+    return code
 
 
 def _to_decimal(value: Decimal | float | int | None) -> Decimal:
@@ -36,69 +61,76 @@ def compute_asset_cost_breakdown(
     asset: Asset,
 ) -> AssetCostBreakdownPublic:
     """Compute exact Decimal cost breakdown for a single asset without double-counting."""
-    currency = (asset.currency or "USD").upper()
-    acquisition: Decimal | None = (
-        _to_decimal(asset.purchase_cost) if asset.purchase_cost is not None else None
-    )
-
     maint_records = session.exec(
         select(MaintenanceRecord).where(
             MaintenanceRecord.organization_id == organization_id,
             MaintenanceRecord.asset_id == asset.id,
         )
     ).all()
-    preventive_total = sum(
-        (_to_decimal(r.expense_amount) for r in maint_records),
-        start=ZERO,
-    )
-
     work_orders = session.exec(
         select(WorkOrder).where(
             WorkOrder.organization_id == organization_id,
             WorkOrder.asset_id == asset.id,
         )
     ).all()
-    corrective_total = sum(
-        (_to_decimal(wo.expense_amount) for wo in work_orders),
-        start=ZERO,
-    )
-
     other_expenses = session.exec(
         select(AssetExpense).where(
             AssetExpense.organization_id == organization_id,
             AssetExpense.asset_id == asset.id,
         )
     ).all()
-    other_total = sum(
-        (_to_decimal(e.amount) for e in other_expenses if e.currency.upper() == currency),
-        start=ZERO,
-    )
+    return _asset_breakdown(asset, maint_records, work_orders, other_expenses)
 
-    has_missing = acquisition is None
-    total_recorded: Decimal | None = (
-        (acquisition + preventive_total + corrective_total + other_total).quantize(
-            Decimal("0.01")
-        )
-        if acquisition is not None
-        else (
-            (preventive_total + corrective_total + other_total).quantize(Decimal("0.01"))
-            if (preventive_total > ZERO or corrective_total > ZERO or other_total > ZERO)
-            else None
-        )
-    )
 
+def _asset_breakdown(
+    asset: Asset,
+    maintenance: Sequence[MaintenanceRecord],
+    orders: Sequence[WorkOrder],
+    expenses: Sequence[AssetExpense],
+) -> AssetCostBreakdownPublic:
+    currency = asset.currency.upper()
+    acquisition = (
+        _to_decimal(asset.purchase_cost) if asset.purchase_cost is not None else None
+    )
+    amounts: list[list[tuple[str, Decimal | float]]] = [
+        [
+            (r.currency.upper(), r.expense_amount)
+            for r in maintenance
+            if r.expense_amount is not None
+        ],
+        [
+            (w.currency.upper(), w.expense_amount)
+            for w in orders
+            if w.expense_amount is not None
+        ],
+        [(e.currency.upper(), e.amount) for e in expenses],
+    ]
+    preventive, corrective, other = [
+        sum((_to_decimal(amount) for code, amount in group if code == currency), ZERO)
+        for group in amounts
+    ]
+    has_recorded_expense = any(
+        code == currency for group in amounts for code, _ in group
+    )
     return AssetCostBreakdownPublic(
         asset_id=asset.id,
         asset_code=asset.asset_code,
         asset_name=asset.name,
         currency=currency,
         acquisition_cost=acquisition,
-        preventive_maintenance_cost=preventive_total.quantize(Decimal("0.01")),
-        corrective_repair_cost=corrective_total.quantize(Decimal("0.01")),
-        other_expense_cost=other_total.quantize(Decimal("0.01")),
-        total_recorded_ownership_cost=total_recorded,
-        repair_frequency=len(work_orders),
-        has_missing_cost_data=has_missing,
+        preventive_maintenance_cost=preventive,
+        corrective_repair_cost=corrective,
+        other_expense_cost=other,
+        total_recorded_ownership_cost=(
+            (acquisition or ZERO) + preventive + corrective + other
+            if acquisition is not None or has_recorded_expense
+            else None
+        ),
+        repair_frequency=len(orders),
+        has_missing_cost_data=acquisition is None,
+        other_currencies=sorted(
+            {code for group in amounts for code, _ in group if code != currency}
+        ),
     )
 
 
@@ -132,9 +164,7 @@ def compute_organization_cost_summary(
     )
     all_exps = (
         session.exec(
-            select(AssetExpense).where(
-                AssetExpense.organization_id == organization_id
-            )
+            select(AssetExpense).where(AssetExpense.organization_id == organization_id)
         ).all()
         if asset_ids
         else []
@@ -155,54 +185,10 @@ def compute_organization_cost_summary(
         if exp.asset_id in asset_ids:
             exps_by_asset[exp.asset_id].append(exp)
 
-    breakdowns: list[AssetCostBreakdownPublic] = []
-    for a in assets:
-        currency = (a.currency or "USD").upper()
-        acquisition: Decimal | None = (
-            _to_decimal(a.purchase_cost) if a.purchase_cost is not None else None
-        )
-        preventive_total = sum(
-            (_to_decimal(r.expense_amount) for r in mrs_by_asset[a.id]),
-            start=ZERO,
-        )
-        a_wos = wos_by_asset[a.id]
-        corrective_total = sum(
-            (_to_decimal(wo.expense_amount) for wo in a_wos),
-            start=ZERO,
-        )
-        other_total = sum(
-            (_to_decimal(e.amount) for e in exps_by_asset[a.id] if e.currency.upper() == currency),
-            start=ZERO,
-        )
-        has_missing = acquisition is None
-        total_recorded: Decimal | None = (
-            (acquisition + preventive_total + corrective_total + other_total).quantize(
-                Decimal("0.01")
-            )
-            if acquisition is not None
-            else (
-                (preventive_total + corrective_total + other_total).quantize(
-                    Decimal("0.01")
-                )
-                if (preventive_total > ZERO or corrective_total > ZERO or other_total > ZERO)
-                else None
-            )
-        )
-        breakdowns.append(
-            AssetCostBreakdownPublic(
-                asset_id=a.id,
-                asset_code=a.asset_code,
-                asset_name=a.name,
-                currency=currency,
-                acquisition_cost=acquisition,
-                preventive_maintenance_cost=preventive_total.quantize(Decimal("0.01")),
-                corrective_repair_cost=corrective_total.quantize(Decimal("0.01")),
-                other_expense_cost=other_total.quantize(Decimal("0.01")),
-                total_recorded_ownership_cost=total_recorded,
-                repair_frequency=len(a_wos),
-                has_missing_cost_data=has_missing,
-            )
-        )
+    breakdowns = [
+        _asset_breakdown(a, mrs_by_asset[a.id], wos_by_asset[a.id], exps_by_asset[a.id])
+        for a in assets
+    ]
 
     currency_map: dict[str, dict[str, Decimal]] = defaultdict(
         lambda: {
@@ -219,9 +205,38 @@ def compute_organization_cost_summary(
         bucket = currency_map[b.currency]
         if b.acquisition_cost is not None:
             bucket["acquisition"] += b.acquisition_cost
-        bucket["preventive"] += b.preventive_maintenance_cost
-        bucket["corrective"] += b.corrective_repair_cost
-        bucket["other"] += b.other_expense_cost
+    # Monthly expenditure across MaintenanceRecord, WorkOrder, AssetExpense
+    monthly_map: dict[tuple[str, str], dict[str, Decimal]] = defaultdict(
+        lambda: {"preventive": ZERO, "corrective": ZERO, "other": ZERO}
+    )
+
+    for mr in all_mrs:
+        if mr.asset_id in asset_ids and mr.expense_amount is not None:
+            dt_mr = mr.completed_at or mr.created_at
+            month_key = dt_mr.astimezone(UTC).strftime("%Y-%m")
+            curr = mr.currency.upper()
+            monthly_map[(month_key, curr)]["preventive"] += _to_decimal(
+                mr.expense_amount
+            )
+
+    for wo in all_wos:
+        if wo.asset_id in asset_ids and wo.expense_amount is not None:
+            dt = wo.resolved_at or wo.created_at
+            month_key = dt.astimezone(UTC).strftime("%Y-%m")
+            curr = wo.currency.upper()
+            monthly_map[(month_key, curr)]["corrective"] += _to_decimal(
+                wo.expense_amount
+            )
+
+    for exp in all_exps:
+        if exp.asset_id in asset_ids:
+            month_key = exp.incurred_at.astimezone(UTC).strftime("%Y-%m")
+            curr = exp.currency.upper()
+            monthly_map[(month_key, curr)]["other"] += _to_decimal(exp.amount)
+
+    for (_, currency), vals in monthly_map.items():
+        for kind, value in vals.items():
+            currency_map[currency][kind] += value
 
     currency_totals = [
         CurrencyTotalsPublic(
@@ -231,37 +246,14 @@ def compute_organization_cost_summary(
             corrective_total=vals["corrective"].quantize(Decimal("0.01")),
             other_total=vals["other"].quantize(Decimal("0.01")),
             total_recorded_ownership=(
-                vals["acquisition"] + vals["preventive"] + vals["corrective"] + vals["other"]
+                vals["acquisition"]
+                + vals["preventive"]
+                + vals["corrective"]
+                + vals["other"]
             ).quantize(Decimal("0.01")),
         )
         for curr, vals in sorted(currency_map.items())
     ]
-
-    # Monthly expenditure across MaintenanceRecord, WorkOrder, AssetExpense
-    asset_currency = {a.id: (a.currency or "USD").upper() for a in assets}
-    monthly_map: dict[tuple[str, str], dict[str, Decimal]] = defaultdict(
-        lambda: {"preventive": ZERO, "corrective": ZERO, "other": ZERO}
-    )
-
-    for mr in all_mrs:
-        if mr.asset_id in asset_ids and mr.expense_amount is not None:
-            dt_mr = mr.completed_at or mr.created_at
-            month_key = dt_mr.strftime("%Y-%m")
-            curr = asset_currency[mr.asset_id]
-            monthly_map[(month_key, curr)]["preventive"] += _to_decimal(mr.expense_amount)
-
-    for wo in all_wos:
-        if wo.asset_id in asset_ids and wo.expense_amount is not None:
-            dt = wo.resolved_at or wo.created_at
-            month_key = dt.strftime("%Y-%m")
-            curr = asset_currency[wo.asset_id]
-            monthly_map[(month_key, curr)]["corrective"] += _to_decimal(wo.expense_amount)
-
-    for exp in all_exps:
-        if exp.asset_id in asset_ids:
-            month_key = exp.incurred_at.strftime("%Y-%m")
-            curr = exp.currency.upper()
-            monthly_map[(month_key, curr)]["other"] += _to_decimal(exp.amount)
 
     monthly_expenditure = [
         MonthlyExpenditurePublic(
@@ -270,20 +262,31 @@ def compute_organization_cost_summary(
             preventive_cost=vals["preventive"].quantize(Decimal("0.01")),
             corrective_cost=vals["corrective"].quantize(Decimal("0.01")),
             other_cost=vals["other"].quantize(Decimal("0.01")),
-            total_cost=(vals["preventive"] + vals["corrective"] + vals["other"]).quantize(
-                Decimal("0.01")
-            ),
+            total_cost=(
+                vals["preventive"] + vals["corrective"] + vals["other"]
+            ).quantize(Decimal("0.01")),
         )
         for (month, curr), vals in sorted(monthly_map.items())
     ]
 
-    highest_cost_assets = sorted(
-        breakdowns,
-        key=lambda b: (
-            b.preventive_maintenance_cost + b.corrective_repair_cost + b.other_expense_cost
-        ),
-        reverse=True,
-    )[:10]
+    by_currency: dict[str, list[AssetCostBreakdownPublic]] = defaultdict(list)
+    for breakdown in breakdowns:
+        by_currency[breakdown.currency].append(breakdown)
+    highest_cost_assets = [
+        cost
+        for _, items in sorted(by_currency.items())
+        for cost in sorted(
+            items,
+            key=lambda b: (
+                -(
+                    b.preventive_maintenance_cost
+                    + b.corrective_repair_cost
+                    + b.other_expense_cost
+                ),
+                b.asset_code,
+            ),
+        )[:10]
+    ]
 
     return OrganizationCostSummaryPublic(
         currency_totals=currency_totals,
@@ -300,7 +303,7 @@ def compare_repair_vs_replace(
     req: CostScenarioCompareRequest,
 ) -> CostScenarioComparisonPublic:
     """Deterministic undiscounted Repair-vs-Replace comparison excluding sunk historical costs."""
-    currency = (req.currency or asset.currency or "USD").upper()
+    currency = require_asset_currency(asset, req.currency)
     years = Decimal(req.analysis_period_years)
 
     retain_total = (
@@ -356,6 +359,10 @@ def compare_repair_vs_replace(
         "Does not include time-value-of-money discounting, tax depreciation, or inflation.",
         "Decision support only; operational readiness and safety/compliance blockers remain independent.",
     ]
+    if breakdown.other_currencies:
+        limitations.append(
+            "Historical expenses in other currencies are excluded from this comparison."
+        )
     if breakdown.has_missing_cost_data:
         limitations.append("Historical acquisition cost is unrecorded for this asset.")
 

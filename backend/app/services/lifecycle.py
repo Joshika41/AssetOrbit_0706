@@ -5,14 +5,16 @@ import uuid
 from datetime import datetime, timedelta
 
 from fastapi import HTTPException, status
-from sqlmodel import Session, select
+from sqlmodel import Session, col, select
 
 from app.models import (
     Asset,
     AssetStatus,
+    AssetTransfer,
     Inspection,
     InspectionOutcome,
     PreventiveIntervalUnit,
+    TransferStatus,
     WorkOrder,
     WorkOrderStatus,
 )
@@ -155,6 +157,39 @@ def get_active_asset_or_400(
             detail="Retired assets cannot enter active operational workflows",
         )
     return asset
+
+
+def ensure_asset_can_retire(session: Session, asset: Asset) -> None:
+    orders = session.exec(
+        select(WorkOrder.wo_number)
+        .where(
+            WorkOrder.organization_id == asset.organization_id,
+            WorkOrder.asset_id == asset.id,
+            WorkOrder.status != WorkOrderStatus.verified.value,
+        )
+        .order_by(col(WorkOrder.wo_number))
+        .limit(4)
+    ).all()
+    transfers = session.exec(
+        select(AssetTransfer.id)
+        .where(
+            AssetTransfer.organization_id == asset.organization_id,
+            AssetTransfer.asset_id == asset.id,
+            col(AssetTransfer.status).in_(
+                [TransferStatus.pending.value, TransferStatus.approved.value]
+            ),
+        )
+        .limit(4)
+    ).all()
+    blockers = []
+    if orders:
+        blockers.append("close or verify work orders " + ", ".join(orders))
+    if transfers:
+        blockers.append("receive, reject, or cancel outstanding transfers")
+    if blockers:
+        raise HTTPException(
+            409, "Before retiring this asset, " + " and ".join(blockers) + "."
+        )
 
 
 def generate_wo_number(session: Session, organization_id: uuid.UUID) -> str:

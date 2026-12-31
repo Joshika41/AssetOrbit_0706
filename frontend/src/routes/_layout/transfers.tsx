@@ -33,6 +33,14 @@ import {
 } from "@/components/Common/StatusBadge"
 import { Distribution, Panel } from "@/components/Orbital/Intelligence"
 import { Button } from "@/components/ui/button"
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { LoadingButton } from "@/components/ui/loading-button"
@@ -66,6 +74,7 @@ const TRANSFER_BADGE: Record<
   pending: { status: "attention", label: "Pending approval", Icon: Clock },
   approved: { status: "info", label: "Approved", Icon: Check },
   completed: { status: "ready", label: "Completed", Icon: CheckCircle2 },
+  cancelled: { status: "neutral", label: "Cancelled", Icon: XCircle },
   rejected: { status: "critical", label: "Rejected", Icon: XCircle },
 }
 
@@ -74,6 +83,7 @@ const PIPELINE_STATES: ReadonlyArray<TransferStatus> = [
   "approved",
   "completed",
   "rejected",
+  "cancelled",
 ]
 
 function fmtDate(iso?: string | null) {
@@ -114,6 +124,8 @@ function TransfersWorkspace({
     activeOrg.role === "admin" ||
     activeOrg.role === "asset_manager" ||
     activeOrg.role === "department_manager"
+  const canCancel =
+    activeOrg.role === "admin" || activeOrg.role === "asset_manager"
   const canReceive =
     activeOrg.role === "admin" ||
     activeOrg.role === "asset_manager" ||
@@ -124,6 +136,9 @@ function TransfersWorkspace({
   const [assetId, setAssetId] = useState("")
   const [toSiteId, setToSiteId] = useState("none")
   const [reason, setReason] = useState("")
+  const [toDepartmentId, setToDepartmentId] = useState("none")
+  const [cancelId, setCancelId] = useState<string | null>(null)
+  const [cancelReason, setCancelReason] = useState("")
 
   const assetsQuery = useQuery({
     queryKey: ["org", orgId, "assets", "transfer-select"],
@@ -144,6 +159,13 @@ function TransfersWorkspace({
     enabled: Boolean(orgId),
   })
 
+  const departmentsQuery = useQuery({
+    queryKey: ["org", orgId, "departments"],
+    queryFn: async () =>
+      (await OrganizationsService.listDepartments({ path: { org_id: orgId } }))
+        .data,
+    enabled: canApprove,
+  })
   const transfersQuery = useQuery({
     queryKey: ["org", orgId, "transfers"],
     queryFn: async () =>
@@ -158,6 +180,7 @@ function TransfersWorkspace({
         body: {
           asset_id: assetId,
           to_site_id: toSiteId === "none" ? null : toSiteId,
+          to_department_id: toDepartmentId === "none" ? null : toDepartmentId,
           reason: reason.trim(),
         },
       }),
@@ -167,11 +190,30 @@ function TransfersWorkspace({
       })
       setReason("")
       setToSiteId("none")
+      setToDepartmentId("none")
       showSuccessToast("Transfer requested")
     },
     onError: handleError.bind(showErrorToast),
   })
 
+  const cancelMutation = useMutation({
+    mutationFn: (transferId: string) =>
+      LifecycleService.cancelTransfer({
+        path: { org_id: orgId, transfer_id: transferId },
+        body: { reason: cancelReason.trim() },
+      }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({
+        queryKey: ["org", orgId, "transfers"],
+      })
+      void queryClient.invalidateQueries({
+        queryKey: ["org", orgId, "asset-events"],
+      })
+      setCancelId(null)
+      showSuccessToast("Transfer cancelled")
+    },
+    onError: handleError.bind(showErrorToast),
+  })
   const actionMutation = useMutation({
     mutationFn: async ({
       transferId,
@@ -199,7 +241,17 @@ function TransfersWorkspace({
         queryKey: ["org", orgId, "transfers"],
       })
       void queryClient.invalidateQueries({ queryKey: ["org", orgId, "assets"] })
-      showSuccessToast(`Transfer ${vars.action}d`)
+      void queryClient.invalidateQueries({ queryKey: ["org", orgId, "asset"] })
+      void queryClient.invalidateQueries({
+        queryKey: ["org", orgId, "asset-events"],
+      })
+      showSuccessToast(
+        vars.action === "receive"
+          ? "Transfer received"
+          : vars.action === "approve"
+            ? "Transfer approved"
+            : "Transfer rejected",
+      )
     },
     onError: handleError.bind(showErrorToast),
   })
@@ -219,7 +271,9 @@ function TransfersWorkspace({
   const selectedAsset = assetById.get(assetId)
   const isNoOpSite =
     Boolean(selectedAsset) &&
-    (toSiteId === "none" || toSiteId === selectedAsset?.site_id)
+    (toSiteId === "none" || toSiteId === selectedAsset?.site_id) &&
+    (toDepartmentId === "none" ||
+      toDepartmentId === selectedAsset?.department_id)
 
   const filteredTransfers = useMemo(() => {
     const q = search.trim().toLowerCase()
@@ -239,6 +293,7 @@ function TransfersWorkspace({
     pending: transfers.filter((t) => t.status === "pending").length,
     approved: transfers.filter((t) => t.status === "approved").length,
     completed: transfers.filter((t) => t.status === "completed").length,
+    cancelled: transfers.filter((t) => t.status === "cancelled").length,
     rejected: transfers.filter((t) => t.status === "rejected").length,
   }
 
@@ -313,6 +368,7 @@ function TransfersWorkspace({
               { label: "Approved", value: counts.approved, tone: "indigo" },
               { label: "Completed", value: counts.completed, tone: "ready" },
               { label: "Rejected", value: counts.rejected, tone: "critical" },
+              { label: "Cancelled", value: counts.cancelled, tone: "neutral" },
             ]}
           />
         </Panel>
@@ -335,15 +391,15 @@ function TransfersWorkspace({
               Request transfer
             </h2>
             <p className="mt-0.5 text-xs text-muted-foreground">
-              Select an active asset and destination site. Unchanged assignments
-              are rejected by the backend.
+              Select an active asset and a destination site or department.
+              Unchanged assignments are rejected by the backend.
             </p>
           </div>
-          <div className="grid gap-3 md:grid-cols-[1.2fr_1fr_1.4fr_auto] md:items-end">
+          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3 sm:items-end">
             <div className="space-y-1.5">
-              <Label>Asset</Label>
+              <Label htmlFor="transfer-asset">Asset</Label>
               <Select value={assetId} onValueChange={setAssetId}>
-                <SelectTrigger>
+                <SelectTrigger id="transfer-asset">
                   <SelectValue placeholder="Select active asset" />
                 </SelectTrigger>
                 <SelectContent>
@@ -366,6 +422,24 @@ function TransfersWorkspace({
                   {(sitesQuery.data?.data ?? []).map((s) => (
                     <SelectItem key={s.id} value={s.id}>
                       {s.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="transfer-department">
+                Destination department
+              </Label>
+              <Select value={toDepartmentId} onValueChange={setToDepartmentId}>
+                <SelectTrigger id="transfer-department">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="none">Keep current department</SelectItem>
+                  {(departmentsQuery.data?.data ?? []).map((department) => (
+                    <SelectItem key={department.id} value={department.id}>
+                      {department.name}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -403,7 +477,7 @@ function TransfersWorkspace({
               </strong>
               {isNoOpSite ? (
                 <span className="ml-1 text-attention">
-                  Select a different site to submit a site relocation.
+                  Choose a different site or department to request a transfer.
                 </span>
               ) : null}
             </div>
@@ -449,6 +523,7 @@ function TransfersWorkspace({
                 <SelectItem value="approved">Approved</SelectItem>
                 <SelectItem value="completed">Completed</SelectItem>
                 <SelectItem value="rejected">Rejected</SelectItem>
+                <SelectItem value="cancelled">Cancelled</SelectItem>
               </SelectContent>
             </Select>
             {hasFilters ? (
@@ -546,6 +621,11 @@ function TransfersWorkspace({
                     </div>
 
                     <p className="text-xs text-muted-foreground">{t.reason}</p>
+                    {t.cancellation_reason && (
+                      <p className="text-xs text-muted-foreground">
+                        Cancellation · {t.cancellation_reason}
+                      </p>
+                    )}
                   </div>
 
                   {/* Actions */}
@@ -595,7 +675,21 @@ function TransfersWorkspace({
                         Confirm receipt
                       </Button>
                     ) : null}
-                    {t.status === "completed" || t.status === "rejected" ? (
+                    {t.status === "approved" && canCancel && (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => {
+                          setCancelReason("")
+                          setCancelId(t.id)
+                        }}
+                      >
+                        Cancel transfer
+                      </Button>
+                    )}
+                    {t.status === "completed" ||
+                    t.status === "rejected" ||
+                    t.status === "cancelled" ? (
                       <span className="text-xs text-muted-foreground">
                         Read-only record
                       </span>
@@ -607,6 +701,60 @@ function TransfersWorkspace({
           </ul>
         )}
       </section>
+      <Dialog
+        open={Boolean(cancelId)}
+        onOpenChange={(open) => {
+          if (!open) setCancelId(null)
+        }}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Cancel approved transfer</DialogTitle>
+            <DialogDescription>
+              The asset stays where it is. The reason will appear in its
+              history.
+            </DialogDescription>
+          </DialogHeader>
+          <form
+            className="space-y-4"
+            onSubmit={(event) => {
+              event.preventDefault()
+              if (cancelId && cancelReason.trim().length >= 2)
+                cancelMutation.mutate(cancelId)
+            }}
+          >
+            <div className="space-y-1.5">
+              <Label htmlFor="cancel-transfer-reason">
+                Cancellation reason
+              </Label>
+              <Input
+                id="cancel-transfer-reason"
+                value={cancelReason}
+                onChange={(event) => setCancelReason(event.target.value)}
+                minLength={2}
+                maxLength={500}
+                required
+              />
+            </div>
+            <DialogFooter>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setCancelId(null)}
+              >
+                Keep transfer
+              </Button>
+              <LoadingButton
+                type="submit"
+                loading={cancelMutation.isPending}
+                disabled={cancelReason.trim().length < 2}
+              >
+                Confirm cancellation
+              </LoadingButton>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
     </motion.div>
   )
 }
